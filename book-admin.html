@@ -30,7 +30,7 @@
   .top b{font-size:16px;color:var(--charcoal);}
   .top span{margin-left:auto;font-size:13px;color:var(--ink-soft);}
 
-  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 4px;}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 4px;}
   .tabs button{font:inherit;font-size:14px;font-weight:700;padding:10px 4px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink-soft);cursor:pointer;position:relative;}
   .tabs button.on{border-color:var(--coral);color:var(--coral);background:var(--coral-soft);}
   .tabs .n{position:absolute;top:-7px;right:-4px;background:var(--coral);color:#fff;font-size:11px;border-radius:999px;padding:0 6px;}
@@ -150,6 +150,23 @@
   .mc.na{opacity:.35;cursor:default;}
   .dayp{margin-top:14px;}
   .wkline{margin:14px 0 2px;font-size:12px;letter-spacing:2px;font-weight:700;color:var(--olive-dark);}
+  /* 行事曆同步 */
+  .sy-top{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;}
+  .sy-top .sm{margin:0;}
+  .sy-d{margin:16px 0 4px;font-size:13px;font-weight:900;color:var(--charcoal);}
+  .sy{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:6px;background:#fff;}
+  .sy b{font-size:15px;}
+  .sy .k{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 8px;border-radius:999px;margin-bottom:2px;}
+  .sy .k.close{background:var(--coral-soft);color:var(--coral);}
+  .sy .k.open{background:#EEF1E6;color:var(--olive-dark);}
+  .sy p{font-size:12.5px;color:var(--ink-soft);line-height:1.45;word-break:break-word;}
+  .sy .tg{font:inherit;font-size:13px;font-weight:700;padding:7px 10px;border-radius:10px;border:1px solid var(--charcoal);background:var(--charcoal);color:#fff;cursor:pointer;white-space:nowrap;}
+  .sy.no{opacity:.55;background:var(--bg);}
+  .sy.no .tg{background:#fff;color:var(--ink-soft);border-color:var(--line);}
+  .sy-empty{text-align:center;color:var(--ink-soft);font-size:14px;padding:22px 0 8px;line-height:1.7;}
+  .sy-sum{font-size:13px;color:var(--ink-soft);margin-top:12px;}
+  .go.coral.sure{background:var(--charcoal);}
+  .urlbox{font-size:12px;word-break:break-all;background:var(--bg);border-radius:10px;padding:8px 10px;margin-top:8px;color:var(--ink-soft);user-select:all;}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--charcoal);color:#fff;font-size:14px;padding:10px 18px;border-radius:999px;opacity:0;transition:.3s;pointer-events:none;}
   .toast.show{opacity:1;}
   /* RWD：手機窄螢幕微調、平板加寬、電腦左右兩欄 */
@@ -168,7 +185,7 @@
   @media (min-width:960px){
     .wrap{max-width:1120px;padding:0 32px 72px;}
     .box{padding:24px 28px;}
-    .tabs{max-width:520px;}
+    .tabs{max-width:640px;}
     .calbox{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:36px;align-items:start;}
     .calhd{grid-column:1/-1;}
     .calbox .dayp{margin-top:6px;position:sticky;top:16px;border-left:1px dashed var(--line);padding-left:36px;min-height:240px;}
@@ -207,6 +224,7 @@
     <button class="on" data-tab="cal">時段</button>
     <button data-tab="req">需求單<span class="n" id="req-n" hidden></span></button>
     <button data-tab="wk">每週固定</button>
+    <button data-tab="sync">行事曆同步<span class="n" id="sync-n" hidden></span></button>
   </div>
 
   <section id="tab-cal">
@@ -259,6 +277,26 @@
       <div class="row"><span>最多開放幾天後</span><select id="ndays"><option>7</option><option>14</option><option>21</option><option>30</option></select></div>
       <div class="row"><span>最晚幾小時前要預約</span><select id="lead"><option value="0">不限</option><option value="1">1 小時</option><option value="3">3 小時</option><option value="12">12 小時</option><option value="24">前一天</option></select></div>
       <button class="go" id="set-go">儲存設定</button>
+    </div>
+  </section>
+
+  <section id="tab-sync" hidden>
+    <div class="box">
+      <h2>iPhone 行事曆同步</h2>
+      <p class="hint" id="sy-at">讀取中…</p>
+      <p class="hint">下面是依照你行事曆的行程，<b>準備</b>要改的時段。還沒寫入，客人那邊還沒變。<br>不想改的那格點「不要動」，確認好再按「確認寫入」。</p>
+      <div class="sy-top"><button class="sm" id="sy-all">全部要改</button><button class="sm" id="sy-none">全部不要動</button><button class="sm" id="sy-re">重新讀取</button></div>
+      <div id="sy-list"></div>
+      <p class="sy-sum" id="sy-sum"></p>
+      <button class="go coral" id="sy-go" hidden>確認寫入</button>
+      <p class="hint" style="margin-top:8px">「不要動」的會記住，同一個行程下次不會再問。寫入後還是可以到「時段」那頁手動改。</p>
+    </div>
+    <div class="box">
+      <h2>預約自動出現在 iPhone 行事曆</h2>
+      <p class="hint">iPhone「設定」→「App」→「行事曆」→「行事曆帳號」→「加入帳號」→「其他」→「加入訂閱的行事曆」，貼上下面這串網址。只要加一次。</p>
+      <div class="urlbox" id="sy-ics"></div>
+      <button class="sm" id="sy-ics-copy">複製網址</button>
+      <p class="hint" style="margin-top:8px">這串網址有後台密碼，不要傳給別人。</p>
     </div>
   </section>
   </div>
@@ -323,12 +361,14 @@
   }
   function keepScroll(fn){const y=window.scrollY;fn();window.scrollTo(0,y);}
   function showLogin(){$('app').hidden=true;$('login').hidden=false;}
-  $('pw-go').onclick=()=>{K=$('pw').value.trim();load();};
+  $('pw-go').onclick=()=>{K=$('pw').value.trim();load();if(location.hash==='#sync')openTab('sync');};
 
   document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
-    ['cal','req','wk'].forEach(t=>$('tab-'+t).hidden=t!==b.dataset.tab);
+    ['cal','req','wk','sync'].forEach(t=>$('tab-'+t).hidden=t!==b.dataset.tab);
+    if(b.dataset.tab==='sync') loadSync();
   });
+  function openTab(t){const b=document.querySelector('.tabs button[data-tab="'+t+'"]');if(b)b.click();}
 
   // ===== 時段 =====
   // ===== 時段（月曆） =====
@@ -386,7 +426,7 @@
       d.slots.forEach(s=>{
         const b=document.createElement('button');
         b.className='slot'+(s.state==='booked'?' booked':s.state==='open'?'':' '+s.state);
-        b.innerHTML=s.time+(s.state==='booked'?'<small>'+(s.cont?'↑ 續':s.name)+'</small>':s.state==='study'?'<small>進修</small>':s.state==='studyFull'?'<small>進修・顯示滿</small>':'');
+        b.innerHTML=s.time+(s.state==='booked'?'<small>'+(s.cont?'↑ 續':s.name)+'</small>':s.state==='study'?'<small>進修</small>':s.state==='studyFull'?'<small>進修・顯示滿</small>':s.cal&&s.state==='closed'?'<small style="text-decoration:none">行事曆</small>':'');
         b.onclick=()=>{
           if(s.state==='booked'){toast(s.name+' '+s.phone+'｜'+s.service);return;}
           ACT=ACT===d.date+' '+s.time?'':d.date+' '+s.time;keepScroll(drawCal);
@@ -534,7 +574,53 @@
   };
   $('set-go').onclick=()=>{toast('已儲存');FORCE=true;mutate({a:'setSettings',step:$('step').value,days:$('ndays').value,lead:$('lead').value}).catch(()=>{});};
 
-  if(K) load(); else showLogin();
+  // ===== 行事曆同步 =====
+  // 捷徑把行程送進來後會打開 book-admin.html#sync；這裡列出準備要改的時段，勾好才寫入
+  let SY=null, SYNO={};
+  const ACTNAME={close:'關閉',open:'重新開放',dayOff:'整天關閉',dayOn:'整天重新開放'};
+  function loadSync(){
+    $('sy-at').textContent='讀取中…';
+    $('sy-ics').textContent=API.replace(/^https:/,'webcal:')+'?a=ics&k='+encodeURIComponent(K);
+    return get({a:'calPreview',k:K}).then(r=>{
+      if(!r.ok) throw new Error(/不明/.test(r.msg||'')?'程式要先更新到最新版':r.msg);
+      SY=r;SYNO={};r.items.forEach(x=>{if(!x.def)SYNO[x.key]=true;});drawSync();
+    }).catch(e=>{$('sy-at').textContent=e.message||'讀取失敗';});
+  }
+  function drawSync(){
+    const r=SY, box=$('sy-list');box.innerHTML='';
+    $('sy-at').textContent=r.syncAt?'上次從 iPhone 同步：'+r.syncAt.slice(5)+'，收到 '+r.events+' 個行程':'還沒從 iPhone 同步過，先跑一次捷徑。';
+    const n=$('sync-n');n.hidden=!r.items.length;n.textContent=r.items.length;
+    if(!r.items.length){box.innerHTML='<div class="sy-empty">沒有要改的時段 👍<br>預約頁已經跟你的行事曆一致。</div>';$('sy-go').hidden=true;$('sy-sum').textContent='';return;}
+    let last='';
+    r.items.forEach(x=>{
+      if(x.date!==last){last=x.date;const h=document.createElement('div');h.className='sy-d';h.textContent=md(x.date)+'（'+x.w+'）';box.appendChild(h);}
+      const el=document.createElement('div'), no=!!SYNO[x.key], cls=/open|dayOn/.test(x.act)?'open':'close';
+      el.className='sy'+(no?' no':'');
+      el.innerHTML='<b>'+x.time+'</b><div><span class="k '+cls+'">'+ACTNAME[x.act]+'</span><p></p></div><button class="tg">'+(no?'不要動':'要改')+'</button>';
+      el.querySelector('p').textContent=x.why;
+      el.querySelector('.tg').onclick=()=>{if(SYNO[x.key])delete SYNO[x.key];else SYNO[x.key]=true;drawSync();};
+      box.appendChild(el);
+    });
+    const yes=r.items.filter(x=>!SYNO[x.key]).length;
+    $('sy-sum').textContent='要改 '+yes+' 格，不要動 '+(r.items.length-yes)+' 格';
+    $('sy-go').hidden=false;
+  }
+  $('sy-all').onclick=()=>{if(!SY)return;SYNO={};drawSync();};
+  $('sy-none').onclick=()=>{if(!SY)return;SY.items.forEach(x=>SYNO[x.key]=true);drawSync();};
+  $('sy-re').onclick=()=>loadSync();
+  $('sy-ics-copy').onclick=()=>{navigator.clipboard.writeText($('sy-ics').textContent).then(()=>toast('已複製'),()=>toast('複製失敗，請長按網址'));};
+  twoTap($('sy-go'),'確認寫入',()=>{
+    const b=$('sy-go');b.classList.remove('sure');b.textContent='寫入中…';b.disabled=true;
+    const apply=SY.items.filter(x=>!SYNO[x.key]).map(x=>({date:x.date,time:x.time,act:x.act}));
+    const skip=SY.items.filter(x=>SYNO[x.key]).map(x=>({key:x.key,date:x.date,time:x.time,why:x.why}));
+    post({a:'calApply',apply,skip}).then(r=>{
+      toast('已寫入 '+r.count+' 格'+(r.skipped?'，'+r.skipped+' 格剛好有人約沒動':''));
+      FORCE=true;quietRefresh();return loadSync();
+    }).catch(e=>toast(/不明/.test(e.message)?'程式要先更新到最新版':e.message))
+      .finally(()=>{b.disabled=false;b.textContent='確認寫入';});
+  });
+
+  if(K){ load(); if(location.hash==='#sync') openTab('sync'); } else showLogin();
 </script>
 </body>
 </html>
