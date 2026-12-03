@@ -107,6 +107,17 @@
         <div class="seg" id="size"><button data-v="1350" class="on">4:5 貼文</button><button data-v="1920">9:16 限動</button></div>
         <label>背景</label>
         <div class="seg" id="theme"><button data-v="cream" class="on">米白金</button><button data-v="navy">深藍金</button><button data-v="mist">霧藍灰</button></div>
+        <label>框線・日期・× 的顏色</label>
+        <div class="seg" id="metal"><button data-v="gold">金</button><button data-v="rose">玫瑰金</button><button data-v="silver">銀</button><button data-v="copper">古銅</button><button data-v="green">墨綠</button></div>
+        <label>講者名字顏色</label>
+        <div class="sw" id="namec">
+          <button data-v="#3A2A1E" style="background:#3A2A1E" aria-label="深咖"></button>
+          <button data-v="#111111" style="background:#111111" aria-label="黑"></button>
+          <button data-v="#1E2F55" style="background:#1E2F55" aria-label="深藍"></button>
+          <button data-v="#7A2E2E" style="background:#7A2E2E" aria-label="酒紅"></button>
+          <button data-v="#2F4A35" style="background:#2F4A35" aria-label="墨綠"></button>
+          <input type="color" id="namecc" aria-label="自訂顏色">
+        </div>
         <label>題目顏色（分會主題色）</label>
         <div class="sw" id="accent">
           <button data-v="#7A2E2E" style="background:#7A2E2E" aria-label="酒紅"></button>
@@ -132,12 +143,12 @@ const W = 1080;
 const DEF = {
   chapter:'大恆白金分會', time:'6:30–8:40 A.M.',
   addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
-  qr:'', qrt:'掃碼報名', size:1350, theme:'cream', accent:'#7A2E2E', count:2, event:'',
+  qr:'', qrt:'掃碼報名', size:1350, theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:2, event:'',
   sp:[{n:'',j:'',t:'',g:''},{n:'',j:'',t:'',g:''},{n:'',j:'',t:'',g:''}]
 };
 function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
-const URLK = {chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac'};
+const URLK = {chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
 const THEMES = {
   cream:{ bg(c,H){ const g=c.createRadialGradient(540,0,0,540,0,H*1.05); g.addColorStop(0,'#FFFDF7'); g.addColorStop(.5,'#F8F1E4'); g.addColorStop(1,'#EFE3CF'); return g; },
           ink:'#3A2A1E', gold:'#A87A2C', script:'#8A6A3E', line:'#C9A25E', pillBg:'#3A2A1E', pillFg:'#fff', ring:'#F8F1E4', foot:'#3A2A1E', bni:'#CF2030' },
@@ -146,6 +157,15 @@ const THEMES = {
   mist: { bg(c,H){ const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#EEF2F6'); g.addColorStop(1,'#C9D3DD'); return g; },
           ink:'#23324A', gold:'#A87A2C', script:'#6B7F99', line:'#B9A06A', pillBg:'#23324A', pillFg:'#fff', ring:'#DDE4EB', foot:'#23324A', bni:'#CF2030' }
 };
+const METALS = {
+  gold:   {hi:'#F3DDA2', mid:'#B98A3E', dark:'#A87A2C', light:'#D9B36A', ring:'#E8CF95', soft:'#F1E6CF', line:'#C9A25E', glow:'#FFF6DA', onDark:'#E2BD6A'},
+  rose:   {hi:'#F6D5CC', mid:'#C27A6B', dark:'#A65A4C', light:'#D9978A', ring:'#EBC1B7', soft:'#F6E4DF', line:'#C98E80', glow:'#FFEDE8', onDark:'#EBB2A5'},
+  silver: {hi:'#F2F4F7', mid:'#9AA3AE', dark:'#6F7884', light:'#B8C0C9', ring:'#D5DAE0', soft:'#ECEFF2', line:'#A9B1BA', glow:'#FFFFFF', onDark:'#D5DAE0'},
+  copper: {hi:'#F2C9A0', mid:'#B06A35', dark:'#8E4F22', light:'#C9824A', ring:'#E3B48C', soft:'#F3E2D2', line:'#B9824F', glow:'#FFE9D4', onDark:'#E3A673'},
+  green:  {hi:'#D9E6C3', mid:'#5E7A3A', dark:'#4A6330', light:'#7E9A55', ring:'#C4D4A8', soft:'#E8EFDC', line:'#8FA56A', glow:'#F1F7E6', onDark:'#B5CB8E'}
+};
+function M(){ return METALS[S.metal] || METALS.gold; }
+function goldTxt(T){ return S.theme === 'navy' ? M().onDark : M().dark; }
 const WEEK = ['週日','週一','週二','週三','週四','週五','週六'];
 const $ = id => document.getElementById(id);
 const out = $('out'), ctx = out.getContext('2d');
@@ -158,6 +178,7 @@ try {
   if (q.has('s')) { const o = unpack(q.get('s')); for (const k in URLK) if (o && o[URLK[k]] != null) q.set(URLK[k], o[URLK[k]]); }
   for (const k in URLK) if (q.has(URLK[k])) S[k] = k === 'size' ? (+q.get(URLK[k]) === 1920 ? 1920 : 1350) : q.get(URLK[k]);
   if (!THEMES[S.theme]) S.theme = 'cream';
+  if (!METALS[S.metal]) S.metal = 'gold';
 } catch(e) {}
 const photos = [null,null,null]; // {img, z, ox, oy}
 function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
@@ -175,12 +196,17 @@ function seg(id, key, num){
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = num ? +b.dataset.v : b.dataset.v; sync(); save(); if (key === 'count') buildSpeakers(); render(); });
   sync();
 }
-seg('count','count',true); seg('size','size',true); seg('theme','theme',false);
+seg('count','count',true); seg('size','size',true); seg('theme','theme',false); seg('metal','metal',false);
 const acc = $('accent');
 function syncAcc(){ acc.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v.toLowerCase() === String(S.accent).toLowerCase())); $('accentc').value = S.accent; }
 acc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.accent = b.dataset.v; syncAcc(); save(); render(); });
 $('accentc').addEventListener('input', e => { S.accent = e.target.value; syncAcc(); save(); render(); });
 syncAcc();
+const nmc = $('namec');
+function syncName(){ nmc.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v.toLowerCase() === String(S.namec).toLowerCase())); $('namecc').value = S.namec; }
+nmc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.namec = b.dataset.v; syncName(); save(); render(); });
+$('namecc').addEventListener('input', e => { S.namec = e.target.value; syncName(); save(); render(); });
+syncName();
 
 function buildSpeakers(){
   const box = $('speakers'); box.innerHTML = '';
@@ -264,7 +290,7 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev){
   const s = S.sp[i], p = photos[i];
   // frame
   c.save(); c.shadowColor = 'rgba(40,30,10,.22)'; c.shadowBlur = 30; c.shadowOffsetY = 14;
-  const g = c.createLinearGradient(x, y, x+w, y+h); g.addColorStop(0,'#F3DDA2'); g.addColorStop(.5,'#B98A3E'); g.addColorStop(1,'#F3DDA2');
+  const g = c.createLinearGradient(x, y, x+w, y+h); g.addColorStop(0,M().hi); g.addColorStop(.5,M().mid); g.addColorStop(1,M().hi);
   c.fillStyle = g; rr(c, x, y, w, h, 24); c.fill(); c.restore();
   c.fillStyle = '#FFFCF5'; rr(c, x+5, y+5, w-10, h-10, 20); c.fill();
 
@@ -302,16 +328,16 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev){
   else ty = y + (h - blockH)/2;
 
   // photo
-  c.fillStyle = '#E8CF95'; c.beginPath(); c.arc(pcx, pcy, d/2 + 6, 0, Math.PI*2); c.fill();
+  c.fillStyle = M().ring; c.beginPath(); c.arc(pcx, pcy, d/2 + 6, 0, Math.PI*2); c.fill();
   if (p) drawPhoto(c, p, pcx, pcy, d);
-  else { c.fillStyle = '#F1E6CF'; c.beginPath(); c.arc(pcx, pcy, d/2, 0, Math.PI*2); c.fill();
-         c.fillStyle = '#C9A25E'; c.font = `900 ${Math.round(d*0.4)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c,0); c.fillText((s.n||'講').slice(0,1), pcx, pcy + d*0.02); }
+  else { c.fillStyle = M().soft; c.beginPath(); c.arc(pcx, pcy, d/2, 0, Math.PI*2); c.fill();
+         c.fillStyle = M().line; c.font = `900 ${Math.round(d*0.4)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c,0); c.fillText((s.n||'講').slice(0,1), pcx, pcy + d*0.02); }
 
   c.textAlign = align; c.textBaseline = 'alphabetic';
   let yy = ty + nf;
-  c.fillStyle = '#3A2A1E'; c.font = `900 ${nf}px ${SERIF}`; sp(c, 6*k); c.fillText(nameTxt, tx, yy);
+  c.fillStyle = S.namec || '#3A2A1E'; c.font = `900 ${nf}px ${SERIF}`; sp(c, 6*k); c.fillText(nameTxt, tx, yy);
   yy += 8 + jf*1.3;
-  c.fillStyle = '#A87A2C'; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
+  c.fillStyle = M().dark; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
   jobs.forEach((t, j) => { if (j) yy += jf*1.4; c.fillText(t, tx, yy); });
   if (gl.length) { yy += 8; c.fillStyle = '#6E5A45'; c.font = `700 ${gf}px ${SERIF}`; sp(c, 1); gl.forEach(l => { yy += glh; c.fillText(l, tx, yy - (glh - gf)*0.3); }); }
   yy += 14 + tf*0.1;
@@ -321,7 +347,7 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev){
 
 function drawX(c, T, x, y){
   c.save(); c.fillStyle = T.ring; c.beginPath(); c.arc(x, y, 43, 0, Math.PI*2); c.fill();
-  const g = c.createRadialGradient(x-12, y-12, 4, x, y, 40); g.addColorStop(0,'#FFF6DA'); g.addColorStop(.55,'#E2BD6A'); g.addColorStop(1,'#A87A2C');
+  const g = c.createRadialGradient(x-12, y-12, 4, x, y, 40); g.addColorStop(0,M().glow); g.addColorStop(.55,M().light); g.addColorStop(1,M().dark);
   c.fillStyle = g; c.beginPath(); c.arc(x, y, 38, 0, Math.PI*2); c.fill();
   c.fillStyle = '#fff'; c.font = `900 40px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c,0); c.fillText('×', x, y+2); c.restore();
 }
@@ -360,7 +386,7 @@ function draw(){
   // header
   c.textBaseline = 'alphabetic';
   c.fillStyle = T.bni; c.font = `900 44px ${SANS}`; c.textAlign = 'left'; sp(c,1); c.fillText('BNI', 56, 92 + off*0.5);
-  c.fillStyle = T.script; c.font = `80px "Great Vibes",cursive`; c.textAlign = 'center'; sp(c,0); c.fillText('Good Morning! BNI', 595, 128 + off);
+  c.fillStyle = S.theme === 'navy' ? M().onDark : T.script; c.font = `80px "Great Vibes",cursive`; c.textAlign = 'center'; sp(c,0); c.fillText('Good Morning! BNI', 595, 128 + off);
   let hf = 52; const ht = S.chapter + ' 會議邀請函';
   c.fillStyle = T.ink; sp(c, 6); c.font = `900 ${hf}px ${SERIF}`;
   while (c.measureText(ht).width > 960 && hf > 30) { hf -= 2; c.font = `900 ${hf}px ${SERIF}`; }
@@ -368,7 +394,7 @@ function draw(){
 
   // date band
   const by = 250 + off;
-  c.strokeStyle = T.line; c.lineWidth = 2;
+  c.strokeStyle = M().line; c.lineWidth = 2;
   c.beginPath(); c.moveTo(120, by); c.lineTo(960, by); c.moveTo(120, by+120); c.lineTo(960, by+120); c.stroke();
   const dv = $('date').value; let dd = null; if (dv) { const [Y,M,D] = dv.split('-').map(Number); dd = new Date(Y, M-1, D); }
   const wk = dd ? WEEK[dd.getDay()] : '週○', md = dd ? (dd.getMonth()+1) + '/' + dd.getDate() : '日期', yr = dd ? String(dd.getFullYear()) : '';
@@ -381,7 +407,7 @@ function draw(){
   const gap = 40, total = ww + boxW + tw + gap*2; let x0 = 540 - total/2; const cy = by + 60;
   c.fillStyle = T.ink; c.textAlign = 'left'; c.textBaseline = 'middle';
   c.font = `700 34px ${SERIF}`; c.fillText(wk, x0, cy); x0 += ww + gap;
-  const g = c.createLinearGradient(x0, cy-55, x0+boxW, cy+55); g.addColorStop(0,'#D9B36A'); g.addColorStop(1,'#A87A2C');
+  const g = c.createLinearGradient(x0, cy-55, x0+boxW, cy+55); g.addColorStop(0,M().light); g.addColorStop(1,M().dark);
   c.fillStyle = g; rr(c, x0, cy-55, boxW, 110, 18); c.fill();
   c.fillStyle = '#fff'; c.textBaseline = 'alphabetic'; c.font = `900 76px ${SANS}`; c.fillText(md, x0+26, cy+27);
   if (yr) { c.font = `900 28px ${SANS}`; c.fillText(yr, x0+26+mdw+8, cy+27); }
@@ -394,7 +420,7 @@ function draw(){
   if (ev) { c.font = `900 ${ef}px ${SANS}`; sp(c, 3); while (c.measureText(ev).width > 560 && ef > 18) { ef -= 1; c.font = `900 ${ef}px ${SANS}`; } ew = c.measureText(ev).width + 56; }
   const px0 = 540 - (pw + (ev ? 16 + ew : 0))/2;
   c.font = `900 26px ${SANS}`; sp(c, 8);
-  c.fillStyle = T.pillBg; rr(c, px0, py-24, pw, 48, 24); c.fill();
+  c.fillStyle = S.theme === 'navy' ? M().onDark : T.pillBg; rr(c, px0, py-24, pw, 48, 24); c.fill();
   c.fillStyle = T.pillFg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(pl, px0 + pw/2 + 4, py + 1);
   if (ev) { const ex = px0 + pw + 16; c.fillStyle = S.accent; rr(c, ex, py-24, ew, 48, 24); c.fill();
     c.fillStyle = '#fff'; c.font = `900 ${ef}px ${SANS}`; sp(c, 3); c.fillText(ev, ex + ew/2 + 1, py + 1); }
@@ -408,11 +434,11 @@ function draw(){
   const lh = Math.round(ff*1.65); const nLines = rows.reduce((a, r) => a + r[1].length, 0);
   const footH = 24 + Math.max(nLines*lh, hasQR ? qs + 30 : 0);
   const fTop = H - (H === 1920 ? 110 : 50) - footH;
-  c.strokeStyle = T.line; c.lineWidth = 2; c.beginPath(); c.moveTo(fx, fTop); c.lineTo(fx+fw, fTop); c.stroke();
+  c.strokeStyle = M().line; c.lineWidth = 2; c.beginPath(); c.moveTo(fx, fTop); c.lineTo(fx+fw, fTop); c.stroke();
   let fy = fTop + 24 + (footH - 24 - nLines*lh)/2 + ff;
-  rows.forEach(r => { c.fillStyle = T.gold; c.font = `900 ${ff}px ${SANS}`; c.fillText(r[0], fx, fy);
+  rows.forEach(r => { c.fillStyle = goldTxt(T); c.font = `900 ${ff}px ${SANS}`; c.fillText(r[0], fx, fy);
     c.fillStyle = T.foot; c.font = `700 ${ff}px ${SANS}`; r[1].forEach(l => { c.fillText(l, fx + lab, fy); fy += lh; }); });
-  if (hasQR) { const qx = fx + fw - qs, qy = fTop + 16; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = T.gold; c.font = `700 22px ${SANS}`; c.textAlign = 'center'; c.fillText(S.qrt || '', qx + qs/2, qy + qs + 28); c.textAlign = 'left'; } }
+  if (hasQR) { const qx = fx + fw - qs, qy = fTop + 16; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `700 22px ${SANS}`; c.textAlign = 'center'; c.fillText(S.qrt || '', qx + qs/2, qy + qs + 28); c.textAlign = 'left'; } }
 
   const bottom = fTop - 30;
 
