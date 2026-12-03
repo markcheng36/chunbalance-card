@@ -133,7 +133,7 @@ const DEF = {
   chapter:'大恆白金分會', time:'6:30–8:40 A.M.',
   addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
   qr:'', qrt:'掃碼報名', size:1350, theme:'cream', accent:'#7A2E2E', count:2, event:'',
-  sp:[{n:'',j:'',t:''},{n:'',j:'',t:''},{n:'',j:'',t:''}]
+  sp:[{n:'',j:'',t:'',g:''},{n:'',j:'',t:'',g:''},{n:'',j:'',t:'',g:''}]
 };
 const URLK = {chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac'};
 const THEMES = {
@@ -185,6 +185,7 @@ function buildSpeakers(){
     const d = document.createElement('div'); d.className = 'sp';
     d.innerHTML = `<h3>講者 ${i+1}</h3>
       <div class="row"><div><label>姓名</label><input type="text" data-f="n"></div><div><label>產業別（例：壽險業顧問代表）</label><input type="text" data-f="j"></div></div>
+      <label>個人 slogan（選填，例：身體平衡找馬克，站得穩才走的久）</label><input type="text" data-f="g">
       <label>專講題目（按 Enter 可以換行）</label><textarea data-f="t" rows="2"></textarea>
       <label>照片</label><input type="file" accept="image/*" data-f="ph">
       <div class="crop"><canvas width="220" height="220"></canvas><div class="ctl">拖曳照片調整位置<br>放大縮小<input type="range" min="1" max="3" step="0.01" value="1"></div></div>`;
@@ -286,7 +287,12 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev){
   let tf = ttlF, tl; const maxL = vertical ? (narrow ? 5 : 4) : (h < 260 ? 2 : 3);
   for (;;) { c.font = `900 ${tf}px ${SERIF}`; sp(c, 0); tl = wrap(c, s.t || '專講題目', tw); if (tl.length <= maxL || tf <= 22) break; tf -= 2; }
   const lh = Math.round(tf*1.35);
-  const blockH = nf*1.15 + 8 + jf*1.4*jobs.length + 14 + tl.length*lh;
+  // slogan (optional)
+  let gl = [], gf = Math.round(jf*0.95);
+  if (s.g && s.g.trim()) { const gt = '「' + s.g.trim() + '」';
+    for (;;) { c.font = `700 ${gf}px ${SERIF}`; sp(c, 1); gl = wrap(c, gt, tw); if (gl.length <= 2 || gf <= 16) break; gf -= 1; } }
+  const glh = Math.round(gf*1.4);
+  const blockH = nf*1.15 + 8 + jf*1.4*jobs.length + (gl.length ? 8 + gl.length*glh : 0) + 14 + tl.length*lh;
 
   let ty;
   if (vertical){ const total = d + 28 + blockH; pcy = y + (h - total)/2 + d/2; ty = pcy + d/2 + 28; }
@@ -304,6 +310,7 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev){
   yy += 8 + jf*1.3;
   c.fillStyle = '#A87A2C'; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
   jobs.forEach((t, j) => { if (j) yy += jf*1.4; c.fillText(t, tx, yy); });
+  if (gl.length) { yy += 8; c.fillStyle = '#6E5A45'; c.font = `700 ${gf}px ${SERIF}`; sp(c, 1); gl.forEach(l => { yy += glh; c.fillText(l, tx, yy - (glh - gf)*0.3); }); }
   yy += 14 + tf*0.1;
   c.fillStyle = S.accent; c.font = `900 ${tf}px ${SERIF}`; sp(c, 0);
   tl.forEach(l => { yy += lh; c.fillText(l, tx, yy - (lh - tf)*0.5); });
