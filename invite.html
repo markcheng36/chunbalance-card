@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BNI 週會邀請函產生器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@500;700;900&family=Great+Vibes&display=swap">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+  :root { --bg:#F7F3EC; --card:#fff; --text:#2E2A27; --muted:#6E665D; --line:#DCD2C1; --accent:#A87A2C; --accent-soft:#F6EEDC; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1b1a18; --card:#252421; --text:#ece8e1; --muted:#a49d93; --line:#3a3732; --accent:#E2BD6A; --accent-soft:#2f2a20; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:16px; line-height:1.5; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  h1 { font-family:"Noto Serif TC",serif; font-size:24px; margin:4px 0 2px; text-align:center; letter-spacing:2px; }
+  .sub { text-align:center; color:var(--muted); font-size:14px; margin:0 0 14px; }
+  .layout { display:grid; gap:18px; }
+  @media (min-width:860px) { .layout { grid-template-columns: 420px 1fr; align-items:start; } .view { position:sticky; top:12px; } }
+  .view { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; text-align:center;
+          -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+  #out { width:100%; max-width:420px; height:auto; display:block; margin:0 auto; border-radius:6px; box-shadow:0 4px 18px rgba(0,0,0,.12); }
+  .acts { display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+  .panel { display:grid; gap:14px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  section h2 { font-size:16px; margin:0 0 10px; color:var(--accent); letter-spacing:1px; }
+  label { display:block; font-size:14px; color:var(--muted); margin:8px 0 3px; }
+  input[type=text], input[type=date], input[type=url], textarea { width:100%; font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text); }
+  textarea { resize:vertical; min-height:62px; }
+  .row { display:flex; gap:10px; } .row > div { flex:1; min-width:0; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button, .btn { font:inherit; font-weight:700; padding:9px 14px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--text); cursor:pointer;
+          -webkit-user-select:none; user-select:none; touch-action:manipulation; }
+  .seg button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.main { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .sp { border-top:1px dashed var(--line); padding-top:10px; margin-top:12px; }
+  .sp:first-of-type { border-top:0; margin-top:0; padding-top:0; }
+  .sp h3 { margin:0 0 4px; font-size:15px; }
+  .crop { display:flex; gap:12px; align-items:center; margin-top:6px; }
+  .crop canvas { width:110px; height:110px; border-radius:50%; background:var(--accent-soft); touch-action:none; cursor:grab; flex:none;
+                 -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .crop .ctl { flex:1; min-width:0; font-size:13px; color:var(--muted); }
+  .crop input[type=range] { width:100%; }
+  .sw { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .sw button { width:34px; height:34px; border-radius:50%; border:3px solid transparent; cursor:pointer; padding:0; }
+  .sw button.on { border-color:var(--text); }
+  .sw input[type=color] { width:40px; height:34px; border:0; background:none; padding:0; }
+  .note { font-size:13px; color:var(--muted); margin:6px 0 0; }
+  #link { margin-top:8px; display:none; }
+  footer { text-align:center; color:var(--muted); font-size:13px; margin:22px 0 8px; }
+  footer a { color:var(--muted); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>BNI 週會邀請函產生器</h1>
+  <p class="sub">填好資料就能下載圖片。照片只在你的手機上處理，不會上傳。</p>
+
+  <div class="layout">
+    <div class="view">
+      <canvas id="out" width="1080" height="1350" aria-label="邀請函預覽"></canvas>
+      <div class="acts">
+        <button class="btn main" id="dl">下載圖片</button>
+        <button class="btn" id="share" hidden>分享</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <section>
+        <h2>本週資料</h2>
+        <div class="row">
+          <div><label for="date">日期（星期會自動帶出）</label><input type="date" id="date"></div>
+        </div>
+        <label>專講人數</label>
+        <div class="seg" id="count"><button data-v="1">1 位</button><button data-v="2" class="on">2 位</button><button data-v="3">3 位</button></div>
+        <div id="speakers"></div>
+        <label for="event">本週特別活動（選填，例如：來賓日）</label>
+        <input type="text" id="event" placeholder="留空就不顯示">
+      </section>
+
+      <section>
+        <h2>分會設定（存一次就好）</h2>
+        <label for="chapter">分會名稱</label><input type="text" id="chapter">
+        <label for="time">開會時間</label><input type="text" id="time">
+        <label for="addr">地址</label><input type="text" id="addr">
+        <label for="fee">入席費</label><input type="text" id="fee">
+        <label for="qr">報名 QR code 連結（選填，例如官方 LINE 或報名表）</label><input type="url" id="qr" placeholder="https://">
+        <label for="qrt">QR code 下方文字</label><input type="text" id="qrt">
+        <p class="note">這些設定會記在這支手機上，下次打開還在。</p>
+        <button class="btn" id="mklink" style="margin-top:10px">產生分會專屬網址</button>
+        <input type="text" id="link" readonly>
+        <p class="note" id="linknote" hidden>已複製。把這個網址給分會秘書，打開就是你們分會的設定，只要換講者。</p>
+      </section>
+
+      <section>
+        <h2>版面</h2>
+        <label>尺寸</label>
+        <div class="seg" id="size"><button data-v="1350" class="on">4:5 貼文</button><button data-v="1920">9:16 限動</button></div>
+        <label>背景</label>
+        <div class="seg" id="theme"><button data-v="cream" class="on">米白金</button><button data-v="navy">深藍金</button><button data-v="mist">霧藍灰</button></div>
+        <label>題目顏色（分會主題色）</label>
+        <div class="sw" id="accent">
+          <button data-v="#7A2E2E" style="background:#7A2E2E" aria-label="酒紅"></button>
+          <button data-v="#CF2030" style="background:#CF2030" aria-label="BNI 紅"></button>
+          <button data-v="#1E4FA3" style="background:#1E4FA3" aria-label="藍"></button>
+          <button data-v="#2F6B4F" style="background:#2F6B4F" aria-label="綠"></button>
+          <button data-v="#6B3FA0" style="background:#6B3FA0" aria-label="紫"></button>
+          <input type="color" id="accentc" aria-label="自訂顏色">
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>由 <a href="https://chunbalance.com/">鈞衡舍</a> 製作・身體平衡找馬克，站得穩才走的久</footer>
+</main>
+
+<script src="assets/qrcode.js"></script>
+<script>
+(function(){
+'use strict';
+const KEY = 'chun-invite-v1';
+const W = 1080;
+const DEF = {
+  chapter:'大恩白金分會', time:'6:30–8:40 A.M.',
+  addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
+  qr:'', qrt:'掃碼報名', size:1350, theme:'cream', accent:'#7A2E2E', count:2, event:'',
+  sp:[{n:'',j:'',t:''},{n:'',j:'',t:''},{n:'',j:'',t:''}]
+};
+const URLK = {chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac'};
+const THEMES = {
+  cream:{ bg(c,H){ const g=c.createRadialGradient(540,0,0,540,0,H*1.05); g.addColorStop(0,'#FFFDF7'); g.addColorStop(.5,'#F8F1E4'); g.addColorStop(1,'#EFE3CF'); return g; },
+          ink:'#3A2A1E', gold:'#A87A2C', script:'#8A6A3E', line:'#C9A25E', pillBg:'#3A2A1E', pillFg:'#fff', ring:'#F8F1E4', foot:'#3A2A1E', bni:'#CF2030' },
+  navy: { bg(c,H){ const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1E3156'); g.addColorStop(1,'#0F1B33'); return g; },
+          ink:'#FFFFFF', gold:'#E2BD6A', script:'#E2BD6A', line:'#C9A25E', pillBg:'#E2BD6A', pillFg:'#14223F', ring:'#14223F', foot:'#F3E9D2', bni:'#FF4B57' },
+  mist: { bg(c,H){ const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#EEF2F6'); g.addColorStop(1,'#C9D3DD'); return g; },
+          ink:'#23324A', gold:'#A87A2C', script:'#6B7F99', line:'#B9A06A', pillBg:'#23324A', pillFg:'#fff', ring:'#DDE4EB', foot:'#23324A', bni:'#CF2030' }
+};
+const WEEK = ['週日','週一','週二','週三','週四','週五','週六'];
+const $ = id => document.getElementById(id);
+const out = $('out'), ctx = out.getContext('2d');
+
+// ---------- state ----------
+let S = JSON.parse(JSON.stringify(DEF));
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) Object.assign(S, s, {sp: (s.sp||DEF.sp).concat(DEF.sp).slice(0,3)}); } catch(e) {}
+try {
+  const q = new URLSearchParams(location.search);
+  for (const k in URLK) if (q.has(URLK[k])) S[k] = k === 'size' ? (+q.get(URLK[k]) === 1920 ? 1920 : 1350) : q.get(URLK[k]);
+  if (!THEMES[S.theme]) S.theme = 'cream';
+} catch(e) {}
+const photos = [null,null,null]; // {img, z, ox, oy}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
+
+function nextWed(){ const d = new Date(); const add = (3 - d.getDay() + 7) % 7; d.setDate(d.getDate() + add); return d; }
+function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+$('date').value = ymd(nextWed());
+
+// ---------- form ----------
+['chapter','time','addr','fee','qr','qrt','event'].forEach(k => { $(k).value = S[k] || ''; $(k).addEventListener('input', () => { S[k] = $(k).value; save(); render(); }); });
+$('date').addEventListener('input', render);
+function seg(id, key, num){
+  const box = $(id);
+  const sync = () => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[key]) === b.dataset.v));
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = num ? +b.dataset.v : b.dataset.v; sync(); save(); if (key === 'count') buildSpeakers(); render(); });
+  sync();
+}
+seg('count','count',true); seg('size','size',true); seg('theme','theme',false);
+const acc = $('accent');
+function syncAcc(){ acc.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v.toLowerCase() === String(S.accent).toLowerCase())); $('accentc').value = S.accent; }
+acc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.accent = b.dataset.v; syncAcc(); save(); render(); });
+$('accentc').addEventListener('input', e => { S.accent = e.target.value; syncAcc(); save(); render(); });
+syncAcc();
+
+function buildSpeakers(){
+  const box = $('speakers'); box.innerHTML = '';
+  for (let i = 0; i < S.count; i++){
+    const d = document.createElement('div'); d.className = 'sp';
+    d.innerHTML = `<h3>講者 ${i+1}</h3>
+      <div class="row"><div><label>姓名</label><input type="text" data-f="n"></div><div><label>產業別（例：壽險業顧問代表）</label><input type="text" data-f="j"></div></div>
+      <label>專講題目（按 Enter 可以換行）</label><textarea data-f="t" rows="2"></textarea>
+      <label>照片</label><input type="file" accept="image/*" data-f="ph">
+      <div class="crop"><canvas width="220" height="220"></canvas><div class="ctl">拖曳照片調整位置<br>放大縮小<input type="range" min="1" max="3" step="0.01" value="1"></div></div>`;
+    const sp = S.sp[i];
+    d.querySelectorAll('[data-f]').forEach(el => {
+      const f = el.dataset.f;
+      if (f === 'ph') { el.addEventListener('change', () => loadPhoto(i, el.files[0])); return; }
+      el.value = sp[f] || '';
+      el.addEventListener('input', () => { sp[f] = el.value; save(); render(); });
+    });
+    const cv = d.querySelector('canvas'), rg = d.querySelector('input[type=range]');
+    if (photos[i]) rg.value = photos[i].z;
+    rg.addEventListener('input', () => { if (!photos[i]) return; photos[i].z = +rg.value; drawMini(i); render(); });
+    let drag = null;
+    cv.addEventListener('pointerdown', e => { if (!photos[i]) return; drag = {x:e.clientX, y:e.clientY, ox:photos[i].ox, oy:photos[i].oy}; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!drag) return; const r = cv.getBoundingClientRect().width; photos[i].ox = drag.ox + (e.clientX - drag.x) / r; photos[i].oy = drag.oy + (e.clientY - drag.y) / r; drawMini(i); render(); });
+    const end = () => { drag = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    box.appendChild(d);
+    drawMini(i);
+  }
+}
+function miniCanvas(i){ const c = $('speakers').querySelectorAll('.crop canvas')[i]; return c || null; }
+function drawMini(i){
+  const c = miniCanvas(i); if (!c) return; const x = c.getContext('2d');
+  x.clearRect(0,0,220,220);
+  if (photos[i]) drawPhoto(x, photos[i], 110, 110, 220);
+  else { x.fillStyle = '#9A8F80'; x.font = '700 26px "Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('尚未選照片', 110, 110); }
+}
+function loadPhoto(i, file){
+  if (!file) return;
+  const url = URL.createObjectURL(file); const im = new Image();
+  im.onload = () => {
+    const m = 1400, s = Math.min(1, m / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth*s); c.height = Math.round(im.naturalHeight*s);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    photos[i] = {img:c, z:1, ox:0, oy:0};
+    const rg = $('speakers').querySelectorAll('.crop input[type=range]')[i]; if (rg) rg.value = 1;
+    drawMini(i); render();
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); alertBox('這張照片讀不到，換一張試試'); };
+  im.src = url;
+}
+function alertBox(msg){ const n = document.createElement('div'); n.textContent = msg; n.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3A2A1E;color:#fff;padding:10px 18px;border-radius:999px;z-index:9;font-size:15px'; document.body.appendChild(n); setTimeout(() => n.remove(), 2600); }
+buildSpeakers();
+
+// ---------- drawing helpers ----------
+function sp(c, px){ if ('letterSpacing' in c) c.letterSpacing = px + 'px'; }
+function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+const NOBREAK = '，。、；：！？）」』》〉】,.;:!?)%';
+function wrap(c, text, maxW){
+  const lines = [];
+  String(text).split('\n').forEach(p => {
+    const ps = lines.length; let line = '';
+    for (const ch of p){
+      if (line && c.measureText(line + ch).width > maxW && !NOBREAK.includes(ch)) { lines.push(line); line = ch === ' ' ? '' : ch; }
+      else line += ch;
+    }
+    const st = lines.length; lines.push(line);
+    if (st > ps && [...line].length === 1) { const pv = [...lines[st-1]]; if (pv.length > 2) { const mv = pv.pop(); lines[st-1] = pv.join(''); lines[st] = mv + line; } }
+  });
+  return lines;
+}
+function drawPhoto(c, p, cx, cy, d){
+  const iw = p.img.width, ih = p.img.height, s = Math.max(d/iw, d/ih) * p.z;
+  c.save(); c.beginPath(); c.arc(cx, cy, d/2, 0, Math.PI*2); c.clip();
+  c.drawImage(p.img, cx - iw*s/2 + p.ox*d, cy - ih*s/2 + p.oy*d, iw*s, ih*s);
+  c.restore();
+}
+const SERIF = '"Noto Serif TC",serif', SANS = '"Noto Sans TC",sans-serif';
+
+function drawCard(c, T, i, x, y, w, h, vertical, rev){
+  const s = S.sp[i], p = photos[i];
+  // frame
+  c.save(); c.shadowColor = 'rgba(40,30,10,.22)'; c.shadowBlur = 30; c.shadowOffsetY = 14;
+  const g = c.createLinearGradient(x, y, x+w, y+h); g.addColorStop(0,'#F3DDA2'); g.addColorStop(.5,'#B98A3E'); g.addColorStop(1,'#F3DDA2');
+  c.fillStyle = g; rr(c, x, y, w, h, 24); c.fill(); c.restore();
+  c.fillStyle = '#FFFCF5'; rr(c, x+5, y+5, w-10, h-10, 20); c.fill();
+
+  const narrow = w < 500;
+  const k = vertical ? (narrow ? (h > 800 ? .9 : .75) : 1) : Math.min(1.15, h / 330);
+  const nameF = Math.round(60*k), jobF = Math.round(26*Math.max(k,.85)), ttlF = narrow ? (h > 800 ? 29 : 26) : Math.round(36*Math.max(k,.8));
+  let d, pcx, pcy, tx, tw, align;
+  if (vertical){
+    d = Math.min(h*0.46, narrow ? (h > 800 ? 250 : 220) : 380); pcx = x + w/2; tw = w - (narrow ? 30 : 120); tx = x + w/2; align = 'center';
+  } else {
+    d = Math.round(Math.min(h*0.72, 290)); const pad = Math.round(44*k);
+    pcx = rev ? x + w - pad - d/2 : x + pad + d/2; pcy = y + h/2;
+    tw = w - pad*2 - d - 40; tx = rev ? x + w - pad - d - 40 : x + pad + d + 40; align = rev ? 'right' : 'left';
+  }
+  // text measure
+  c.textAlign = align; c.textBaseline = 'alphabetic';
+  let nf = nameF; c.font = `900 ${nf}px ${SERIF}`; sp(c, 6*k);
+  const nameTxt = s.n || '講者姓名';
+  while (c.measureText(nameTxt).width > tw && nf > 30) { nf -= 2; c.font = `900 ${nf}px ${SERIF}`; }
+  const jobs = narrow ? [S.chapter, s.j || '產業別代表'] : [S.chapter + ' ' + (s.j || '產業別代表')];
+  let jf = jobF; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
+  while (Math.max(...jobs.map(t => c.measureText(t).width)) > tw && jf > 16) { jf -= 1; c.font = `700 ${jf}px ${SANS}`; }
+  let tf = ttlF, tl; const maxL = vertical ? (narrow ? 5 : 4) : (h < 260 ? 2 : 3);
+  for (;;) { c.font = `900 ${tf}px ${SERIF}`; sp(c, 0); tl = wrap(c, s.t || '專講題目', tw); if (tl.length <= maxL || tf <= 22) break; tf -= 2; }
+  const lh = Math.round(tf*1.35);
+  const blockH = nf*1.15 + 8 + jf*1.4*jobs.length + 14 + tl.length*lh;
+
+  let ty;
+  if (vertical){ const total = d + 28 + blockH; pcy = y + (h - total)/2 + d/2; ty = pcy + d/2 + 28; }
+  else ty = y + (h - blockH)/2;
+
+  // photo
+  c.fillStyle = '#E8CF95'; c.beginPath(); c.arc(pcx, pcy, d/2 + 6, 0, Math.PI*2); c.fill();
+  if (p) drawPhoto(c, p, pcx, pcy, d);
+  else { c.fillStyle = '#F1E6CF'; c.beginPath(); c.arc(pcx, pcy, d/2, 0, Math.PI*2); c.fill();
+         c.fillStyle = '#C9A25E'; c.font = `900 ${Math.round(d*0.4)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c,0); c.fillText((s.n||'講').slice(0,1), pcx, pcy + d*0.02); }
+
+  c.textAlign = align; c.textBaseline = 'alphabetic';
+  let yy = ty + nf;
+  c.fillStyle = '#3A2A1E'; c.font = `900 ${nf}px ${SERIF}`; sp(c, 6*k); c.fillText(nameTxt, tx, yy);
+  yy += 8 + jf*1.3;
+  c.fillStyle = '#A87A2C'; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
+  jobs.forEach((t, j) => { if (j) yy += jf*1.4; c.fillText(t, tx, yy); });
+  yy += 14 + tf*0.1;
+  c.fillStyle = S.accent; c.font = `900 ${tf}px ${SERIF}`; sp(c, 0);
+  tl.forEach(l => { yy += lh; c.fillText(l, tx, yy - (lh - tf)*0.5); });
+}
+
+function drawX(c, T, x, y){
+  c.save(); c.fillStyle = T.ring; c.beginPath(); c.arc(x, y, 43, 0, Math.PI*2); c.fill();
+  const g = c.createRadialGradient(x-12, y-12, 4, x, y, 40); g.addColorStop(0,'#FFF6DA'); g.addColorStop(.55,'#E2BD6A'); g.addColorStop(1,'#A87A2C');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, 38, 0, Math.PI*2); c.fill();
+  c.fillStyle = '#fff'; c.font = `900 40px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c,0); c.fillText('×', x, y+2); c.restore();
+}
+
+function drawQR(c, text, x, y, size){
+  if (typeof qrcode !== 'function') return false;
+  try {
+    const q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(text))); q.make();
+    const n = q.getModuleCount(), pad = 10, cell = (size - pad*2) / n;
+    c.fillStyle = '#fff'; rr(c, x, y, size, size, 12); c.fill();
+    c.fillStyle = '#111';
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) c.fillRect(Math.floor(x+pad+col*cell), Math.floor(y+pad+r*cell), Math.ceil(cell), Math.ceil(cell));
+    return true;
+  } catch(e) { return false; }
+}
+
+// ---------- main render ----------
+let tok = 0, pending = false;
+function render(){ if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; doRender(); }); }
+async function doRender(){
+  const my = ++tok;
+  const all = [S.chapter, S.time, S.addr, S.fee, S.qrt, S.event, '會議邀請函本週專講地址入席費週日一二三四五六講者姓名產業別代表專講題目0123456789/×（）'].concat(S.sp.flatMap(s => [s.n, s.j, s.t])).join('');
+  try { await Promise.all([
+    document.fonts.load(`900 60px "Noto Serif TC"`, all), document.fonts.load(`700 34px "Noto Serif TC"`, all),
+    document.fonts.load(`900 40px "Noto Sans TC"`, all), document.fonts.load(`700 26px "Noto Sans TC"`, all),
+    document.fonts.load(`80px "Great Vibes"`, 'Good Morning! BNI') ]); } catch(e) {}
+  if (my !== tok) return;
+  draw();
+}
+function draw(){
+  const H = S.size, T = THEMES[S.theme], c = ctx;
+  if (out.height !== H) out.height = H;
+  c.clearRect(0,0,W,H); c.fillStyle = T.bg(c, H); c.fillRect(0,0,W,H);
+  const off = H === 1920 ? 110 : 0;
+
+  // header
+  c.textBaseline = 'alphabetic';
+  c.fillStyle = T.bni; c.font = `900 44px ${SANS}`; c.textAlign = 'left'; sp(c,1); c.fillText('BNI', 56, 92 + off*0.5);
+  c.fillStyle = T.script; c.font = `80px "Great Vibes",cursive`; c.textAlign = 'center'; sp(c,0); c.fillText('Good Morning! BNI', 595, 128 + off);
+  let hf = 52; const ht = S.chapter + ' 會議邀請函';
+  c.fillStyle = T.ink; sp(c, 6); c.font = `900 ${hf}px ${SERIF}`;
+  while (c.measureText(ht).width > 960 && hf > 30) { hf -= 2; c.font = `900 ${hf}px ${SERIF}`; }
+  c.fillText(ht, 540, 214 + off);
+
+  // date band
+  const by = 250 + off;
+  c.strokeStyle = T.line; c.lineWidth = 2;
+  c.beginPath(); c.moveTo(120, by); c.lineTo(960, by); c.moveTo(120, by+120); c.lineTo(960, by+120); c.stroke();
+  const dv = $('date').value; let dd = null; if (dv) { const [Y,M,D] = dv.split('-').map(Number); dd = new Date(Y, M-1, D); }
+  const wk = dd ? WEEK[dd.getDay()] : '週○', md = dd ? (dd.getMonth()+1) + '/' + dd.getDate() : '日期', yr = dd ? String(dd.getFullYear()) : '';
+  c.font = `900 76px ${SANS}`; sp(c,0); const mdw = c.measureText(md).width;
+  c.font = `900 28px ${SANS}`; const yrw = yr ? c.measureText(yr).width + 8 : 0;
+  const boxW = mdw + yrw + 52;
+  c.font = `700 34px ${SERIF}`; const ww = c.measureText(wk).width;
+  let tmf = 34; c.font = `700 ${tmf}px ${SERIF}`; while (c.measureText(S.time).width > 330 && tmf > 22) { tmf -= 1; c.font = `700 ${tmf}px ${SERIF}`; }
+  const tw = c.measureText(S.time).width;
+  const gap = 40, total = ww + boxW + tw + gap*2; let x0 = 540 - total/2; const cy = by + 60;
+  c.fillStyle = T.ink; c.textAlign = 'left'; c.textBaseline = 'middle';
+  c.font = `700 34px ${SERIF}`; c.fillText(wk, x0, cy); x0 += ww + gap;
+  const g = c.createLinearGradient(x0, cy-55, x0+boxW, cy+55); g.addColorStop(0,'#D9B36A'); g.addColorStop(1,'#A87A2C');
+  c.fillStyle = g; rr(c, x0, cy-55, boxW, 110, 18); c.fill();
+  c.fillStyle = '#fff'; c.textBaseline = 'alphabetic'; c.font = `900 76px ${SANS}`; c.fillText(md, x0+26, cy+27);
+  if (yr) { c.font = `900 28px ${SANS}`; c.fillText(yr, x0+26+mdw+8, cy+27); }
+  x0 += boxW + gap; c.fillStyle = T.ink; c.textBaseline = 'middle'; c.font = `700 ${tmf}px ${SERIF}`; c.fillText(S.time, x0, cy);
+
+  // pill (+ event ribbon beside it)
+  const ev = (S.event || '').trim(), py = 414 + off;
+  c.font = `900 26px ${SANS}`; sp(c, 8); const pl = '本週專講', pw = c.measureText(pl).width + 60;
+  let ew = 0, ef = 26;
+  if (ev) { c.font = `900 ${ef}px ${SANS}`; sp(c, 3); while (c.measureText(ev).width > 560 && ef > 18) { ef -= 1; c.font = `900 ${ef}px ${SANS}`; } ew = c.measureText(ev).width + 56; }
+  const px0 = 540 - (pw + (ev ? 16 + ew : 0))/2;
+  c.font = `900 26px ${SANS}`; sp(c, 8);
+  c.fillStyle = T.pillBg; rr(c, px0, py-24, pw, 48, 24); c.fill();
+  c.fillStyle = T.pillFg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(pl, px0 + pw/2 + 4, py + 1);
+  if (ev) { const ex = px0 + pw + 16; c.fillStyle = S.accent; rr(c, ex, py-24, ew, 48, 24); c.fill();
+    c.fillStyle = '#fff'; c.font = `900 ${ef}px ${SANS}`; sp(c, 3); c.fillText(ev, ex + ew/2 + 1, py + 1); }
+
+  // footer
+  const hasQR = !!(S.qr && S.qr.trim()) && typeof qrcode === 'function', qs = 150, fx = 70, fw = 940;
+  const ff = 28, lab = 112, textW = fw - lab - (hasQR ? qs + 30 : 0);
+  c.textBaseline = 'alphabetic'; c.textAlign = 'left'; sp(c, 0); c.font = `700 ${ff}px ${SANS}`;
+  const wrapP = t => { const L = wrap(c, t, textW); const i = t.indexOf('（'); if (L.length > 1 && i > 0 && c.measureText(t.slice(0, i)).width <= textW) return [t.slice(0, i)].concat(wrap(c, t.slice(i), textW)); return L; };
+  const rows = [['地址', S.addr], ['入席費', S.fee]].filter(r => r[1]).map(r => [r[0], wrapP(r[1])]);
+  const lh = Math.round(ff*1.65); const nLines = rows.reduce((a, r) => a + r[1].length, 0);
+  const footH = 24 + Math.max(nLines*lh, hasQR ? qs + 30 : 0);
+  const fTop = H - (H === 1920 ? 110 : 50) - footH;
+  c.strokeStyle = T.line; c.lineWidth = 2; c.beginPath(); c.moveTo(fx, fTop); c.lineTo(fx+fw, fTop); c.stroke();
+  let fy = fTop + 24 + (footH - 24 - nLines*lh)/2 + ff;
+  rows.forEach(r => { c.fillStyle = T.gold; c.font = `900 ${ff}px ${SANS}`; c.fillText(r[0], fx, fy);
+    c.fillStyle = T.foot; c.font = `700 ${ff}px ${SANS}`; r[1].forEach(l => { c.fillText(l, fx + lab, fy); fy += lh; }); });
+  if (hasQR) { const qx = fx + fw - qs, qy = fTop + 16; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = T.gold; c.font = `700 22px ${SANS}`; c.textAlign = 'center'; c.fillText(S.qrt || '', qx + qs/2, qy + qs + 28); c.textAlign = 'left'; } }
+
+  const bottom = fTop - 30;
+
+  // cards
+  const n = S.count, top = 460 + off, avail = bottom - top;
+  if (n === 3) {
+    const cw = 300, cg = 20, ch = Math.min(avail, H === 1920 ? 900 : 720), y = top + (avail - ch)/2;
+    for (let i = 0; i < 3; i++) drawCard(c, T, i, 70 + i*(cw + cg), y, cw, ch, true, false);
+  } else {
+    const cg = 40, cap = n === 1 ? 900 : (H === 1920 ? 560 : 380);
+    const ch = Math.min(cap, (avail - cg*(n-1)) / n), vertical = ch >= 500;
+    let y = top + (avail - (ch*n + cg*(n-1)))/2; const ys = [];
+    for (let i = 0; i < n; i++) { drawCard(c, T, i, 70, y, 940, ch, vertical, i % 2 === 1); ys.push(y); y += ch + cg; }
+    for (let i = 1; i < n; i++) drawX(c, T, 540, ys[i] - cg/2);
+  }
+}
+
+// ---------- export ----------
+function fname(){ const dv = $('date').value.replace(/-/g,'').slice(4); return `週會邀請函_${dv}_${(S.chapter||'').replace(/[\\/:*?"<>|\s]/g,'')}.jpg`; }
+function blob(){ return new Promise(r => out.toBlob(r, 'image/jpeg', 0.92)); }
+$('dl').addEventListener('click', async () => {
+  await doRender(); const b = await blob(); const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = fname(); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+});
+try {
+  if (navigator.canShare && navigator.canShare({files:[new File([new Blob(['x'])], 'a.jpg', {type:'image/jpeg'})]})) {
+    $('share').hidden = false;
+    $('share').addEventListener('click', async () => { await doRender(); const b = await blob();
+      try { await navigator.share({files:[new File([b], fname(), {type:'image/jpeg'})]}); } catch(e) {} });
+  }
+} catch(e) {}
+$('mklink').addEventListener('click', async () => {
+  const q = new URLSearchParams(); for (const k in URLK) if (S[k] !== '' && S[k] != null) q.set(URLK[k], S[k]);
+  const u = location.origin + location.pathname + '?' + q.toString();
+  const el = $('link'); el.value = u; el.style.display = 'block'; el.select();
+  let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch(e) {}
+  $('linknote').hidden = false; $('linknote').textContent = ok ? '已複製。把這個網址給分會秘書，打開就是你們分會的設定，只要換講者。' : '長按上面的網址複製，給分會秘書，打開就是你們分會的設定。';
+});
+
+render();
+document.fonts && document.fonts.ready.then(render);
+})();
+</script>
+</body>
+</html>
