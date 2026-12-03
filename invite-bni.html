@@ -135,6 +135,8 @@ const DEF = {
   qr:'', qrt:'掃碼報名', size:1350, theme:'cream', accent:'#7A2E2E', count:2, event:'',
   sp:[{n:'',j:'',t:'',g:''},{n:'',j:'',t:'',g:''},{n:'',j:'',t:'',g:''}]
 };
+function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
 const URLK = {chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac'};
 const THEMES = {
   cream:{ bg(c,H){ const g=c.createRadialGradient(540,0,0,540,0,H*1.05); g.addColorStop(0,'#FFFDF7'); g.addColorStop(.5,'#F8F1E4'); g.addColorStop(1,'#EFE3CF'); return g; },
@@ -153,6 +155,7 @@ let S = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) Object.assign(S, s, {sp: (s.sp||DEF.sp).concat(DEF.sp).slice(0,3)}); } catch(e) {}
 try {
   const q = new URLSearchParams(location.search);
+  if (q.has('s')) { const o = unpack(q.get('s')); for (const k in URLK) if (o && o[URLK[k]] != null) q.set(URLK[k], o[URLK[k]]); }
   for (const k in URLK) if (q.has(URLK[k])) S[k] = k === 'size' ? (+q.get(URLK[k]) === 1920 ? 1920 : 1350) : q.get(URLK[k]);
   if (!THEMES[S.theme]) S.theme = 'cream';
 } catch(e) {}
@@ -443,8 +446,8 @@ try {
   }
 } catch(e) {}
 $('mklink').addEventListener('click', async () => {
-  const q = new URLSearchParams(); for (const k in URLK) if (S[k] !== '' && S[k] != null) q.set(URLK[k], S[k]);
-  const u = location.origin + location.pathname + '?' + q.toString();
+  const o = {}; for (const k in URLK) if (S[k] !== '' && S[k] != null && String(S[k]) !== String(DEF[k])) o[URLK[k]] = S[k];
+  const u = location.origin + location.pathname + (Object.keys(o).length ? '?s=' + pack(o) : '');
   const el = $('link'); el.value = u; el.style.display = 'block'; el.select();
   let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch(e) {}
   $('linknote').hidden = false; $('linknote').textContent = ok ? '已複製。把這個網址給分會秘書，打開就是你們分會的設定，只要換講者。' : '長按上面的網址複製，給分會秘書，打開就是你們分會的設定。';
