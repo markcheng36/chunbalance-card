@@ -1,0 +1,71 @@
+<%
+/* global vcard */
+// 鈞衡舍滿版名片模板：圖片貼齊卡片邊緣、無白框，按鈕是一條貼邊的色帶
+// vcard.size: 'kilo' | 'mega' | 'giga'（卡片寬度），vcard.ratio: '1:1' | '4:5' | '3:4' ...
+const DEFAULT_LINK = 'https://chunbalance.com/'
+function renderBtn (ctx) {
+  const { btn, vcard, total } = ctx
+  return {
+    type: 'box',
+    layout: 'vertical',
+    flex: 1,
+    justifyContent: 'center',
+    backgroundColor: btn.color || '#3a362f',
+    paddingTop: vcard.btnPad || '11px',
+    paddingBottom: vcard.btnPad || '11px',
+    paddingStart: '2px',
+    paddingEnd: '2px',
+    action: { type: 'uri', label: (btn.text || '按鈕').slice(0, 40), uri: _.trim(btn.link || DEFAULT_LINK) },
+    contents: [{
+      type: 'text',
+      text: btn.text || '按鈕',
+      color: btn.textColor || '#ffffff',
+      align: 'center',
+      weight: 'bold',
+      size: total >= 3 ? (vcard.btnSize3 || 'xs') : (vcard.btnSize || 'sm'),
+      wrap: true,
+    }],
+  }
+}
+function renderCard (ctx) {
+  const { card, vcard } = ctx
+  const uri = _.trim(card.link || DEFAULT_LINK)
+  const btns = card.btns || []
+  const row = []
+  _.each(btns, (btn, i) => {
+    if (i) row.push({ type: 'separator', color: vcard.sepColor || '#ffffff' })
+    row.push(renderBtn({ ...ctx, btn, total: btns.length }))
+  })
+  return {
+    type: 'bubble',
+    size: vcard.size || 'mega',
+    body: {
+      type: 'box',
+      layout: 'vertical',
+      paddingAll: '0px',
+      spacing: 'none',
+      backgroundColor: card.bgColor || '#f3f2ee',
+      contents: [
+        {
+          type: 'image',
+          url: card.image || '',
+          size: 'full',
+          aspectMode: 'cover',
+          aspectRatio: card.ratio || vcard.ratio || '1:1',
+          animated: !!card.animated,
+          action: { type: 'uri', label: 'open', uri },
+        },
+        ...(row.length ? [{ type: 'box', layout: 'horizontal', spacing: 'none', contents: row }] : []),
+      ],
+    },
+  }
+}
+print(JSON.stringify({
+  type: 'flex',
+  altText: vcard.altText || '請在手機上查看數位版名片。',
+  contents: {
+    type: 'carousel',
+    contents: _.map(vcard.cards, (card, cardIdx) => renderCard({ card, cardIdx, vcard })),
+  },
+}))
+%>
