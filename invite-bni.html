@@ -321,36 +321,37 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev){
   c.fillStyle = '#FFFCF5'; rr(c, x+5, y+5, w-10, h-10, 20); c.fill();
 
   const narrow = w < 500;
-  const k = vertical ? (narrow ? (h > 800 ? .9 : .75) : 1) : Math.min(1.15, h / 330);
-  const nameF = Math.round(60*k), jobF = Math.round(26*Math.max(k,.85)), ttlF = narrow ? (h > 800 ? 29 : 26) : Math.round(36*Math.max(k,.8));
-  let d, pcx, pcy, tx, tw, align;
-  if (vertical){
-    d = Math.min(h*0.46, narrow ? (h > 800 ? 250 : 220) : 380); pcx = x + w/2; tw = w - (narrow ? 30 : 120); tx = x + w/2; align = 'center';
-  } else {
-    d = Math.round(Math.min(h*0.72, 290)); const pad = Math.round(44*k);
-    pcx = rev ? x + w - pad - d/2 : x + pad + d/2; pcy = y + h/2;
-    tw = w - pad*2 - d - 40; tx = rev ? x + w - pad - d - 40 : x + pad + d + 40; align = rev ? 'right' : 'left';
+  let d, pcx, pcy, tx, tw, align, nf, jf, tf, tl, lh, gl = [], gf, glh, blockH, jobs, nameTxt = s.n || '講者姓名', ks = 1;
+  for (let tries = 0; tries < 14; tries++, ks *= 0.94) {
+    if (vertical){
+      d = Math.min(h*0.46, narrow ? (w >= 400 ? 300 : (h > 800 ? 270 : 240)) : 400) * Math.max(ks, .8); pcx = x + w/2; tw = w - (narrow ? 28 : 110); tx = x + w/2; align = 'center';
+    } else {
+      d = Math.round(Math.min(h*0.86, 400)); const pad = Math.round(Math.min(40, h*0.09));
+      pcx = rev ? x + w - pad - d/2 : x + pad + d/2; pcy = y + h/2;
+      tw = w - pad*2 - d - 36; tx = rev ? x + w - pad - d - 36 : x + pad + d + 36; align = rev ? 'right' : 'left';
+    }
+    const base = vertical ? (narrow ? (w >= 400 ? {n:68, j:31, t:40} : {n:56, j:26, t:32}) : {n:70, j:32, t:42}) : {n:Math.min(84, h*0.25), j:Math.min(36, h*0.11), t:Math.min(48, h*0.14)};
+    c.textAlign = align; c.textBaseline = 'alphabetic';
+    nf = Math.round(base.n*ks); c.font = `900 ${nf}px ${SERIF}`; sp(c, 4);
+    while (c.measureText(nameTxt).width > tw && nf > 28) { nf -= 2; c.font = `900 ${nf}px ${SERIF}`; }
+    jobs = narrow ? [S.chapter, s.j || '產業別代表'] : [S.chapter + ' ' + (s.j || '產業別代表')];
+    jf = Math.round(base.j*ks); c.font = `700 ${jf}px ${SANS}`; sp(c, 1);
+    while (Math.max(...jobs.map(t => c.measureText(t).width)) > tw && jf > 16) { jf -= 1; c.font = `700 ${jf}px ${SANS}`; }
+    tf = Math.round(base.t*ks); const maxL = vertical ? (narrow ? 5 : 4) : 3;
+    for (;;) { c.font = `900 ${tf}px ${SERIF}`; sp(c, 0); tl = wrap(c, s.t || '專講題目', tw); if (tl.length <= maxL || tf <= 20) break; tf -= 2; }
+    if (tl.length > 1) { let bw = tw; while (bw > tw*0.5) { const t2 = wrap(c, s.t || '專講題目', bw - 8); if (t2.length > tl.length) break; bw -= 8; tl = t2; } }
+    lh = Math.round(tf*1.3);
+    gl = []; gf = Math.round(jf*0.95);
+    if (s.g && s.g.trim()) { const gt = '「' + s.g.trim() + '」';
+      for (;;) { c.font = `700 ${gf}px ${SERIF}`; sp(c, 1); gl = wrap(c, gt, tw); if (gl.length <= 2 || gf <= 15) break; gf -= 1; } }
+    glh = Math.round(gf*1.35);
+    blockH = nf*1.1 + 6 + jf*1.35*jobs.length + (gl.length ? 6 + gl.length*glh : 0) + 12 + tl.length*lh;
+    const need = vertical ? d + 24 + blockH : blockH;
+    if (need <= h - (vertical ? 40 : 30)) break;
   }
-  // text measure
-  c.textAlign = align; c.textBaseline = 'alphabetic';
-  let nf = nameF; c.font = `900 ${nf}px ${SERIF}`; sp(c, 6*k);
-  const nameTxt = s.n || '講者姓名';
-  while (c.measureText(nameTxt).width > tw && nf > 30) { nf -= 2; c.font = `900 ${nf}px ${SERIF}`; }
-  const jobs = narrow ? [S.chapter, s.j || '產業別代表'] : [S.chapter + ' ' + (s.j || '產業別代表')];
-  let jf = jobF; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
-  while (Math.max(...jobs.map(t => c.measureText(t).width)) > tw && jf > 16) { jf -= 1; c.font = `700 ${jf}px ${SANS}`; }
-  let tf = ttlF, tl; const maxL = vertical ? (narrow ? 5 : 4) : (h < 260 ? 2 : 3);
-  for (;;) { c.font = `900 ${tf}px ${SERIF}`; sp(c, 0); tl = wrap(c, s.t || '專講題目', tw); if (tl.length <= maxL || tf <= 22) break; tf -= 2; }
-  const lh = Math.round(tf*1.35);
-  // slogan (optional)
-  let gl = [], gf = Math.round(jf*0.95);
-  if (s.g && s.g.trim()) { const gt = '「' + s.g.trim() + '」';
-    for (;;) { c.font = `700 ${gf}px ${SERIF}`; sp(c, 1); gl = wrap(c, gt, tw); if (gl.length <= 2 || gf <= 16) break; gf -= 1; } }
-  const glh = Math.round(gf*1.4);
-  const blockH = nf*1.15 + 8 + jf*1.4*jobs.length + (gl.length ? 8 + gl.length*glh : 0) + 14 + tl.length*lh;
-
+  const k = 1;
   let ty;
-  if (vertical){ const total = d + 28 + blockH; pcy = y + (h - total)/2 + d/2; ty = pcy + d/2 + 28; }
+  if (vertical){ const total = d + 24 + blockH; pcy = y + (h - total)/2 + d/2; ty = pcy + d/2 + 24; }
   else ty = y + (h - blockH)/2;
 
   // photo
@@ -361,12 +362,12 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev){
 
   c.textAlign = align; c.textBaseline = 'alphabetic';
   let yy = ty + nf;
-  c.fillStyle = S.namec || '#3A2A1E'; c.font = `900 ${nf}px ${SERIF}`; sp(c, 6*k); c.fillText(nameTxt, tx, yy);
-  yy += 8 + jf*1.3;
-  c.fillStyle = M().dark; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
-  jobs.forEach((t, j) => { if (j) yy += jf*1.4; c.fillText(t, tx, yy); });
-  if (gl.length) { yy += 8; c.fillStyle = '#6E5A45'; c.font = `700 ${gf}px ${SERIF}`; sp(c, 1); gl.forEach(l => { yy += glh; c.fillText(l, tx, yy - (glh - gf)*0.3); }); }
-  yy += 14 + tf*0.1;
+  c.fillStyle = S.namec || '#3A2A1E'; c.font = `900 ${nf}px ${SERIF}`; sp(c, 4); c.fillText(nameTxt, tx, yy);
+  yy += 6 + jf*1.25;
+  c.fillStyle = M().dark; c.font = `700 ${jf}px ${SANS}`; sp(c, 1);
+  jobs.forEach((t, j) => { if (j) yy += jf*1.35; c.fillText(t, tx, yy); });
+  if (gl.length) { yy += 6; c.fillStyle = '#6E5A45'; c.font = `700 ${gf}px ${SERIF}`; sp(c, 1); gl.forEach(l => { yy += glh; c.fillText(l, tx, yy - (glh - gf)*0.3); }); }
+  yy += 12 + tf*0.1;
   c.fillStyle = S.accent; c.font = `900 ${tf}px ${SERIF}`; sp(c, 0);
   tl.forEach(l => { yy += lh; c.fillText(l, tx, yy - (lh - tf)*0.5); });
 }
@@ -470,11 +471,15 @@ function draw(){
 
   // cards
   const n = S.count, top = 460 + off, avail = bottom - top;
-  if (n === 3) {
+  if (n === 2 && H !== 1920) {
+    const cw = 460, cg = 20, ch = avail, y = top;
+    for (let i = 0; i < 2; i++) drawCard(c, T, i, 70 + i*(cw + cg), y, cw, ch, true, false);
+    drawX(c, T, 540, y + ch*0.32);
+  } else if (n === 3) {
     const cw = 300, cg = 20, ch = Math.min(avail, H === 1920 ? 900 : 720), y = top + (avail - ch)/2;
     for (let i = 0; i < 3; i++) drawCard(c, T, i, 70 + i*(cw + cg), y, cw, ch, true, false);
   } else {
-    const cg = 40, cap = n === 1 ? 900 : (H === 1920 ? 560 : 380);
+    const cg = 30, cap = n === 1 ? 900 : (H === 1920 ? 700 : 460);
     const ch = Math.min(cap, (avail - cg*(n-1)) / n), vertical = ch >= 500;
     let y = top + (avail - (ch*n + cg*(n-1)))/2; const ys = [];
     for (let i = 0; i < n; i++) { drawCard(c, T, i, 70, y, 940, ch, vertical, i % 2 === 1); ys.push(y); y += ch + cg; }
