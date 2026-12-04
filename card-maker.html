@@ -15,6 +15,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="cards/gif2apng.js"></script>
 <style>
 :root{--bg:#1f2530;--panel:#f3f2ee;--ink:#3a362f;--muted:#8b8478;--line:#ddd6c8;--accent:#c1553d}
 *{box-sizing:border-box}
@@ -130,7 +131,7 @@ textarea{min-height:110px;resize:vertical}
 
   <section class="panel">
     <h2>5. 卡片數量與圖片 <small>最多 6 張；有上傳就用你的圖，沒上傳就用上面資料自動排版</small></h2>
-    <p class="hint" style="margin:0">可以用 Canva 等軟體做好整張圖再上傳。圖片比例請跟上面的「長寬比」一樣（例如正方形 1080×1080），超出的部分會被裁掉。可用 JPG 或 PNG；會動的圖請用 APNG，檔案要在 300KB 以下。</p>
+    <p class="hint" style="margin:0">可以用 Canva 等軟體做好整張圖再上傳。圖片比例請跟上面的「長寬比」一樣（例如正方形 1080×1080），超出的部分會被裁掉。可用 JPG、PNG 或會動的 GIF（GIF 會自動轉成 LINE 能播的格式，太大會自動縮小）。</p>
     <div id="ownImgs"></div>
     <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button type="button" class="mini" id="addCard">＋ 加一張卡（用自己的圖）</button><span class="hint" id="cardCount" style="margin:0"></span></div>
   </section>
@@ -499,10 +500,16 @@ F('imp').onchange = async e => {
 }
 
 // ---------- 自己設計的圖 ----------
-async function readOwn (f) {
+async function readOwn (f, say) {
   const head = new Uint8Array(await f.slice(0, 8).arrayBuffer())
+  if (head[0] === 0x47 && head[1] === 0x49 && head[2] === 0x46) {
+    if (f.size > 30 * 1024 * 1024) throw new Error('GIF 超過 30MB，請縮短一點')
+    const r = await Gif2Apng.convert(f, say)
+    const name = f.name.replace(/\.gif$/i, '') + '.png'
+    return { file: new File([r.blob], name, { type: 'image/png' }), url: URL.createObjectURL(r.blob), ext: 'png', anim: true, note: `GIF 已轉好，${r.w}×${r.h}、${Math.round(r.blob.size / 1024)}KB` }
+  }
   const png = head[0] === 0x89 && head[1] === 0x50, jpg = head[0] === 0xff && head[1] === 0xd8
-  if (!png && !jpg) throw new Error('只能用 JPG 或 PNG（GIF 在 LINE 名片不能用）')
+  if (!png && !jpg) throw new Error('只能用 JPG、PNG 或 GIF')
   if (f.size > 10 * 1024 * 1024) throw new Error('檔案超過 10MB，請縮小一點')
   let anim = false
   if (png) { const b = new Uint8Array(await f.arrayBuffer()); for (let i = 8; i + 8 < b.length;) { const len = (b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]) >>> 0; const type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]); if (type === 'acTL') { anim = true; break } if (type === 'IDAT') break; i += 12 + len } }
@@ -522,8 +529,8 @@ function renderOwn () {
     if (o) { act = 'clear'; btnText = extra ? '換掉' : '改回自動' }
     if (!o && (key === 'card2' || key === 'card3')) { act = 'hide'; btnText = hidden ? '加回這張' : '不用這張' }
     if (lastExtra) { act = 'del'; btnText = '刪除這張' }
-    const note = hidden ? '不使用這張' : o ? `使用自己的圖（${o.file.name}${o.anim ? '，會動' : ''}）` : extra ? '還沒上傳圖片' : key === 'card2' && !services(data()).length ? '沒填服務項目，這張不會出現（上傳圖就會出現）' : '目前：自動排版'
-    r.innerHTML = `<b>${name}</b><input type="file" accept="image/png,image/jpeg" ${hidden ? 'disabled' : ''}>` +
+    const note = hidden ? '不使用這張' : o ? `使用自己的圖（${o.file.name}${o.anim ? '，會動' : ''}${o.note ? '；' + o.note : ''}）` : extra ? '還沒上傳圖片' : key === 'card2' && !services(data()).length ? '沒填服務項目，這張不會出現（上傳圖就會出現）' : '目前：自動排版'
+    r.innerHTML = `<b>${name}</b><input type="file" accept="image/png,image/jpeg,image/gif" ${hidden ? 'disabled' : ''}>` +
       `<button type="button" class="mini" ${act ? '' : 'hidden'}>${btnText}</button>` +
       `<div class="st">${note}</div>`
     const [, inp, clr, st] = r.children
@@ -535,7 +542,8 @@ function renderOwn () {
     }
     inp.onchange = async () => {
       const f = inp.files[0]; if (!f) return
-      try { ownImg[key] = await readOwn(f); renderOwn(); render(); renderEditor() } catch (e) { st.textContent = e.message; inp.value = '' }
+      inp.disabled = true; st.textContent = '處理中…'
+      try { ownImg[key] = await readOwn(f, m => { st.textContent = m }); renderOwn(); render(); renderEditor() } catch (e) { st.textContent = e.message; inp.value = ''; inp.disabled = false }
     }
     box.appendChild(r)
   })
