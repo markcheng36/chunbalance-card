@@ -145,6 +145,8 @@ textarea{min-height:110px;resize:vertical}
 </div>
 
 <script>
+// 填了自己的 LIFF ID 就改走鈞衡舍自己的分享頁（liff-share.html），沒填就用 taichunmin 的
+const OWN_LIFF_ID = '2013001793-35YXoAR5'
 const TEMPLATE_URL = 'https://chunbalance.com/cards/fullbleed-1.txt'
 const LIFF = 'https://liff.line.me/1654437282-A1Bj7p4a/share-json5gzip.html'
 const SITE = 'https://chunbalance.com/clients/'
@@ -355,13 +357,17 @@ async function gzip (str) {
   return new Uint8Array(await new Response(cs.readable).arrayBuffer())
 }
 let version = Date.now().toString(36)
-async function makeLink (d, cards) {
-  const vcard = {
+function makeVcard (d, cards) {
+  return {
     altText: `${d.name}${d.nick ? ' ' + d.nick : ''}｜數位名片`,
     size: d.size, ratio: d.ratio,
     btnLayout: d.btnLayout, btnStyle: d.btnStyle,
     cards: cards.map(c => ({ bgColor: THEMES[d.theme].bg, image: `${SITE}${d.slug}/${c.key}.png?v=${version}`, link: c.link, btns: c.btns })),
   }
+}
+async function makeLink (d, cards) {
+  const vcard = makeVcard(d, cards)
+  if (OWN_LIFF_ID) return `https://liff.line.me/${OWN_LIFF_ID}?c=${d.slug}`
   const tpl = btoa(TEMPLATE_URL).replace(/=+$/, '')
   return `${LIFF}?template=${tpl}&json5gzip=${b64url(await gzip(JSON.stringify(vcard)))}`
 }
@@ -401,6 +407,7 @@ F('dl').onclick = async () => {
     const zip = new JSZip(); const dir = zip.folder(d.slug)
     for (const c of cards) dir.file(c.key + '.png', await new Promise(r => c.canvas.toBlob(r, 'image/png')))
     dir.file('share.html', shareHtml(d, link))
+    dir.file('card.json', JSON.stringify(makeVcard(d, cards), null, 2))
     dir.file('data.json', JSON.stringify({ ...d, version }, null, 2))
     const blob = await zip.generateAsync({ type: 'blob' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `名片_${d.slug}.zip`; a.click()

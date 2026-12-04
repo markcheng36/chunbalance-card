@@ -1,0 +1,125 @@
+{
+  "altText": "鄭鴻鈞 馬克｜鈞衡舍 數位名片",
+  "size": "mega",
+  "ratio": "1:1",
+  "cards": [
+    {
+      "bgColor": "#f3f2ee",
+      "image": "https://markcheng36.github.io/chunbalance-card/assets/card0_bni_sq_anim_v2.png",
+      "link": "https://markcheng36.github.io/chunbalance-card/gains.html",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@chunbalance"
+        },
+        {
+          "color": "#6b7355",
+          "text": "GAINS 介紹",
+          "link": "https://markcheng36.github.io/chunbalance-card/gains.html"
+        },
+        {
+          "color": "#3a362f",
+          "text": "分享",
+          "link": "https://markcheng36.github.io/chunbalance-card/share-bni-full.html"
+        }
+      ],
+      "animated": true
+    },
+    {
+      "bgColor": "#f3f2ee",
+      "image": "https://markcheng36.github.io/chunbalance-card/assets/card1_opening_sq_anim_v2.png",
+      "link": "https://markcheng36.github.io/chunbalance-card/assets/intro_card_full_v3.jpg",
+      "btns": [
+        {
+          "color": "#8b7355",
+          "text": "查看背景資訊",
+          "link": "https://markcheng36.github.io/chunbalance-card/assets/intro_card_full_v3.jpg"
+        },
+        {
+          "color": "#6b7355",
+          "text": "鈞衡舍官網",
+          "link": "https://chunbalance.com/"
+        }
+      ],
+      "animated": true
+    },
+    {
+      "bgColor": "#edeae0",
+      "image": "https://markcheng36.github.io/chunbalance-card/assets/card2_services_sq_anim_v2.png",
+      "link": "https://markcheng36.github.io/chunbalance-card/assets/pricelist_full_v3.jpg",
+      "btns": [
+        {
+          "color": "#c1553d",
+          "text": "點擊預約",
+          "link": "https://markcheng36.github.io/chunbalance-card/book.html"
+        },
+        {
+          "color": "#3f8f6b",
+          "text": "玩遊戲",
+          "link": "https://markcheng36.github.io/chunbalance-card/games.html"
+        },
+        {
+          "color": "#8f8a80",
+          "text": "價目表",
+          "link": "https://markcheng36.github.io/chunbalance-card/assets/pricelist_full_v3.jpg"
+        }
+      ],
+      "animated": true
+    },
+    {
+      "bgColor": "#f3f2ee",
+      "image": "https://markcheng36.github.io/chunbalance-card/assets/card4_location_sq_anim_v2.png",
+      "link": "https://maps.app.goo.gl/w91ezkPBkSAUnWy56",
+      "btns": [
+        {
+          "color": "#c1553d",
+          "text": "點擊預約",
+          "link": "https://markcheng36.github.io/chunbalance-card/book.html"
+        },
+        {
+          "color": "#6b7355",
+          "text": "開啟 Google 地圖",
+          "link": "https://maps.app.goo.gl/w91ezkPBkSAUnWy56"
+        }
+      ],
+      "animated": true
+    },
+    {
+      "bgColor": "#edeae0",
+      "image": "https://markcheng36.github.io/chunbalance-card/assets/card5_charity_sq_anim_v2.png",
+      "link": "https://wuyi-taiwan.github.io/north/",
+      "btns": [
+        {
+          "color": "#c1553d",
+          "text": "查看武醫北部分會官網",
+          "link": "https://wuyi-taiwan.github.io/north/"
+        }
+      ],
+      "animated": true
+    },
+    {
+      "bgColor": "#f3f2ee",
+      "image": "https://markcheng36.github.io/chunbalance-card/assets/card6_contact_sq_anim_v2.png",
+      "link": "tel:0928058314",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@chunbalance"
+        },
+        {
+          "color": "#a85a7e",
+          "text": "追蹤 IG",
+          "link": "https://www.instagram.com/chunbalance"
+        },
+        {
+          "color": "#4f6f9e",
+          "text": "追蹤 FB",
+          "link": "https://www.facebook.com/chunbalance"
+        }
+      ],
+      "animated": true
+    }
+  ]
+}
