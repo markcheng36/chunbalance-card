@@ -9,10 +9,9 @@ function renderBtn (ctx) {
     type: 'box',
     layout: 'vertical',
     flex: 1,
+    height: vcard.btnHeightPx || '44px',
     justifyContent: 'center',
     backgroundColor: btn.color || '#3a362f',
-    paddingTop: vcard.btnPad || '11px',
-    paddingBottom: vcard.btnPad || '11px',
     paddingStart: '2px',
     paddingEnd: '2px',
     action: { type: 'uri', label: (btn.text || '按鈕').slice(0, 40), uri: _.trim(btn.link || DEFAULT_LINK) },
@@ -44,7 +43,8 @@ function renderCard (ctx) {
       layout: 'vertical',
       paddingAll: '0px',
       spacing: 'none',
-      backgroundColor: card.bgColor || '#f3f2ee',
+      // 底色用按鈕列的顏色，萬一手機算高度有小數，露出來的也不會是一條白線
+      backgroundColor: (btns[btns.length - 1] || {}).color || card.bgColor || '#f3f2ee',
       contents: [
         {
           type: 'image',
@@ -55,7 +55,7 @@ function renderCard (ctx) {
           animated: !!card.animated,
           action: { type: 'uri', label: 'open', uri },
         },
-        ...(row.length ? [{ type: 'box', layout: 'horizontal', spacing: 'none', contents: row }] : []),
+        ...(row.length ? [{ type: 'box', layout: 'horizontal', spacing: 'none', height: vcard.btnHeightPx || '44px', contents: row }] : []),
       ],
     },
   }
