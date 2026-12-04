@@ -510,8 +510,8 @@ async function ensurePaid(){
 }
 function drawWatermark(c, H){
   const T = THEMES[S.theme];
-  c.save(); c.globalAlpha = .6; c.fillStyle = T.foot; c.font = `700 20px ${SANS}`; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; sp(c, 1);
-  c.fillText('© 鈞衡舍 chunbalance.com', W - 26, H - 16);
+  c.save(); c.globalAlpha = .75; c.fillStyle = T.foot; c.font = `700 26px ${SANS}`; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; sp(c, 1);
+  c.fillText('© 鈞衡舍 chunbalance.com', W - 28, H - 14);
   c.restore();
 }
 
