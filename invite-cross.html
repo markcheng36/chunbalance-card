@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>BNI 跨分會宣傳單產生器</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&family=Noto+Sans+TC:wght@500;700;900&family=Great+Vibes&display=swap">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+  :root { --bg:#F7F3EC; --card:#fff; --text:#2E2A27; --muted:#6E665D; --line:#DCD2C1; --accent:#A87A2C; --accent-soft:#F6EEDC; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1b1a18; --card:#252421; --text:#ece8e1; --muted:#a49d93; --line:#3a3732; --accent:#E2BD6A; --accent-soft:#2f2a20; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:16px; line-height:1.5; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  h1 { font-family:"Noto Serif TC",serif; font-size:24px; margin:4px 0 2px; text-align:center; letter-spacing:2px; }
+  .sub { text-align:center; color:var(--muted); font-size:14px; margin:0 0 14px; }
+  .layout { display:grid; gap:18px; }
+  @media (min-width:860px) { .layout { grid-template-columns: 420px 1fr; align-items:start; } .view { position:sticky; top:12px; } }
+  .view { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; text-align:center;
+          -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+  #out { width:100%; max-width:420px; height:auto; display:block; margin:0 auto; border-radius:6px; box-shadow:0 4px 18px rgba(0,0,0,.12); }
+  .acts { display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
+  .panel { display:grid; gap:14px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  section h2 { font-size:16px; margin:0 0 10px; color:var(--accent); letter-spacing:1px; }
+  label { display:block; font-size:14px; color:var(--muted); margin:8px 0 3px; }
+  input[type=text], input[type=date], input[type=url], textarea { width:100%; font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text); }
+  textarea { resize:vertical; min-height:62px; }
+  .row { display:flex; gap:10px; } .row > div { flex:1; min-width:0; }
+  .seg { display:flex; gap:6px; flex-wrap:wrap; }
+  .seg button, .btn { font:inherit; font-weight:700; padding:9px 14px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--text); cursor:pointer;
+          -webkit-user-select:none; user-select:none; touch-action:manipulation; }
+  .seg button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn.main { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .sp { border-top:1px dashed var(--line); padding-top:10px; margin-top:12px; }
+  .sp:first-of-type { border-top:0; margin-top:0; padding-top:0; }
+  .sp h3 { margin:0 0 4px; font-size:15px; }
+  .crop { display:flex; gap:12px; align-items:center; margin-top:6px; }
+  .crop canvas { width:110px; height:110px; border-radius:50%; background:var(--accent-soft); touch-action:none; cursor:grab; flex:none;
+                 -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  .crop .ctl { flex:1; min-width:0; font-size:13px; color:var(--muted); }
+  .crop input[type=range] { width:100%; }
+  .sw { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .sw button { width:34px; height:34px; border-radius:50%; border:3px solid transparent; cursor:pointer; padding:0; }
+  .sw button.on { border-color:var(--text); }
+  .sw input[type=color] { width:40px; height:34px; border:0; background:none; padding:0; }
+  .wm { margin-top:12px; text-align:center; }
+  .tg { display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--text); font-size:15px; margin:0; cursor:pointer; }
+  .tg input { width:20px; height:20px; accent-color:var(--accent); }
+  #wmbox { margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  #wmbox input { -webkit-user-select:text; user-select:text; max-width:180px; text-align:center; letter-spacing:2px; text-transform:uppercase; }
+  #wmbox .btn { text-decoration:none; font-size:14px; }
+  .stat { font-size:14px; color:var(--muted); margin:10px 0 0; line-height:1.6; }
+  .stat b { color:var(--accent); }
+  .note { font-size:13px; color:var(--muted); margin:6px 0 0; }
+  #link { margin-top:8px; display:none; }
+  footer { text-align:center; color:var(--muted); font-size:13px; margin:22px 0 8px; }
+  footer a { color:var(--muted); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>BNI 跨分會宣傳單產生器</h1>
+  <p class="sub">填好資料就能下載圖片。照片只在你的手機上處理，不會上傳。</p>
+
+  <div class="layout">
+    <div class="view">
+      <canvas id="out" width="1080" height="1350" aria-label="邀請函預覽"></canvas>
+      <div class="acts">
+        <button class="btn main" id="dl">下載圖片</button>
+        <button class="btn" id="share" hidden>分享</button>
+      </div>
+      <div class="wm">
+        <label class="tg"><input type="checkbox" id="nowm"> 去浮水印</label>
+        <div id="wmbox" hidden>
+          <input type="text" id="code" autocapitalize="characters" autocomplete="off" placeholder="輸入啟用碼">
+          <a class="btn" href="https://line.me/R/ti/p/@chunbalance" target="_blank" rel="noopener">沒有啟用碼？聯繫鈞衡舍</a>
+        </div>
+      </div>
+      <p class="stat" id="stat"></p>
+    </div>
+
+    <div class="panel">
+      <section>
+        <h2>要做哪一種</h2>
+        <div class="seg" id="mode"><button data-v="invite">場次邀約</button><button data-v="speakers">講者公布</button></div>
+        <p class="note" id="modenote"></p>
+      </section>
+
+      <section>
+        <h2>活動資料</h2>
+        <label for="tag">最上面的小標語</label><input type="text" id="tag">
+        <label for="title">活動名稱（大標題，按 Enter 分成兩行）</label><textarea id="title" rows="2"></textarea>
+        <label for="sub">副標</label><input type="text" id="sub">
+        <label for="place">地點（顯示在日期旁邊）</label><input type="text" id="place">
+        <div id="invbox">
+          <label for="pts">交流重點（用「、」分開，最多 4 個）</label><input type="text" id="pts">
+          <h3 style="margin:16px 0 4px">場次（最多 3 場，日期留空就不顯示）</h3>
+          <div id="sessions"></div>
+          <label for="rules">專講報名須知（選填，一行一點）</label><textarea id="rules" rows="4" placeholder="例：報名專講需邀請一位非BNI會員、三位區域會員"></textarea>
+        </div>
+        <div id="spbox">
+        <div class="row">
+          <div><label for="date">日期（星期會自動帶出）</label><input type="date" id="date"></div>
+        </div>
+        <label>講者人數</label>
+        <div class="seg" id="count"><button data-v="3">3</button><button data-v="4" class="on">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button></div>
+        <p class="note">還沒確定的講者，姓名留空就會顯示「即將公布」。5 位以上建議用 9:16 尺寸。</p>
+        <div id="speakers"></div>
+        <label for="event">特別活動標籤（選填）</label>
+        <input type="text" id="event" placeholder="留空就不顯示">
+        <label for="qr">報名 QR code 連結（選填）</label><input type="url" id="qr" placeholder="https://">
+        <label for="qrt">QR code 旁邊的文字</label><input type="text" id="qrt">
+        </div>
+      </section>
+
+      <section>
+        <h2>主辦人（選填，最多 2 位）</h2>
+        <p class="note">姓名留空就不顯示這一區。照片只存在這支手機上，不會上傳。</p>
+        <div id="hosts"></div>
+      </section>
+
+      <section>
+        <h2>活動設定</h2>
+        <label for="chapter">主辦（選填，例：大恆白金分會）</label><input type="text" id="chapter">
+        <label for="time">活動時間</label><input type="text" id="time">
+        <label for="addr">地址</label><input type="text" id="addr">
+        <label for="fee">入席費</label><input type="text" id="fee">
+        <p class="note">這些設定會記在這支手機上，下次打開還在。</p>
+        <button class="btn" id="mklink" style="margin-top:10px">產生活動專屬網址</button>
+        <input type="text" id="link" readonly>
+        <p class="note" id="linknote" hidden>已複製。把網址傳給要用的人，打開就是同樣的活動設定，只要填講者。</p>
+      </section>
+
+      <section>
+        <h2>版面</h2>
+        <label>尺寸</label>
+        <div class="seg" id="size"><button data-v="1350" class="on">4:5 貼文</button><button data-v="1920">9:16 限動</button></div>
+        <label>背景</label>
+        <div class="seg" id="theme"><button data-v="cream" class="on">米白金</button><button data-v="navy">深藍金</button><button data-v="mist">霧藍灰</button></div>
+        <label>框線・日期・× 的顏色</label>
+        <div class="seg" id="metal"><button data-v="gold">金</button><button data-v="rose">玫瑰金</button><button data-v="silver">銀</button><button data-v="copper">古銅</button><button data-v="green">墨綠</button></div>
+        <label>講者名字顏色</label>
+        <div class="sw" id="namec">
+          <button data-v="#3A2A1E" style="background:#3A2A1E" aria-label="深咖"></button>
+          <button data-v="#111111" style="background:#111111" aria-label="黑"></button>
+          <button data-v="#1E2F55" style="background:#1E2F55" aria-label="深藍"></button>
+          <button data-v="#7A2E2E" style="background:#7A2E2E" aria-label="酒紅"></button>
+          <button data-v="#2F4A35" style="background:#2F4A35" aria-label="墨綠"></button>
+          <input type="color" id="namecc" aria-label="自訂顏色">
+        </div>
+        <label>題目顏色（分會主題色）</label>
+        <div class="sw" id="accent">
+          <button data-v="#7A2E2E" style="background:#7A2E2E" aria-label="酒紅"></button>
+          <button data-v="#CF2030" style="background:#CF2030" aria-label="BNI 紅"></button>
+          <button data-v="#1E4FA3" style="background:#1E4FA3" aria-label="藍"></button>
+          <button data-v="#2F6B4F" style="background:#2F6B4F" aria-label="綠"></button>
+          <button data-v="#6B3FA0" style="background:#6B3FA0" aria-label="紫"></button>
+          <input type="color" id="accentc" aria-label="自訂顏色">
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer>由 <a href="https://chunbalance.com/">鈞衡舍</a> 製作・身體平衡找馬克，站得穩才走的久</footer>
+</main>
+
+<script src="assets/qrcode.js"></script>
+<script>
+(function(){
+'use strict';
+const KEY = 'chun-invite-cross-v1';
+const W = 1080;
+const DEF = {
+  chapter:'', code:'', time:'6:30–8:40 A.M.',
+  addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
+  qr:'', qrt:'掃碼報名', size:1920, theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:4, event:'',
+  sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', h1n:'', h1c:'', h1q:'', h1t:'', h2n:'', h2c:'', h2q:'', h2t:'', pts:'拓展人脈、產業合作、資源整合、共創商機', mode:'invite', rules:'', s1l:'', s1d:'', s1q:'', s2l:'', s2d:'', s2q:'', s3l:'', s3d:'', s3q:'', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', place:'禾秝會館'
+};
+function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
+const URLK = {mode:'md', rules:'ru', s1l:'l1', s1d:'t1', s1q:'u1', s2l:'l2', s2d:'t2', s2q:'u2', s3l:'l3', s3d:'t3', s3q:'u3', h1n:'a1', h1c:'b1', h1q:'d1', h1t:'e1', h2n:'a2', h2c:'b2', h2q:'d2', h2t:'e2', code:'k', title:'ti', pts:'pt', tag:'tg', sub:'sb', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
+const THEMES = {
+  cream:{ bg(c,H){ const g=c.createRadialGradient(540,0,0,540,0,H*1.05); g.addColorStop(0,'#FFFDF7'); g.addColorStop(.5,'#F8F1E4'); g.addColorStop(1,'#EFE3CF'); return g; },
+          ink:'#3A2A1E', gold:'#A87A2C', script:'#8A6A3E', line:'#C9A25E', pillBg:'#3A2A1E', pillFg:'#fff', ring:'#F8F1E4', foot:'#3A2A1E', bni:'#CF2030' },
+  navy: { bg(c,H){ const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1E3156'); g.addColorStop(1,'#0F1B33'); return g; },
+          ink:'#FFFFFF', gold:'#E2BD6A', script:'#E2BD6A', line:'#C9A25E', pillBg:'#E2BD6A', pillFg:'#14223F', ring:'#14223F', foot:'#F3E9D2', bni:'#FF4B57' },
+  mist: { bg(c,H){ const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#EEF2F6'); g.addColorStop(1,'#C9D3DD'); return g; },
+          ink:'#23324A', gold:'#A87A2C', script:'#6B7F99', line:'#B9A06A', pillBg:'#23324A', pillFg:'#fff', ring:'#DDE4EB', foot:'#23324A', bni:'#CF2030' }
+};
+const METALS = {
+  gold:   {hi:'#F3DDA2', mid:'#B98A3E', dark:'#A87A2C', light:'#D9B36A', ring:'#E8CF95', soft:'#F1E6CF', line:'#C9A25E', glow:'#FFF6DA', onDark:'#E2BD6A'},
+  rose:   {hi:'#F6D5CC', mid:'#C27A6B', dark:'#A65A4C', light:'#D9978A', ring:'#EBC1B7', soft:'#F6E4DF', line:'#C98E80', glow:'#FFEDE8', onDark:'#EBB2A5'},
+  silver: {hi:'#F2F4F7', mid:'#9AA3AE', dark:'#6F7884', light:'#B8C0C9', ring:'#D5DAE0', soft:'#ECEFF2', line:'#A9B1BA', glow:'#FFFFFF', onDark:'#D5DAE0'},
+  copper: {hi:'#F2C9A0', mid:'#B06A35', dark:'#8E4F22', light:'#C9824A', ring:'#E3B48C', soft:'#F3E2D2', line:'#B9824F', glow:'#FFE9D4', onDark:'#E3A673'},
+  green:  {hi:'#D9E6C3', mid:'#5E7A3A', dark:'#4A6330', light:'#7E9A55', ring:'#C4D4A8', soft:'#E8EFDC', line:'#8FA56A', glow:'#F1F7E6', onDark:'#B5CB8E'}
+};
+function M(){ return METALS[S.metal] || METALS.gold; }
+function goldTxt(T){ return S.theme === 'navy' ? M().onDark : M().dark; }
+const WEEK = ['週日','週一','週二','週三','週四','週五','週六'];
+const $ = id => document.getElementById(id);
+const out = $('out'), ctx = out.getContext('2d');
+
+// ---------- state ----------
+let S = JSON.parse(JSON.stringify(DEF));
+try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) Object.assign(S, s, {sp: (s.sp||DEF.sp).concat(DEF.sp).slice(0,8)}); } catch(e) {}
+try {
+  const q = new URLSearchParams(location.search);
+  if (q.has('s')) { const o = unpack(q.get('s')); for (const k in URLK) if (o && o[URLK[k]] != null) q.set(URLK[k], o[URLK[k]]); }
+  for (const k in URLK) if (q.has(URLK[k])) S[k] = k === 'size' ? (+q.get(URLK[k]) === 1920 ? 1920 : 1350) : q.get(URLK[k]);
+  if (!THEMES[S.theme]) S.theme = 'cream';
+  if (!METALS[S.metal]) S.metal = 'gold';
+} catch(e) {}
+const photos = [null,null,null,null,null,null,null,null]; // {img, z, ox, oy}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
+
+function nextWed(){ const d = new Date(); const add = (3 - d.getDay() + 7) % 7; d.setDate(d.getDate() + add); return d; }
+function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+$('date').value = ymd(nextWed());
+
+// ---------- form ----------
+['title','tag','sub','place','pts','rules','chapter','time','addr','fee','qr','qrt','event'].forEach(k => { $(k).value = S[k] || ''; $(k).addEventListener('input', () => { S[k] = $(k).value; save(); render(); }); });
+$('date').addEventListener('input', render);
+$('code').value = S.code || S.codeKeep || '';
+$('nowm').checked = !!S.code; $('wmbox').hidden = !S.code;
+$('nowm').addEventListener('change', () => {
+  const on = $('nowm').checked; $('wmbox').hidden = !on;
+  if (on) { S.code = ($('code').value || '').trim().toUpperCase(); if (!S.code) $('code').focus(); }
+  else { S.codeKeep = S.code || S.codeKeep || ''; S.code = ''; }
+  save(); recheck();
+});
+$('code').addEventListener('input', () => { S.code = $('code').value.trim().toUpperCase(); save(); recheck(); });
+$('date').addEventListener('input', recheck);
+function seg(id, key, num){
+  const box = $(id);
+  const sync = () => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[key]) === b.dataset.v));
+  box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = num ? +b.dataset.v : b.dataset.v; sync(); save(); if (key === 'count') buildSpeakers(); render(); });
+  sync();
+}
+if (!(S.count >= 3)) S.count = 4;
+seg('mode','mode',false);
+function syncMode(){ const inv = S.mode !== 'speakers'; $('invbox').style.display = inv ? '' : 'none'; $('spbox').style.display = inv ? 'none' : '';
+  $('modenote').textContent = inv ? '先公布活動：交流重點、主辦人、各場次的日期和報名 QR。內容比較多，建議用 9:16 尺寸。' : '講者名單出來後用：單一場次，放講者照片和題目。還沒確定的講者姓名留空會顯示「即將公布」。'; }
+$('mode').addEventListener('click', () => setTimeout(syncMode, 0)); syncMode();
+function buildSessions(){
+  const box = $('sessions'); box.innerHTML = '';
+  [1, 2, 3].forEach(k => {
+    const d = document.createElement('div'); d.className = 'row'; d.style.marginBottom = '6px';
+    d.innerHTML = `<div><label>第 ${k} 場日期</label><input type="date" data-s="d"></div><div><label>名稱（留空自動寫「○月場次」）</label><input type="text" data-s="l"></div>`;
+    const q = document.createElement('div'); q.innerHTML = `<label>第 ${k} 場報名連結</label><input type="url" data-s="q" placeholder="https://forms.gle/...">`;
+    box.appendChild(d); box.appendChild(q);
+    [d, q].forEach(el => el.querySelectorAll('[data-s]').forEach(inp => { const f = 's' + k + inp.dataset.s; inp.value = S[f] || ''; inp.addEventListener('input', () => { S[f] = inp.value; save(); render(); recheck && recheck(); }); }));
+  });
+}
+buildSessions();
+function sessions(){ return [1, 2, 3].map(k => { const v = S['s'+k+'d']; if (!v) return null; const [Y,Mo,D] = v.split('-').map(Number); const dt = new Date(Y, Mo-1, D); return { d:dt, md:Mo + '/' + D, wk:WEEK[dt.getDay()].slice(1), l:(S['s'+k+'l']||'').trim() || (Mo + ' 月場次'), q:(S['s'+k+'q']||'').trim(), v }; }).filter(Boolean); }
+seg('count','count',true); seg('size','size',true); seg('theme','theme',false); seg('metal','metal',false);
+const acc = $('accent');
+function syncAcc(){ acc.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v.toLowerCase() === String(S.accent).toLowerCase())); $('accentc').value = S.accent; }
+acc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.accent = b.dataset.v; syncAcc(); save(); render(); });
+$('accentc').addEventListener('input', e => { S.accent = e.target.value; syncAcc(); save(); render(); });
+syncAcc();
+const nmc = $('namec');
+function syncName(){ nmc.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v.toLowerCase() === String(S.namec).toLowerCase())); $('namecc').value = S.namec; }
+nmc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.namec = b.dataset.v; syncName(); save(); render(); });
+$('namecc').addEventListener('input', e => { S.namec = e.target.value; syncName(); save(); render(); });
+syncName();
+
+function buildSpeakers(){
+  const box = $('speakers'); box.innerHTML = '';
+  for (let i = 0; i < S.count; i++){
+    const d = document.createElement('div'); d.className = 'sp';
+    d.innerHTML = `<h3>講者 ${i+1}</h3>
+      <div class="row"><div><label>姓名</label><input type="text" data-f="n"></div><div><label>分會</label><input type="text" data-f="c" placeholder="例：大恆白金分會"></div></div>
+      <label>產業別（例：壽險業顧問代表）</label><input type="text" data-f="j">
+      <label>個人 slogan（選填，例：身體平衡找馬克，站得穩才走的久）</label><input type="text" data-f="g">
+      <label>專講題目（按 Enter 可以換行）</label><textarea data-f="t" rows="2"></textarea>
+      <label>照片</label><input type="file" accept="image/*" data-f="ph">
+      <div class="crop"><canvas width="220" height="220"></canvas><div class="ctl">拖曳照片調整位置<br>放大縮小<input type="range" min="1" max="3" step="0.01" value="1"></div></div>`;
+    const sp = S.sp[i];
+    d.querySelectorAll('[data-f]').forEach(el => {
+      const f = el.dataset.f;
+      if (f === 'ph') { el.addEventListener('change', () => loadPhoto(i, el.files[0])); return; }
+      el.value = sp[f] || '';
+      el.addEventListener('input', () => { sp[f] = el.value; save(); render(); });
+    });
+    const cv = d.querySelector('canvas'), rg = d.querySelector('input[type=range]');
+    if (photos[i]) rg.value = photos[i].z;
+    rg.addEventListener('input', () => { if (!photos[i]) return; photos[i].z = +rg.value; drawMini(i); render(); });
+    let drag = null;
+    cv.addEventListener('pointerdown', e => { if (!photos[i]) return; drag = {x:e.clientX, y:e.clientY, ox:photos[i].ox, oy:photos[i].oy}; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!drag) return; const r = cv.getBoundingClientRect().width; photos[i].ox = drag.ox + (e.clientX - drag.x) / r; photos[i].oy = drag.oy + (e.clientY - drag.y) / r; drawMini(i); render(); });
+    const end = () => { drag = null; };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    box.appendChild(d);
+    drawMini(i);
+  }
+}
+function miniCanvas(i){ const c = $('speakers').querySelectorAll('.crop canvas')[i]; return c || null; }
+function drawMini(i){
+  const c = miniCanvas(i); if (!c) return; const x = c.getContext('2d');
+  x.clearRect(0,0,220,220);
+  if (photos[i]) drawPhoto(x, photos[i], 110, 110, 220);
+  else { x.fillStyle = '#9A8F80'; x.font = '700 26px "Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('尚未選照片', 110, 110); }
+}
+function loadPhoto(i, file){
+  if (!file) return;
+  const url = URL.createObjectURL(file); const im = new Image();
+  im.onload = () => {
+    const m = 1400, s = Math.min(1, m / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth*s); c.height = Math.round(im.naturalHeight*s);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    photos[i] = {img:c, z:1, ox:0, oy:0};
+    const rg = $('speakers').querySelectorAll('.crop input[type=range]')[i]; if (rg) rg.value = 1;
+    drawMini(i); render();
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); alertBox('這張照片讀不到，換一張試試'); };
+  im.src = url;
+}
+function alertBox(msg){ const n = document.createElement('div'); n.textContent = msg; n.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3A2A1E;color:#fff;padding:10px 18px;border-radius:999px;z-index:9;font-size:15px'; document.body.appendChild(n); setTimeout(() => n.remove(), 2600); }
+buildSpeakers();
+
+const hph = [null, null];
+function buildHosts(){
+  const box = $('hosts'); box.innerHTML = '';
+  [1, 2].forEach(k => {
+    const i = k - 1, d = document.createElement('div'); d.className = 'sp';
+    d.innerHTML = `<h3>主辦人 ${k}</h3>
+      <div class="row"><div><label>姓名</label><input type="text" data-h="n"></div><div><label>分會</label><input type="text" data-h="c" placeholder="例：大賀分會"></div></div>
+      <label>QR code 連結（例如個人 LINE）</label><input type="url" data-h="q" placeholder="https://">
+      <label>QR code 下方文字（留空自動寫「掃描 QR Code 聯絡＋名字」）</label><input type="text" data-h="t">
+      <label>照片</label><input type="file" accept="image/*" data-h="ph">
+      <div class="crop"><canvas width="220" height="220"></canvas><div class="ctl">拖曳照片調整位置<br>放大縮小<input type="range" min="1" max="3" step="0.01" value="1"></div></div>`;
+    d.querySelectorAll('[data-h]').forEach(el => {
+      const f = 'h' + k + el.dataset.h;
+      if (el.dataset.h === 'ph') { el.addEventListener('change', () => loadHostPhoto(i, el.files[0], d)); return; }
+      el.value = S[f] || '';
+      el.addEventListener('input', () => { S[f] = el.value; save(); render(); });
+    });
+    const cv = d.querySelector('canvas'), rg = d.querySelector('input[type=range]');
+    const mini = () => { const x = cv.getContext('2d'); x.clearRect(0,0,220,220); if (hph[i]) drawPhoto(x, hph[i], 110, 110, 220); else { x.fillStyle = '#9A8F80'; x.font = '700 26px "Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('尚未選照片', 110, 110); } };
+    d._mini = mini; d._rg = rg;
+    rg.addEventListener('input', () => { if (!hph[i]) return; hph[i].z = +rg.value; mini(); render(); });
+    let drag = null;
+    cv.addEventListener('pointerdown', e => { if (!hph[i]) return; drag = {x:e.clientX, y:e.clientY, ox:hph[i].ox, oy:hph[i].oy}; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!drag) return; const r = cv.getBoundingClientRect().width; hph[i].ox = drag.ox + (e.clientX - drag.x) / r; hph[i].oy = drag.oy + (e.clientY - drag.y) / r; mini(); render(); });
+    const end = () => { drag = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    box.appendChild(d); mini();
+  });
+}
+function loadHostPhoto(i, file, d){
+  if (!file) return;
+  const url = URL.createObjectURL(file); const im = new Image();
+  im.onload = () => {
+    const m = 1400, s = Math.min(1, m / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth*s); c.height = Math.round(im.naturalHeight*s);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    hph[i] = {img:c, z:1, ox:0, oy:0}; d._rg.value = 1; d._mini(); render();
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); alertBox('這張照片讀不到，換一張試試'); };
+  im.src = url;
+}
+buildHosts();
+
+// ---------- drawing helpers ----------
+function sp(c, px){ if ('letterSpacing' in c) c.letterSpacing = px + 'px'; }
+function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+const NOBREAK = '，。、；：！？）」』》〉】,.;:!?)%';
+function wrap(c, text, maxW){
+  const lines = [];
+  String(text).split('\n').forEach(p => {
+    const ps = lines.length; let line = '';
+    for (const ch of p){
+      if (line && c.measureText(line + ch).width > maxW && !NOBREAK.includes(ch)) { lines.push(line); line = ch === ' ' ? '' : ch; }
+      else line += ch;
+    }
+    const st = lines.length; lines.push(line);
+    if (st > ps && [...line].length === 1) { const pv = [...lines[st-1]]; if (pv.length > 2) { const mv = pv.pop(); lines[st-1] = pv.join(''); lines[st] = mv + line; } }
+  });
+  return lines;
+}
+function drawPhoto(c, p, cx, cy, d){
+  const iw = p.img.width, ih = p.img.height, s = Math.max(d/iw, d/ih) * p.z;
+  c.save(); c.beginPath(); c.arc(cx, cy, d/2, 0, Math.PI*2); c.clip();
+  c.drawImage(p.img, cx - iw*s/2 + p.ox*d, cy - ih*s/2 + p.oy*d, iw*s, ih*s);
+  c.restore();
+}
+const SERIF = '"Noto Serif TC",serif', SANS = '"Noto Sans TC",sans-serif';
+
+function drawCard(c, T, i, x, y, w, h, vertical, rev, sc){
+  sc = sc || 1;
+  const s = S.sp[i], p = photos[i];
+  // frame
+  c.save(); c.shadowColor = 'rgba(40,30,10,.22)'; c.shadowBlur = 30; c.shadowOffsetY = 14;
+  const g = c.createLinearGradient(x, y, x+w, y+h); g.addColorStop(0,M().hi); g.addColorStop(.5,M().mid); g.addColorStop(1,M().hi);
+  c.fillStyle = g; rr(c, x, y, w, h, 24); c.fill(); c.restore();
+  c.fillStyle = '#FFFCF5'; rr(c, x+5, y+5, w-10, h-10, 20); c.fill();
+
+  const narrow = w < 500;
+  const k = vertical ? (narrow ? (h > 800 ? .9 : .75) : 1) : Math.min(1.15, h / 330);
+  const nameF = Math.round(60*k*sc), jobF = Math.round(26*Math.max(k,.6)*sc), ttlF = Math.round((narrow && vertical ? (h > 800 ? 29 : 26) : 36*Math.max(k,.6))*sc);
+  let d, pcx, pcy, tx, tw, align;
+  if (vertical){
+    d = Math.min(h*0.46, narrow ? (h > 800 ? 250 : 220) : 380) * sc; pcx = x + w/2; tw = w - (narrow ? 30 : 120); tx = x + w/2; align = 'center';
+  } else {
+    d = Math.round(Math.min(h*0.72, 290)); const pad = Math.round(44*k);
+    pcx = rev ? x + w - pad - d/2 : x + pad + d/2; pcy = y + h/2;
+    tw = w - pad*2 - d - 40; tx = rev ? x + w - pad - d - 40 : x + pad + d + 40; align = rev ? 'right' : 'left';
+  }
+  // text measure
+  c.textAlign = align; c.textBaseline = 'alphabetic';
+  let nf = nameF; c.font = `900 ${nf}px ${SERIF}`; sp(c, 6*k);
+  const pending = !(s.n || '').trim(); const nameTxt = pending ? '即將公布' : s.n;
+  while (c.measureText(nameTxt).width > tw && nf > 16) { nf -= 2; c.font = `900 ${nf}px ${SERIF}`; }
+  const cc = s.c || '分會名稱'; const jobs = pending ? [s.c || '敬請期待'] : (narrow ? [cc, s.j || '產業別代表'] : [cc + ' ' + (s.j || '產業別代表')]);
+  let jf = jobF; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
+  while (Math.max(...jobs.map(t => c.measureText(t).width)) > tw && jf > 11) { jf -= 1; c.font = `700 ${jf}px ${SANS}`; }
+  let tf = ttlF, tl; const maxL = vertical ? (narrow ? 5 : 4) : (h < 260 ? 2 : 3);
+  for (;;) { c.font = `900 ${tf}px ${SERIF}`; sp(c, 0); tl = pending && !s.t ? [] : wrap(c, s.t || '專講題目', tw); if (tl.length <= maxL || tf <= 14) break; tf -= 2; }
+  const lh = Math.round(tf*1.35);
+  // slogan (optional)
+  let gl = [], gf = Math.round(jf*0.95);
+  if (s.g && s.g.trim()) { const gt = '「' + s.g.trim() + '」';
+    for (;;) { c.font = `700 ${gf}px ${SERIF}`; sp(c, 1); gl = wrap(c, gt, tw); if (gl.length <= 2 || gf <= 16) break; gf -= 1; } }
+  const glh = Math.round(gf*1.4);
+  const blockH = nf*1.15 + 8 + jf*1.4*jobs.length + (gl.length ? 8 + gl.length*glh : 0) + 14 + tl.length*lh;
+
+  const need = vertical ? d + 28 + blockH : blockH;
+  if (need > h - 22 && sc > 0.4) return drawCard(c, T, i, x, y, w, h, vertical, rev, sc * 0.9);
+  let ty;
+  if (vertical){ const total = d + 28 + blockH; pcy = y + (h - total)/2 + d/2; ty = pcy + d/2 + 28; }
+  else ty = y + (h - blockH)/2;
+
+  // photo
+  c.fillStyle = M().ring; c.beginPath(); c.arc(pcx, pcy, d/2 + 6, 0, Math.PI*2); c.fill();
+  if (p) drawPhoto(c, p, pcx, pcy, d);
+  else { c.fillStyle = M().soft; c.beginPath(); c.arc(pcx, pcy, d/2, 0, Math.PI*2); c.fill();
+         c.fillStyle = M().line; c.font = `900 ${Math.round(d*0.4)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c,0); c.fillText(pending ? '?' : s.n.slice(0,1), pcx, pcy + d*0.02); }
+
+  c.textAlign = align; c.textBaseline = 'alphabetic';
+  let yy = ty + nf;
+  c.fillStyle = S.namec || '#3A2A1E'; c.font = `900 ${nf}px ${SERIF}`; sp(c, 6*k); c.fillText(nameTxt, tx, yy);
+  yy += 8 + jf*1.3;
+  c.fillStyle = M().dark; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
+  jobs.forEach((t, j) => { if (j) yy += jf*1.4; c.fillText(t, tx, yy); });
+  if (gl.length) { yy += 8; c.fillStyle = '#6E5A45'; c.font = `700 ${gf}px ${SERIF}`; sp(c, 1); gl.forEach(l => { yy += glh; c.fillText(l, tx, yy - (glh - gf)*0.3); }); }
+  yy += 14 + tf*0.1;
+  c.fillStyle = S.accent; c.font = `900 ${tf}px ${SERIF}`; sp(c, 0);
+  tl.forEach(l => { yy += lh; c.fillText(l, tx, yy - (lh - tf)*0.5); });
+}
+
+function drawIcon(c, kind, x, y, bg){
+  c.save(); c.strokeStyle = '#fff'; c.fillStyle = '#fff'; c.lineWidth = 3; c.lineCap = 'round'; c.lineJoin = 'round';
+  if (kind === 'cal') { rr(c, x-14, y-11, 28, 24, 4); c.stroke(); c.beginPath(); c.moveTo(x-14, y-3); c.lineTo(x+14, y-3); c.moveTo(x-7, y-16); c.lineTo(x-7, y-8); c.moveTo(x+7, y-16); c.lineTo(x+7, y-8); c.stroke();
+    for (let r = 0; r < 2; r++) for (let q = 0; q < 3; q++) c.fillRect(x-9 + q*7, y+2 + r*6, 3, 3); }
+  else if (kind === 'pin') { c.beginPath(); c.arc(x, y-5, 11, Math.PI*0.85, Math.PI*2.15); c.lineTo(x, y+15); c.closePath(); c.fill(); c.fillStyle = bg; c.beginPath(); c.arc(x, y-5, 4.5, 0, Math.PI*2); c.fill(); }
+  else { c.beginPath(); c.arc(x, y, 14, 0, Math.PI*2); c.stroke(); c.beginPath(); c.moveTo(x, y-8); c.lineTo(x, y); c.lineTo(x+6, y+4); c.stroke(); }
+  c.restore();
+}
+function ptsList(){ return String(S.pts || '').split(/[、,，\s]+/).map(t => t.trim()).filter(Boolean).slice(0, 4); }
+function rulesList(){ return String(S.rules || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 6); }
+function inviteH(c, SS, H){ const big = H === 1920; return (ptsList().length ? (big ? 210 : 180) : 0) + (SS.length ? (big ? 280 : 250) + 24 : 0) + (rulesList().length ? 70 + rulesList().length * (big ? 44 : 38) + 24 : 0); }
+function drawInvite(c, T, SS, top, avail, H){
+  const big = H === 1920, pts = ptsList(), rules = rulesList();
+  const cols = ['#1E3F8A', '#2F8F3A', '#E8742A', '#7A3FA8'];
+  let ptsH = pts.length ? (big ? 210 : 180) : 0, sesH = SS.length ? (big ? 280 : 250) : 0, rlh = big ? 44 : 38, rulH = rules.length ? 70 + rules.length*rlh : 0;
+  const need = ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0);
+  const k = need > avail ? Math.max(.6, avail / need) : 1; ptsH *= k; sesH *= k; rlh *= k; rulH = rules.length ? (70*k + rules.length*rlh) : 0;
+  const gapY = (avail - (ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0))) / ((pts.length ? 1 : 0) + (SS.length ? 1 : 0) + (rules.length ? 1 : 0) + 1);
+  let y = top + Math.max(0, gapY) * 0.6;
+  if (pts.length) {
+    const dia = Math.min(ptsH - 70, big ? 150 : 112), slot = 940 / pts.length;
+    pts.forEach((t, i) => {
+      const cx = 70 + slot*i + slot/2, cy = y + dia/2;
+      if (i) { c.save(); c.strokeStyle = '#C9BFAE'; c.setLineDash([4, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(70 + slot*i, y + 10); c.lineTo(70 + slot*i, y + dia + 50); c.stroke(); c.restore(); }
+      c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 14; c.shadowOffsetY = 6; c.fillStyle = cols[i]; c.beginPath(); c.arc(cx, cy, dia/2, 0, Math.PI*2); c.fill(); c.restore();
+      const g = c.createRadialGradient(cx - dia*.2, cy - dia*.25, 4, cx, cy, dia/2); g.addColorStop(0, '#ffffff55'); g.addColorStop(.25, cols[i]); g.addColorStop(1, cols[i]);
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, dia/2, 0, Math.PI*2); c.fill();
+      c.fillStyle = '#fff'; c.font = `900 ${Math.round(dia*0.42)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 0); c.fillText(t.slice(0, 1), cx, cy + 2);
+      let f = big ? 36 : 28; c.font = `900 ${f}px ${SANS}`; sp(c, 2); while (c.measureText(t).width > slot - 16 && f > 16) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
+      c.fillStyle = cols[i]; c.textBaseline = 'alphabetic'; c.fillText(t, cx + 1, y + dia + (big ? 50 : 40));
+    });
+    y += ptsH + Math.max(0, gapY);
+  }
+  if (SS.length) {
+    const n = SS.length, gx = 24, cw = n === 1 ? 560 : (940 - gx*(n-1)) / n, x0 = n === 1 ? 540 - cw/2 : 70;
+    SS.forEach((ss, i) => {
+      const x = x0 + i*(cw + gx), h = sesH;
+      c.save(); c.shadowColor = 'rgba(40,30,10,.2)'; c.shadowBlur = 24; c.shadowOffsetY = 10;
+      const g = c.createLinearGradient(x, y, x + cw, y + h); g.addColorStop(0, M().hi); g.addColorStop(.5, M().mid); g.addColorStop(1, M().hi);
+      c.fillStyle = g; rr(c, x, y, cw, h, 22); c.fill(); c.restore();
+      c.fillStyle = '#FFFCF5'; rr(c, x + 5, y + 5, cw - 10, h - 10, 18); c.fill();
+      const hasQ = ss.q && typeof qrcode === 'function';
+      const qsz = hasQ ? Math.min(h - 40, n === 3 ? cw*0.5 : cw*0.42, big ? 200 : 160) : 0;
+      const side = n === 1 || cw - qsz > 180;
+      const tcx = side && hasQ ? x + 20 + (cw - qsz - 40) / 2 : x + cw/2;
+      let lf = big ? 34 : 28; c.font = `900 ${lf}px ${SANS}`; sp(c, 3); const tw = side && hasQ ? cw - qsz - 50 : cw - 30;
+      while (c.measureText(ss.l).width > tw && lf > 16) { lf--; c.font = `900 ${lf}px ${SANS}`; }
+      let df = big ? 64 : 52; c.font = `900 ${df}px ${SANS}`; sp(c, 0); while (c.measureText(ss.md).width + df*0.9 > tw && df > 26) { df -= 2; c.font = `900 ${df}px ${SANS}`; }
+      const blockH = lf + 14 + df + (side ? 0 : 14 + qsz);
+      let ty = y + (h - blockH) / 2;
+      c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+      c.fillStyle = S.namec || '#3A2A1E'; c.font = `900 ${lf}px ${SANS}`; sp(c, 3); c.fillText(ss.l, tcx, ty + lf);
+      ty += lf + 14;
+      c.font = `900 ${df}px ${SANS}`; sp(c, 0); const mw = c.measureText(ss.md).width; c.font = `900 ${Math.round(df*.5)}px ${SANS}`; const ww = c.measureText('(' + ss.wk + ')').width;
+      const dx = tcx - (mw + 6 + ww) / 2; c.textAlign = 'left'; c.fillStyle = S.accent; c.font = `900 ${df}px ${SANS}`; c.fillText(ss.md, dx, ty + df*0.85);
+      c.font = `900 ${Math.round(df*.5)}px ${SANS}`; c.fillText('(' + ss.wk + ')', dx + mw + 6, ty + df*0.85); c.textAlign = 'center';
+      if (hasQ) {
+        const qx = side ? x + cw - 20 - qsz : tcx - qsz/2, qy = side ? y + (h - qsz) / 2 - 12 : ty + df + 14;
+        if (drawQR(c, ss.q, qx, qy, qsz)) { c.fillStyle = goldTxt(T); c.font = `900 ${big ? 22 : 18}px ${SANS}`; sp(c, 2); c.fillText(S.qrt || '掃碼報名', qx + qsz/2, qy + qsz + (big ? 26 : 22)); }
+      }
+    });
+    y += sesH + 24 + Math.max(0, gapY) * 0.5;
+  }
+  if (rules.length) {
+    const bx = 70, bw = 940, bh = rulH, rf = Math.round(rlh * 0.62);
+    c.fillStyle = 'rgba(255,255,255,.75)'; rr(c, bx, y, bw, bh, 18); c.fill();
+    c.strokeStyle = M().line; c.lineWidth = 2; rr(c, bx, y, bw, bh, 18); c.stroke();
+    c.font = `900 ${Math.round(26*k)}px ${SANS}`; sp(c, 4); const tl = '專講報名須知', lw = c.measureText(tl).width + 40;
+    c.fillStyle = S.namec || '#3A2A1E'; rr(c, bx + 28, y - 18*k, lw, 40*k, 10); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(tl, bx + 28 + lw/2 + 2, y + 2*k);
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic'; let ry = y + 46*k;
+    rules.forEach(r => { let f = rf; c.font = `700 ${f}px ${SANS}`; sp(c, 0); while (c.measureText(r).width > bw - 90 && f > 14) { f--; c.font = `700 ${f}px ${SANS}`; }
+      ry += rlh; c.fillStyle = M().mid; c.beginPath(); c.arc(bx + 42, ry - f*0.36, 5, 0, Math.PI*2); c.fill(); c.fillStyle = '#2A2A2A'; c.fillText(r, bx + 60, ry); });
+  }
+}
+function drawTeaser(c, T, top, avail, H){
+  const pts = String(S.pts || '').split(/[、,，\s]+/).map(t => t.trim()).filter(Boolean).slice(0, 4);
+  const cols = ['#1E3F8A', '#2F8F3A', '#E8742A', '#7A3FA8'];
+  const big = H === 1920, dia = big ? 150 : 112;
+  let y = top + 10;
+  if (pts.length) {
+    const slot = 940 / pts.length;
+    pts.forEach((t, i) => {
+      const cx = 70 + slot*i + slot/2, cy = y + dia/2;
+      if (i) { c.save(); c.strokeStyle = '#C9BFAE'; c.setLineDash([4, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(70 + slot*i, y + 10); c.lineTo(70 + slot*i, y + dia + 60); c.stroke(); c.restore(); }
+      const g = c.createRadialGradient(cx - dia*.2, cy - dia*.25, 4, cx, cy, dia/2); g.addColorStop(0, '#ffffff55'); g.addColorStop(.25, cols[i]); g.addColorStop(1, cols[i]);
+      c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 14; c.shadowOffsetY = 6; c.fillStyle = cols[i]; c.beginPath(); c.arc(cx, cy, dia/2, 0, Math.PI*2); c.fill(); c.restore();
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, dia/2, 0, Math.PI*2); c.fill();
+      c.fillStyle = '#fff'; c.font = `900 ${Math.round(dia*0.42)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 0); c.fillText(t.slice(0, 1), cx, cy + 2);
+      let f = big ? 36 : 28; c.font = `900 ${f}px ${SANS}`; sp(c, 2); while (c.measureText(t).width > slot - 16 && f > 16) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
+      c.fillStyle = cols[i]; c.textBaseline = 'alphabetic'; c.fillText(t, cx + 1, y + dia + (big ? 54 : 44));
+    });
+    y += dia + (big ? 90 : 70);
+  }
+  const bh = Math.min(avail - (y - top), big ? 300 : 220), bx = 70, bw = 940;
+  if (bh < 80) return;
+  const by2 = y + (avail - (y - top) - bh) / 2;
+  c.save(); c.shadowColor = 'rgba(40,30,10,.22)'; c.shadowBlur = 30; c.shadowOffsetY = 14;
+  const g = c.createLinearGradient(bx, by2, bx + bw, by2 + bh); g.addColorStop(0, M().hi); g.addColorStop(.5, M().mid); g.addColorStop(1, M().hi);
+  c.fillStyle = g; rr(c, bx, by2, bw, bh, 28); c.fill(); c.restore();
+  c.fillStyle = '#FFFCF5'; rr(c, bx + 6, by2 + 6, bw - 12, bh - 12, 23); c.fill();
+  const hasQR = false; // 報名 QR 已在頁尾
+  const qs = Math.min(bh - 70, big ? 240 : 170), tx = hasQR ? bx + 60 + (bw - 120 - qs - 40) / 2 : 540;
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  const f1 = big ? 64 : 50, f2 = big ? 40 : 32;
+  c.fillStyle = S.namec || '#3A2A1E'; c.font = `900 ${f1}px ${SERIF}`; sp(c, 10); c.fillText('講者陣容', tx + 5, by2 + bh/2 - 8);
+  c.fillStyle = S.accent; c.font = `900 ${f2}px ${SERIF}`; sp(c, 6); c.fillText('即將公布・敬請期待', tx + 3, by2 + bh/2 + f2 + 14);
+  if (hasQR) { const qx = bx + bw - 60 - qs, qy = by2 + (bh - qs - 30) / 2; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `700 24px ${SANS}`; sp(c, 1); c.fillText(S.qrt || '', qx + qs/2, qy + qs + 30); } }
+}
+function drawPhotoRect(c, p, x, y, w, h, r){
+  const iw = p.img.width, ih = p.img.height, k = Math.max(w/iw, h/ih) * p.z, d = Math.max(w, h);
+  c.save(); rr(c, x, y, w, h, r); c.clip();
+  c.drawImage(p.img, x + w/2 - iw*k/2 + p.ox*d, y + h/2 - ih*k/2 + p.oy*d, iw*k, ih*k);
+  c.restore();
+}
+function drawHosts(c, T, hosts, y, hb, H){
+  const n = hosts.length, gap = 28, cw = n === 1 ? 600 : (940 - gap) / 2;
+  const xs = n === 1 ? [70 + (940 - cw) / 2] : [70, 70 + cw + gap];
+  hosts.forEach((h, i) => {
+    const x = xs[i], rev = n === 2 && i === 1;
+    c.save(); c.shadowColor = 'rgba(40,30,10,.18)'; c.shadowBlur = 24; c.shadowOffsetY = 10;
+    const g = c.createLinearGradient(x, y, x + cw, y + hb); g.addColorStop(0, M().hi); g.addColorStop(.5, M().mid); g.addColorStop(1, M().hi);
+    c.fillStyle = g; rr(c, x, y, cw, hb, 22); c.fill(); c.restore();
+    c.fillStyle = '#FFFCF5'; rr(c, x + 5, y + 5, cw - 10, hb - 10, 18); c.fill();
+    const pw = Math.round(cw * 0.44), px = rev ? x + cw - 5 - pw : x + 5;
+    if (h.p) drawPhotoRect(c, h.p, px, y + 5, pw, hb - 10, 18);
+    else { c.fillStyle = '#EFE3CF'; rr(c, px, y + 5, pw, hb - 10, 18); c.fill(); c.fillStyle = M().dark; c.font = `900 ${Math.round(pw*.4)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 0); c.fillText(h.n.slice(0, 1), px + pw/2, y + hb/2); }
+    const tx0 = rev ? x + 14 : px + pw + 14, tw = cw - pw - 33, tcx = tx0 + tw/2;
+    const big = H === 1920;
+    let ty = y + (big ? 26 : 18);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `900 ${big ? 24 : 20}px ${SANS}`; sp(c, 4); const lw = c.measureText('主辦人').width + 36, lh = big ? 38 : 32;
+    c.fillStyle = S.namec || '#3A2A1E'; rr(c, tcx - lw/2, ty, lw, lh, 8); c.fill(); c.fillStyle = '#fff'; c.fillText('主辦人', tcx + 2, ty + lh/2 + 1);
+    ty += lh + 8;
+    let nf = big ? 50 : 40; c.font = `900 ${nf}px ${SANS}`; sp(c, 4); while (c.measureText(h.n).width > tw && nf > 22) { nf--; c.font = `900 ${nf}px ${SANS}`; }
+    c.fillStyle = S.namec || '#3A2A1E'; c.textBaseline = 'alphabetic'; c.fillText(h.n, tcx + 2, ty + nf);
+    ty += nf + 6;
+    if (h.c) { let cf = big ? 26 : 22; c.font = `900 ${cf}px ${SANS}`; sp(c, 2); const ct = '（' + h.c + '）'; while (c.measureText(ct).width > tw && cf > 14) { cf--; c.font = `900 ${cf}px ${SANS}`; } c.fillStyle = S.namec || '#3A2A1E'; c.fillText(ct, tcx, ty + cf); ty += cf + 12; }
+    if (h.q) {
+      const cap = h.t || ('掃描 QR Code 聯絡' + ([...h.n].length === 3 ? h.n.slice(1) : h.n));
+      const qs = Math.min(y + hb - (big ? 62 : 52) - ty, tw - 20, 170);
+      if (qs >= 70 && drawQR(c, h.q, tcx - qs/2, ty, qs)) {
+        let ff = big ? 18 : 16; c.font = `700 ${ff}px ${SANS}`; sp(c, 0); while (c.measureText(cap).width > tw - 20 && ff > 11) { ff--; c.font = `700 ${ff}px ${SANS}`; }
+        const bw = c.measureText(cap).width + 24, bh = ff + 14, by = y + hb - (big ? 20 : 14) - bh;
+        c.fillStyle = S.namec || '#3A2A1E'; rr(c, tcx - bw/2, by, bw, bh, bh/2); c.fill();
+        c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(cap, tcx, by + bh/2 + 1);
+      }
+    }
+  });
+}
+function drawX(c, T, x, y){
+  c.save(); c.fillStyle = T.ring; c.beginPath(); c.arc(x, y, 43, 0, Math.PI*2); c.fill();
+  const g = c.createRadialGradient(x-12, y-12, 4, x, y, 40); g.addColorStop(0,M().glow); g.addColorStop(.55,M().light); g.addColorStop(1,M().dark);
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, 38, 0, Math.PI*2); c.fill();
+  c.fillStyle = '#fff'; c.font = `900 40px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c,0); c.fillText('×', x, y+2); c.restore();
+}
+
+function drawQR(c, text, x, y, size){
+  if (typeof qrcode !== 'function') return false;
+  try {
+    const q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(text))); q.make();
+    const n = q.getModuleCount(), pad = 10, cell = (size - pad*2) / n;
+    c.fillStyle = '#fff'; rr(c, x, y, size, size, 12); c.fill();
+    c.fillStyle = '#111';
+    for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) c.fillRect(Math.floor(x+pad+col*cell), Math.floor(y+pad+r*cell), Math.ceil(cell), Math.ceil(cell));
+    return true;
+  } catch(e) { return false; }
+}
+
+// ---------- main render ----------
+let tok = 0, pending = false;
+function render(){ if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; doRender(); }); }
+async function doRender(){
+  const my = ++tok;
+  const all = [S.rules, S.s1l, S.s2l, S.s3l, '月場次專講報名須知掃碼報名', S.h1n, S.h1c, S.h1t, S.h2n, S.h2c, S.h2t, '主辦人掃描 QR Code 聯絡', S.title, S.pts, '交流重點即將公布敬請期待？', S.tag, S.sub, S.place, S.chapter, S.time, S.addr, S.fee, S.qrt, S.event, '會議邀請函本週專講地址入席費週日一二三四五六講者姓名產業別代表專講題目0123456789/×（）'].concat(S.sp.flatMap(s => [s.n, s.j, s.t, s.g, s.c])).join('');
+  try { await Promise.all([
+    document.fonts.load(`900 60px "Noto Serif TC"`, all), document.fonts.load(`700 34px "Noto Serif TC"`, all),
+    document.fonts.load(`900 40px "Noto Sans TC"`, all), document.fonts.load(`700 26px "Noto Sans TC"`, all),
+    document.fonts.load(`80px "Great Vibes"`, 'Good Morning! BNI') ]); } catch(e) {}
+  if (my !== tok) return;
+  draw();
+}
+function draw(){
+  const H = S.size, T = THEMES[S.theme], c = ctx;
+  if (out.height !== H) out.height = H;
+  c.clearRect(0,0,W,H); c.fillStyle = T.bg(c, H); c.fillRect(0,0,W,H);
+  const off = H === 1920 ? 110 : 0;
+
+  // header (宣傳單版)
+  const big = H === 1920, hy0 = big ? 70 : 34, inkC = T.ink, darkBg = S.theme === 'navy';
+  c.textBaseline = 'alphabetic'; c.textAlign = 'center';
+  c.fillStyle = T.bni; c.font = `900 40px ${SANS}`; c.textAlign = 'left'; sp(c,1); c.fillText('BNI', 56, hy0 + 34); c.textAlign = 'center';
+  let yy = hy0 + 34;
+  if ((S.tag || '').trim()) { let f = 32; c.font = `900 ${f}px ${SANS}`; sp(c, 3); while (c.measureText(S.tag).width > 760 && f > 20) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
+    c.fillStyle = inkC; c.fillText(S.tag.trim(), 560, yy); }
+  const tl2 = String(S.title || '區域分會\n產業交流').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 2);
+  let tf = big ? 120 : 84; c.font = `900 ${tf}px ${SANS}`; sp(c, 6);
+  while (Math.max(...tl2.map(t => c.measureText(t).width)) > 940 && tf > 50) { tf -= 2; c.font = `900 ${tf}px ${SANS}`; }
+  yy += 24;
+  tl2.forEach((t, i) => {
+    yy += Math.round(tf * 1.08);
+    if (i === 0 && tl2.length > 1) c.fillStyle = darkBg ? '#FFFFFF' : inkC;
+    else { const gg = c.createLinearGradient(0, yy - tf, 0, yy); gg.addColorStop(0, M().light); gg.addColorStop(1, M().dark); c.fillStyle = gg; }
+    c.save(); c.shadowColor = 'rgba(0,0,0,.12)'; c.shadowBlur = 6; c.shadowOffsetY = 3; c.fillText(t, 540 + 3, yy); c.restore();
+  });
+  // swoosh
+  c.save(); c.strokeStyle = M().light; c.lineWidth = 4; c.globalAlpha = .8; c.beginPath(); c.moveTo(120, yy + 26); c.quadraticCurveTo(540, yy - 4, 980, yy + 14); c.stroke(); c.restore();
+  yy += 40;
+  if ((S.sub || '').trim()) {
+    c.font = `900 34px ${SANS}`; sp(c, 5); const sw = Math.min(900, c.measureText(S.sub.trim()).width + 110), sh = 62, sx = 540 - sw/2;
+    c.fillStyle = darkBg ? M().onDark : T.pillBg; rr(c, sx, yy, sw, sh, 12); c.fill();
+    c.fillStyle = M().light; c.fillRect(sx, yy, 10, sh); c.fillRect(sx + sw - 10, yy, 10, sh);
+    c.fillStyle = darkBg ? '#14223F' : '#fff'; c.textBaseline = 'middle'; c.fillText(S.sub.trim(), 540 + 3, yy + sh/2 + 1); c.textBaseline = 'alphabetic';
+    yy += sh + 26;
+  }
+  // info row: date | place | time
+  const dv = $('date').value; let dd = null; if (dv) { const [Y,Mo,D] = dv.split('-').map(Number); dd = new Date(Y, Mo-1, D); }
+  const INV = S.mode !== 'speakers', SS = INV ? sessions() : [];
+  let md = dd ? (dd.getMonth()+1) + '/' + dd.getDate() : '日期', wk = dd ? '(' + WEEK[dd.getDay()].slice(1) + ')' : '';
+  if (INV) { md = SS.length ? SS.map(x => x.md).join('・') : '日期'; wk = SS.length === 1 ? '(' + SS[0].wk + ')' : ''; }
+  const ih = 96, ix = 70, iw = 940;
+  c.save(); c.shadowColor = 'rgba(40,30,10,.15)'; c.shadowBlur = 20; c.shadowOffsetY = 6; c.fillStyle = '#FFFFFF'; rr(c, ix, yy, iw, ih, 48); c.fill(); c.restore();
+  const items = [['cal'], ['pin', S.place || ''], ['clock', S.time || '']];
+  const segW = iw / 3, icy = yy + ih/2, iconBg = darkBg ? '#1E3156' : T.pillBg;
+  items.forEach((it, i) => {
+    const sx = ix + i*segW;
+    if (i) { c.strokeStyle = '#D8CFC0'; c.lineWidth = 2; c.beginPath(); c.moveTo(sx, yy + 22); c.lineTo(sx, yy + ih - 22); c.stroke(); }
+    const cx = sx + 52; c.fillStyle = iconBg; c.beginPath(); c.arc(cx, icy, 30, 0, Math.PI*2); c.fill();
+    drawIcon(c, it[0], cx, icy, iconBg);
+    c.textAlign = 'left'; c.textBaseline = 'middle'; const tx0 = cx + 44, maxW = segW - 52 - 44 - 18;
+    if (it[0] === 'cal') {
+      let f = 46; c.font = `900 ${f}px ${SANS}`; sp(c, 0); const wkF = 28;
+      while (c.measureText(md).width + 60 > maxW && f > 28) { f -= 2; c.font = `900 ${f}px ${SANS}`; }
+      c.fillStyle = S.accent; c.fillText(md, tx0, icy + 2); const mw = c.measureText(md).width;
+      c.font = `900 ${wkF}px ${SANS}`; c.fillText(wk, tx0 + mw + 4, icy + 4);
+    } else {
+      let f = 32; c.font = `900 ${f}px ${SANS}`; sp(c, 0); while (c.measureText(it[1]).width > maxW && f > 18) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
+      c.fillStyle = '#2A2A2A'; c.fillText(it[1], tx0, icy + 2);
+    }
+  });
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  yy += ih + 46;
+
+  // pill (+ event ribbon beside it)
+  const ev = (S.event || '').trim(), py = yy;
+  c.font = `900 26px ${SANS}`; sp(c, 8); const pl = INV ? '交流重點' : '講者陣容', pw = c.measureText(pl).width + 60;
+  let ew = 0, ef = 26;
+  if (ev) { c.font = `900 ${ef}px ${SANS}`; sp(c, 3); while (c.measureText(ev).width > 560 && ef > 18) { ef -= 1; c.font = `900 ${ef}px ${SANS}`; } ew = c.measureText(ev).width + 56; }
+  const px0 = 540 - (pw + (ev ? 16 + ew : 0))/2;
+  c.font = `900 26px ${SANS}`; sp(c, 8);
+  c.strokeStyle = M().line; c.lineWidth = 2; c.beginPath(); c.moveTo(70, py); c.lineTo(px0 - 20, py); c.moveTo(px0 + pw + (ev ? 16 + ew : 0) + 20, py); c.lineTo(1010, py); c.stroke();
+  c.fillStyle = darkBg ? M().onDark : T.pillBg; rr(c, px0, py-24, pw, 48, 24); c.fill();
+  c.fillStyle = T.pillFg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(pl, px0 + pw/2 + 4, py + 1);
+  if (ev) { const ex = px0 + pw + 16; c.fillStyle = S.accent; rr(c, ex, py-24, ew, 48, 24); c.fill();
+    c.fillStyle = '#fff'; c.font = `900 ${ef}px ${SANS}`; sp(c, 3); c.fillText(ev, ex + ew/2 + 1, py + 1); }
+  const cardsTop = py + 44;
+
+  // footer
+  const hasQR = !INV && !!(S.qr && S.qr.trim()) && typeof qrcode === 'function', qs = 150, fx = 70, fw = 940;
+  const ff = 28, lab = 112, textW = fw - lab - (hasQR ? qs + 30 : 0);
+  c.textBaseline = 'alphabetic'; c.textAlign = 'left'; sp(c, 0); c.font = `700 ${ff}px ${SANS}`;
+  const wrapP = t => { const L = wrap(c, t, textW); const i = t.indexOf('（'); if (L.length > 1 && i > 0 && c.measureText(t.slice(0, i)).width <= textW) return [t.slice(0, i)].concat(wrap(c, t.slice(i), textW)); return L; };
+  const rows = [['主辦', S.chapter], ['地址', S.addr], ['入席費', S.fee]].filter(r => r[1]).map(r => [r[0], wrapP(r[1])]);
+  const lh = Math.round(ff*1.65); const nLines = rows.reduce((a, r) => a + r[1].length, 0);
+  const hosts = [1, 2].map(k => ({n:(S['h'+k+'n']||'').trim(), c:(S['h'+k+'c']||'').trim(), q:(S['h'+k+'q']||'').trim(), t:(S['h'+k+'t']||'').trim(), p:hph[k-1]})).filter(h => h.n);
+  const midQR = false;
+  const qOnly = hasQR && !rows.length, qs2 = 130;
+  const footH = (!rows.length && !hasQR) ? 0 : (qOnly ? qs2 + 32 : 24 + Math.max(nLines*lh, hasQR ? qs + 30 : 0));
+  const fTop = H - (H === 1920 ? 110 : 50) - footH;
+  if (footH) {
+  c.strokeStyle = M().line; c.lineWidth = 2; c.beginPath(); c.moveTo(fx, fTop); c.lineTo(fx+fw, fTop); c.stroke();
+  let fy = fTop + 24 + (footH - 24 - nLines*lh)/2 + ff;
+  rows.forEach(r => { c.fillStyle = goldTxt(T); c.font = `900 ${ff}px ${SANS}`; c.fillText(r[0], fx, fy);
+    c.fillStyle = T.foot; c.font = `700 ${ff}px ${SANS}`; r[1].forEach(l => { c.fillText(l, fx + lab, fy); fy += lh; }); });
+  if (qOnly) { const qx = fx + fw - qs2, qy = fTop + 18; if (drawQR(c, S.qr.trim(), qx, qy, qs2) && S.qrt) { c.font = `900 34px ${SANS}`; sp(c, 4); c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = goldTxt(T); c.fillText(S.qrt + '  →', qx - 24, qy + qs2/2); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; } }
+  else if (hasQR) { const qx = fx + fw - qs, qy = fTop + 16; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `700 22px ${SANS}`; c.textAlign = 'center'; c.fillText(S.qrt || '', qx + qs/2, qy + qs + 28); c.textAlign = 'left'; } }
+  }
+
+  let bottom = fTop - 30;
+  if (!footH) bottom = H - (H === 1920 ? 100 : 46);
+  let hb = H === 1920 ? 380 : 290;
+  if (INV && hosts.length) { const need = inviteH(c, SS, H) + hb + 26; const room = bottom - cardsTop; if (need > room) hb = Math.max(H === 1920 ? 320 : 240, hb - (need - room)); }
+  if (hosts.length) { drawHosts(c, T, hosts, bottom - hb, hb, H); bottom -= hb + 26; }
+
+  // cards
+  const n = S.count, top = cardsTop, avail = bottom - top;
+  if (INV) { drawInvite(c, T, SS, top, avail, H); syncChapterLock(); if (!isClean()) drawWatermark(c, H); return; }
+  let cols = n <= 3 ? n : (n === 4 ? 2 : (H === 1920 ? (n <= 6 ? 3 : 2) : (n <= 6 ? 3 : 4)));
+  if (H !== 1920 && avail < 560 && n >= 4) cols = n <= 5 ? n : 4;
+  const nr = Math.ceil(n / cols), gx = 20, gy = 20;
+  const cw = (940 - gx*(cols-1)) / cols, ch = Math.min((avail - gy*(nr-1)) / nr, H === 1920 ? 900 : 720);
+  const vert = cols >= 3 || (cols === 2 && ch >= 330);
+  const y0 = top + (avail - (ch*nr + gy*(nr-1)))/2;
+  for (let i = 0; i < n; i++) {
+    const r = Math.floor(i / cols), inRow = Math.min(cols, n - r*cols);
+    const x0 = 70 + (940 - (cw*inRow + gx*(inRow-1)))/2 + (i % cols)*(cw + gx);
+    drawCard(c, T, i, x0, y0 + r*(ch + gy), cw, ch, vert, false);
+  }
+  syncChapterLock();
+  if (!isClean()) drawWatermark(c, H);
+}
+
+// ---------- 啟用碼 ----------
+const API = 'https://script.google.com/macros/s/AKfycbxkLISRhqpi14GYeXPG3uKMK9bY2Q9xVtm5L65pYzDoV573WLRwJs9_aRQzVI648fjvaA/exec';
+const LIC = { info:null, paidDate:'', msg:'' };
+function curDate(){ if (S.mode !== 'speakers') { const ss = sessions(); return ss.length ? ss[0].v : ''; } return $('date').value; }
+function isClean(){ const i = LIC.info; if (!i || !i.ok) return false; if (i.unlimited && !i.expired) return true; return !!(LIC.paidDate && LIC.paidDate === curDate()); }
+function esc(x){ return String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function showStat(){
+  const st = $('stat'), i = LIC.info;
+  if (!S.code) { st.innerHTML = $('nowm').checked ? '請輸入啟用碼。' : '免費版的圖片右下角會有小小的「© 鈞衡舍」標記，想去掉就勾選「去浮水印」。'; return; }
+  if (LIC.msg) { st.textContent = LIC.msg; return; }
+  if (!i) { st.textContent = '確認啟用碼中…'; return; }
+  if (!i.ok) { st.textContent = i.msg || '啟用碼無法使用'; return; }
+  let t = `<b>${esc(i.chapter)}</b>・` + (i.unlimited ? '不限次數' : `剩餘 <b>${i.left}</b> 次`) + (i.expires ? `・到期 ${esc(i.expires)}` : '');
+  if (i.expired) t += '<br>啟用碼已到期，請聯絡鈞衡舍續用。';
+  else if (isClean() && !i.unlimited) t += '<br>這個日期已經扣過，可以重複修改、下載。';
+  else if (!i.unlimited) t += '<br>按「下載圖片」會扣 1 次，同一個開會日期之後再下載都不另外扣。';
+  st.innerHTML = t;
+}
+function call(q){ return fetch(API + '?' + new URLSearchParams(q)).then(r => r.json()); }
+let ckT = 0;
+function recheck(){
+  clearTimeout(ckT); LIC.info = null; LIC.msg = ''; LIC.paidDate = ''; showStat(); render();
+  if (!S.code) return;
+  ckT = setTimeout(async () => {
+    const code = S.code, d = curDate();
+    try { const r = await call({action:'check', code, date:d});
+      if (code !== S.code || d !== curDate()) return;
+      LIC.info = r; if (r.ok && r.paid) LIC.paidDate = d;
+    } catch(e) { LIC.msg = '連不上啟用碼系統，請確認網路後重新整理。'; }
+    showStat(); render();
+  }, 500);
+}
+function syncChapterLock(){}
+async function ensurePaid(){
+  if (isClean()) return true;
+  if (!S.code) {  return false; }
+  const d = curDate(); if (!d) { alertBox('請先選開會日期'); return false; }
+  try { const r = await call({action:'use', code:S.code, date:d});
+    if (!r.ok) { LIC.info = Object.assign({}, LIC.info || {}, {ok:false, msg:r.msg}); showStat(); alertBox(r.msg || '無法使用'); return false; }
+    LIC.info = Object.assign({}, r, {ok:true}); LIC.paidDate = d; showStat(); return true;
+  } catch(e) { alertBox('連不上啟用碼系統，請稍後再試'); return false; }
+}
+function drawWatermark(c, H){
+  const T = THEMES[S.theme];
+  c.save(); c.globalAlpha = .75; c.fillStyle = T.foot; c.font = `700 26px ${SANS}`; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; sp(c, 1);
+  c.fillText('© 鈞衡舍 chunbalance.com', W - 28, H - 14);
+  c.restore();
+}
+
+// ---------- export ----------
+function fname(){ const dv = $('date').value.replace(/-/g,'').slice(4); return `跨分會宣傳單_${dv}_${(S.title||'').replace(/[\\/:*?"<>|\s]/g,'')}.jpg`; }
+function blob(){ return new Promise(r => out.toBlob(r, 'image/jpeg', 0.92)); }
+$('dl').addEventListener('click', async () => {
+  await ensurePaid(); await doRender(); const b = await blob(); const a = document.createElement('a');
+  a.href = URL.createObjectURL(b); a.download = fname(); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+});
+try {
+  if (navigator.canShare && navigator.canShare({files:[new File([new Blob(['x'])], 'a.jpg', {type:'image/jpeg'})]})) {
+    $('share').hidden = false;
+    $('share').addEventListener('click', async () => { await ensurePaid(); await doRender(); const b = await blob();
+      try { await navigator.share({files:[new File([b], fname(), {type:'image/jpeg'})]}); } catch(e) {} });
+  }
+} catch(e) {}
+$('mklink').addEventListener('click', async () => {
+  const o = {}; for (const k in URLK) if (S[k] !== '' && S[k] != null && String(S[k]) !== String(DEF[k])) o[URLK[k]] = S[k];
+  const u = location.origin + location.pathname + (Object.keys(o).length ? '?s=' + pack(o) : '');
+  const el = $('link'); el.value = u; el.style.display = 'block'; el.select();
+  let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch(e) {}
+  $('linknote').hidden = false; $('linknote').textContent = ok ? '已複製。把網址傳給要用的人，打開就是同樣的活動設定，只要填講者。' : '長按上面的網址複製，傳給要用的人，打開就是同樣的活動設定。';
+});
+
+recheck();
+document.fonts && document.fonts.ready.then(render);
+})();
+</script>
+</body>
+</html>
