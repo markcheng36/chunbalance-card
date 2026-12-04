@@ -187,7 +187,7 @@ const DEF = {
   chapter:'', code:'', time:'6:30–8:40 A.M.',
   addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
   qr:'', qrt:'掃碼報名', size:1920, theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:4, event:'',
-  sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', h1n:'', h1c:'', h1q:'', h1t:'', h2n:'', h2c:'', h2q:'', h2t:'', pts:'拓展人脈、產業合作、資源整合、共創商機', mode:'invite', rules:'', s1l:'', s1d:'', s1q:'', s2l:'', s2d:'', s2q:'', s3l:'', s3d:'', s3q:'', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', place:'禾秝會館'
+  sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', h1n:'', h1c:'', h1q:'', h1t:'', h2n:'', h2c:'', h2q:'', h2t:'', pts:'拓展人脈、產業合作、資源整合、共創商機', mode:'invite', rules:'報名專講需邀請一位非BNI會員 三位區域會員\n問答獎品\n需在報名後備妥簡報 形象照 slogan（橫式16：9 PPT或Canva ppt連結）\n配合工作團隊線上確認簡報內容\n以上報名者需在報名後三天內備好 逾時未達成者會被取消資格喔！', s1l:'', s1d:'', s1q:'', s2l:'', s2d:'', s2q:'', s3l:'', s3d:'', s3q:'', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', place:'禾秝會館'
 };
 function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
@@ -250,6 +250,8 @@ function seg(id, key, num){
   sync();
 }
 if (!(S.count >= 3)) S.count = 4;
+if (!S.rulesSet && !S.rules) S.rules = DEF.rules;
+$('rules').value = S.rules; $('rules').addEventListener('input', () => { S.rulesSet = 1; save(); });
 seg('mode','mode',false);
 function syncMode(){ const inv = S.mode !== 'speakers'; $('invbox').style.display = inv ? '' : 'none'; $('spbox').style.display = inv ? 'none' : '';
   $('modenote').textContent = inv ? '先公布活動：交流重點、主辦人、各場次的日期和報名 QR。內容比較多，建議用 9:16 尺寸。' : '講者名單出來後用：單一場次，放講者照片和題目。還沒確定的講者姓名留空會顯示「即將公布」。'; }
