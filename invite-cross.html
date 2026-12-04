@@ -408,7 +408,7 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev, sc){
 
   const narrow = w < 500;
   const k = vertical ? (narrow ? (h > 800 ? .9 : .75) : 1) : Math.min(1.15, h / 330);
-  const nameF = Math.round(60*k*sc), jobF = Math.round(26*Math.max(k,.6)*sc), ttlF = Math.round((narrow && vertical ? (h > 800 ? 29 : 26) : 36*Math.max(k,.6))*sc);
+  const nameF = Math.round(66*k*sc), jobF = Math.round(30*Math.max(k,.8)*sc), ttlF = Math.round((narrow && vertical ? (h > 800 ? 34 : 31) : 40*Math.max(k,.7))*sc);
   let d, pcx, pcy, tx, tw, align;
   if (vertical){
     d = Math.min(h*0.46, narrow ? (h > 800 ? 250 : 220) : 380) * sc; pcx = x + w/2; tw = w - (narrow ? 30 : 120); tx = x + w/2; align = 'center';
@@ -423,7 +423,7 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev, sc){
   const pending = !(s.n || '').trim(); const nameTxt = pending ? '即將公布' : s.n;
   while (c.measureText(nameTxt).width > tw && nf > 16) { nf -= 2; c.font = `900 ${nf}px ${SERIF}`; }
   const cc = s.c || '分會名稱'; const jobs = pending ? [s.c || '敬請期待'] : (narrow ? [cc, s.j || '產業別代表'] : [cc + ' ' + (s.j || '產業別代表')]);
-  let jf = jobF; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
+  let jf = pending ? Math.max(jobF, Math.round(32*sc)) : jobF; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
   while (Math.max(...jobs.map(t => c.measureText(t).width)) > tw && jf > 11) { jf -= 1; c.font = `700 ${jf}px ${SANS}`; }
   let tf = ttlF, tl; const maxL = vertical ? (narrow ? 5 : 4) : (h < 260 ? 2 : 3);
   for (;;) { c.font = `900 ${tf}px ${SERIF}`; sp(c, 0); tl = pending && !s.t ? [] : wrap(c, s.t || '專講題目', tw); if (tl.length <= maxL || tf <= 14) break; tf -= 2; }
@@ -469,11 +469,11 @@ function drawIcon(c, kind, x, y, bg){
 }
 function ptsList(){ return String(S.pts || '').split(/[、,，\s]+/).map(t => t.trim()).filter(Boolean).slice(0, 4); }
 function rulesList(){ return String(S.rules || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 6); }
-function inviteH(c, SS, H){ const big = H === 1920; return (ptsList().length ? (big ? 210 : 180) : 0) + (SS.length ? (big ? 280 : 250) + 24 : 0) + (rulesList().length ? 70 + rulesList().length * (big ? 44 : 38) + 24 : 0); }
+function inviteH(c, SS, H){ const big = H === 1920; return (ptsList().length ? (big ? 220 : 180) : 0) + (SS.length ? (big ? 290 : 250) + 24 : 0) + (rulesList().length ? 70 + rulesList().length * (big ? 60 : 46) + 24 : 0); }
 function drawInvite(c, T, SS, top, avail, H){
   const big = H === 1920, pts = ptsList(), rules = rulesList();
   const cols = ['#1E3F8A', '#2F8F3A', '#E8742A', '#7A3FA8'];
-  let ptsH = pts.length ? (big ? 210 : 180) : 0, sesH = SS.length ? (big ? 280 : 250) : 0, rlh = big ? 44 : 38, rulH = rules.length ? 70 + rules.length*rlh : 0;
+  let ptsH = pts.length ? (big ? 220 : 180) : 0, sesH = SS.length ? (big ? 290 : 250) : 0, rlh = big ? 60 : 46, rulH = rules.length ? 70 + rules.length*rlh : 0;
   const need = ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0);
   const k = need > avail ? Math.max(.6, avail / need) : 1; ptsH *= k; sesH *= k; rlh *= k; rulH = rules.length ? (70*k + rules.length*rlh) : 0;
   const gapY = (avail - (ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0))) / ((pts.length ? 1 : 0) + (SS.length ? 1 : 0) + (rules.length ? 1 : 0) + 1);
@@ -487,8 +487,8 @@ function drawInvite(c, T, SS, top, avail, H){
       const g = c.createRadialGradient(cx - dia*.2, cy - dia*.25, 4, cx, cy, dia/2); g.addColorStop(0, '#ffffff55'); g.addColorStop(.25, cols[i]); g.addColorStop(1, cols[i]);
       c.fillStyle = g; c.beginPath(); c.arc(cx, cy, dia/2, 0, Math.PI*2); c.fill();
       c.fillStyle = '#fff'; c.font = `900 ${Math.round(dia*0.42)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 0); c.fillText(t.slice(0, 1), cx, cy + 2);
-      let f = big ? 36 : 28; c.font = `900 ${f}px ${SANS}`; sp(c, 2); while (c.measureText(t).width > slot - 16 && f > 16) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
-      c.fillStyle = cols[i]; c.textBaseline = 'alphabetic'; c.fillText(t, cx + 1, y + dia + (big ? 50 : 40));
+      let f = big ? 40 : 32; c.font = `900 ${f}px ${SANS}`; sp(c, 2); while (c.measureText(t).width > slot - 16 && f > 16) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
+      c.fillStyle = cols[i]; c.textBaseline = 'alphabetic'; c.fillText(t, cx + 1, y + dia + (big ? 54 : 42));
     });
     y += ptsH + Math.max(0, gapY);
   }
@@ -504,9 +504,9 @@ function drawInvite(c, T, SS, top, avail, H){
       const qsz = hasQ ? Math.min(h - 40, n === 3 ? cw*0.5 : cw*0.42, big ? 200 : 160) : 0;
       const side = n === 1 || cw - qsz > 180;
       const tcx = side && hasQ ? x + 20 + (cw - qsz - 40) / 2 : x + cw/2;
-      let lf = big ? 34 : 28; c.font = `900 ${lf}px ${SANS}`; sp(c, 3); const tw = side && hasQ ? cw - qsz - 50 : cw - 30;
+      let lf = big ? 40 : 32; c.font = `900 ${lf}px ${SANS}`; sp(c, 3); const tw = side && hasQ ? cw - qsz - 50 : cw - 30;
       while (c.measureText(ss.l).width > tw && lf > 16) { lf--; c.font = `900 ${lf}px ${SANS}`; }
-      let df = big ? 64 : 52; c.font = `900 ${df}px ${SANS}`; sp(c, 0); while (c.measureText(ss.md).width + df*0.9 > tw && df > 26) { df -= 2; c.font = `900 ${df}px ${SANS}`; }
+      let df = big ? 72 : 58; c.font = `900 ${df}px ${SANS}`; sp(c, 0); while (c.measureText(ss.md).width + df*0.9 > tw && df > 26) { df -= 2; c.font = `900 ${df}px ${SANS}`; }
       const blockH = lf + 14 + df + (side ? 0 : 14 + qsz);
       let ty = y + (h - blockH) / 2;
       c.textAlign = 'center'; c.textBaseline = 'alphabetic';
@@ -517,13 +517,13 @@ function drawInvite(c, T, SS, top, avail, H){
       c.font = `900 ${Math.round(df*.5)}px ${SANS}`; c.fillText('(' + ss.wk + ')', dx + mw + 6, ty + df*0.85); c.textAlign = 'center';
       if (hasQ) {
         const qx = side ? x + cw - 20 - qsz : tcx - qsz/2, qy = side ? y + (h - qsz) / 2 - 12 : ty + df + 14;
-        if (drawQR(c, ss.q, qx, qy, qsz)) { c.fillStyle = goldTxt(T); c.font = `900 ${big ? 22 : 18}px ${SANS}`; sp(c, 2); c.fillText(S.qrt || '掃碼報名', qx + qsz/2, qy + qsz + (big ? 26 : 22)); }
+        if (drawQR(c, ss.q, qx, qy, qsz)) { c.fillStyle = goldTxt(T); c.font = `900 ${big ? 26 : 21}px ${SANS}`; sp(c, 2); c.fillText(S.qrt || '掃碼報名', qx + qsz/2, qy + qsz + (big ? 26 : 22)); }
       }
     });
     y += sesH + 24 + Math.max(0, gapY) * 0.5;
   }
   if (rules.length) {
-    const bx = 70, bw = 940, bh = rulH, rf = Math.round(rlh * 0.62);
+    const bx = 70, bw = 940, bh = rulH, rf = Math.round(rlh * 0.66);
     c.fillStyle = 'rgba(255,255,255,.75)'; rr(c, bx, y, bw, bh, 18); c.fill();
     c.strokeStyle = M().line; c.lineWidth = 2; rr(c, bx, y, bw, bh, 18); c.stroke();
     c.font = `900 ${Math.round(26*k)}px ${SANS}`; sp(c, 4); const tl = '專講報名須知', lw = c.measureText(tl).width + 40;
@@ -595,12 +595,12 @@ function drawHosts(c, T, hosts, y, hb, H){
     let nf = big ? 50 : 40; c.font = `900 ${nf}px ${SANS}`; sp(c, 4); while (c.measureText(h.n).width > tw && nf > 22) { nf--; c.font = `900 ${nf}px ${SANS}`; }
     c.fillStyle = S.namec || '#3A2A1E'; c.textBaseline = 'alphabetic'; c.fillText(h.n, tcx + 2, ty + nf);
     ty += nf + 6;
-    if (h.c) { let cf = big ? 26 : 22; c.font = `900 ${cf}px ${SANS}`; sp(c, 2); const ct = '（' + h.c + '）'; while (c.measureText(ct).width > tw && cf > 14) { cf--; c.font = `900 ${cf}px ${SANS}`; } c.fillStyle = S.namec || '#3A2A1E'; c.fillText(ct, tcx, ty + cf); ty += cf + 12; }
+    if (h.c) { let cf = big ? 30 : 24; c.font = `900 ${cf}px ${SANS}`; sp(c, 2); const ct = '（' + h.c + '）'; while (c.measureText(ct).width > tw && cf > 14) { cf--; c.font = `900 ${cf}px ${SANS}`; } c.fillStyle = S.namec || '#3A2A1E'; c.fillText(ct, tcx, ty + cf); ty += cf + 12; }
     if (h.q) {
       const cap = h.t || ('掃描 QR Code 聯絡' + ([...h.n].length === 3 ? h.n.slice(1) : h.n));
       const qs = Math.min(y + hb - (big ? 62 : 52) - ty, tw - 20, 170);
       if (qs >= 70 && drawQR(c, h.q, tcx - qs/2, ty, qs)) {
-        let ff = big ? 18 : 16; c.font = `700 ${ff}px ${SANS}`; sp(c, 0); while (c.measureText(cap).width > tw - 20 && ff > 11) { ff--; c.font = `700 ${ff}px ${SANS}`; }
+        let ff = big ? 22 : 18; c.font = `700 ${ff}px ${SANS}`; sp(c, 0); while (c.measureText(cap).width > tw - 20 && ff > 11) { ff--; c.font = `700 ${ff}px ${SANS}`; }
         const bw = c.measureText(cap).width + 24, bh = ff + 14, by = y + hb - (big ? 20 : 14) - bh;
         c.fillStyle = S.namec || '#3A2A1E'; rr(c, tcx - bw/2, by, bw, bh, bh/2); c.fill();
         c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(cap, tcx, by + bh/2 + 1);
@@ -694,7 +694,7 @@ function draw(){
       c.fillStyle = S.accent; c.fillText(md, tx0, icy + 2); const mw = c.measureText(md).width;
       c.font = `900 ${wkF}px ${SANS}`; c.fillText(wk, tx0 + mw + 4, icy + 4);
     } else {
-      let f = 32; c.font = `900 ${f}px ${SANS}`; sp(c, 0); while (c.measureText(it[1]).width > maxW && f > 18) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
+      let f = 36; c.font = `900 ${f}px ${SANS}`; sp(c, 0); while (c.measureText(it[1]).width > maxW && f > 18) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
       c.fillStyle = '#2A2A2A'; c.fillText(it[1], tx0, icy + 2);
     }
   });
@@ -717,7 +717,7 @@ function draw(){
 
   // footer
   const hasQR = !INV && !!(S.qr && S.qr.trim()) && typeof qrcode === 'function', qs = 150, fx = 70, fw = 940;
-  const ff = 28, lab = 112, textW = fw - lab - (hasQR ? qs + 30 : 0);
+  const ff = 32, lab = 124, textW = fw - lab - (hasQR ? qs + 30 : 0);
   c.textBaseline = 'alphabetic'; c.textAlign = 'left'; sp(c, 0); c.font = `700 ${ff}px ${SANS}`;
   const wrapP = t => { const L = wrap(c, t, textW); const i = t.indexOf('（'); if (L.length > 1 && i > 0 && c.measureText(t.slice(0, i)).width <= textW) return [t.slice(0, i)].concat(wrap(c, t.slice(i), textW)); return L; };
   const rows = [['主辦', S.chapter], ['地址', S.addr], ['入席費', S.fee]].filter(r => r[1]).map(r => [r[0], wrapP(r[1])]);
