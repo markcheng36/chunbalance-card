@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>電子名片製作｜鈞衡舍</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+:root{--bg:#1f2530;--panel:#f3f2ee;--ink:#3a362f;--muted:#8b8478;--line:#ddd6c8;--accent:#c1553d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',sans-serif}
+header{color:#fff;padding:22px 16px 8px;max-width:1180px;margin:0 auto}
+header h1{margin:0 0 4px;font-size:22px}
+header p{margin:0;color:#aab3c2;font-size:14px;line-height:1.6}
+.wrap{max-width:1180px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:22px;align-items:start}
+@media (max-width:860px){.wrap{grid-template-columns:1fr}}
+.panel{background:var(--panel);border-radius:14px;padding:18px 16px;margin-bottom:16px}
+.panel h2{margin:0 0 12px;font-size:17px}
+.panel h2 small{font-weight:normal;color:var(--muted);font-size:13px;margin-left:6px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input[type=text],input[type=tel],input[type=url],textarea,select{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:15px;background:#fff;color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:520px){.row2{grid-template-columns:1fr}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid transparent;border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;background:#fff;color:var(--ink)}
+.chip.on{border-color:var(--ink)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:4px}
+.btn{display:inline-block;border:0;border-radius:10px;padding:11px 16px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;background:var(--ink);color:#fff}
+.btn.ghost{background:#e4dfd2;color:var(--ink)}
+.btn:disabled{opacity:.5}
+.out{word-break:break-all;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;max-height:90px;overflow:auto;color:#555}
+.hint{font-size:13px;color:var(--muted);line-height:1.6;margin:8px 0 0}
+.preview{position:sticky;top:12px}
+.preview h2{color:#fff;font-size:16px;margin:0 0 10px}
+.cards{display:flex;flex-direction:column;gap:14px;align-items:center}
+.bub{border-radius:16px;overflow:hidden;background:#3a362f;max-width:100%}
+.bub canvas{display:block;width:100%;height:auto}
+.bar{display:flex;height:44px}
+.bar div{flex:1;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;text-align:center;padding:0 2px}
+.bar div+div{border-left:1px solid #fff}
+.bar.v{flex-direction:column;height:auto}.bar.v div{height:44px;flex:none}.bar.v div+div{border-left:0;border-top:1px solid #fff}
+.bar.pill{height:auto;gap:8px;padding:10px}.bar.pill div{height:40px;border-radius:10px;border:0!important}.bar.pill.v div{flex:none}
+.bar.three div{font-size:13px}
+.be{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:#fff}
+.be h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.be h3 span{font-weight:normal;font-size:12px;color:var(--muted)}
+.brow{display:grid;grid-template-columns:1fr 1.6fr 44px 36px;gap:6px;margin-bottom:6px;align-items:center}
+.brow input[type=color]{width:44px;height:38px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.mini{border:0;border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;background:#e4dfd2;color:var(--ink)}
+.mini.x{background:#f1e4e0;color:#a33;padding:7px 0}
+@media (max-width:520px){.brow{grid-template-columns:1fr 44px 36px}.brow .lk{grid-column:1/-1;grid-row:2}}
+.steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.ok{color:#3f8f6b;font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>電子名片製作</h1>
+  <p>填客人資料、上傳照片，右邊即時看到 LINE 滿版名片的樣子。完成後按「下載上線檔案」，把壓縮檔交給 Claude 放上網站，客人就有自己的分享連結。</p>
+</header>
+<div class="wrap">
+<main>
+  <section class="panel">
+    <h2>1. 客人資料</h2>
+    <div class="row2">
+      <div><label>名字 *</label><input type="text" id="name" placeholder="林小美"></div>
+      <div><label>小名／英文名</label><input type="text" id="nick" placeholder="Amy"></div>
+    </div>
+    <div class="row2">
+      <div><label>頭銜</label><input type="text" id="title" placeholder="芳療師"></div>
+      <div><label>店名／品牌</label><input type="text" id="brand" placeholder="小美芳療工作室"></div>
+    </div>
+    <label>一句話標語</label><input type="text" id="slogan" placeholder="讓香氣陪你好好休息">
+    <label>照片（建議正方形、臉在中間）</label><input type="file" id="photo" accept="image/*">
+    <label>網址代號 *（英文小寫，客人連結會是 chunbalance.com/clients/代號/share.html）</label>
+    <input type="text" id="slug" placeholder="amy-lin">
+  </section>
+
+  <section class="panel">
+    <h2>2. 服務項目 <small>一行一個，最多 5 個；空白就不做這張卡</small></h2>
+    <textarea id="services" placeholder="精油按摩&#10;芳療諮詢&#10;客製精油"></textarea>
+    <label>預約連結（有填就多一顆「點擊預約」）</label><input type="url" id="book" placeholder="https://">
+  </section>
+
+  <section class="panel">
+    <h2>3. 聯絡方式</h2>
+    <div class="row2">
+      <div><label>官方 LINE 連結 *</label><input type="url" id="line" placeholder="https://line.me/R/ti/p/@xxxx"></div>
+      <div><label>電話</label><input type="tel" id="tel" placeholder="0912-345-678"></div>
+    </div>
+    <div class="row2">
+      <div><label>IG 連結</label><input type="url" id="ig" placeholder="https://www.instagram.com/..."></div>
+      <div><label>FB 連結</label><input type="url" id="fb" placeholder="https://www.facebook.com/..."></div>
+    </div>
+    <label>官網連結</label><input type="url" id="web" placeholder="https://">
+  </section>
+
+  <section class="panel">
+    <h2>4. 風格</h2>
+    <label>主題色</label>
+    <div class="chips" id="themes"></div>
+    <label>卡片寬度</label>
+    <div class="chips" id="sizes"></div>
+    <label>長寬比（越長越佔聊天畫面）</label>
+    <div class="chips" id="ratios"></div>
+  </section>
+
+  <section class="panel">
+    <h2>5. 按鈕 <small>每張卡的按鈕可以加減、改文字、連結和顏色</small></h2>
+    <label>排列</label>
+    <div class="chips" id="layouts"></div>
+    <label>樣式</label>
+    <div class="chips" id="styles"></div>
+    <div id="btnEditor"></div>
+  </section>
+
+  <section class="panel">
+    <h2>6. 完成</h2>
+    <div class="steps">
+      <button class="btn" id="dl">下載上線檔案（壓縮檔）</button>
+      <button class="btn ghost" id="copy">複製分享連結</button>
+      <label class="btn ghost" style="margin:0;color:var(--ink);font-size:15px">匯入舊資料<input type="file" id="imp" accept=".json,application/json" hidden></label>
+    </div>
+    <p class="hint" id="status">壓縮檔裡有卡片圖、分享頁和資料檔（data.json，之後可以「匯入舊資料」再修改）。</p>
+    <label>分享連結（檔案上線後才會有圖）</label>
+    <div class="out" id="link">填完名字、代號、官方 LINE 就會產生。</div>
+  </section>
+</main>
+
+<aside class="preview">
+  <h2>LINE 預覽</h2>
+  <div class="cards" id="cards"></div>
+</aside>
+</div>
+
+<script>
+const TEMPLATE_URL = 'https://chunbalance.com/cards/fullbleed-1.txt'
+const LIFF = 'https://liff.line.me/1654437282-A1Bj7p4a/share-json5gzip.html'
+const SITE = 'https://chunbalance.com/clients/'
+const THEMES = {
+  warm:  { name: '米咖啡', bg: '#f3f2ee', ink: '#3a362f', accent: '#c1553d', sub: '#6b7355', dark: '#3a362f' },
+  navy:  { name: '深藍',   bg: '#f2f4f7', ink: '#1f2d42', accent: '#2f5d8a', sub: '#5a7896', dark: '#1f2d42' },
+  green: { name: '墨綠',   bg: '#f1f3ee', ink: '#2c3a2e', accent: '#4b7a52', sub: '#7a8a5e', dark: '#2c3a2e' },
+  rose:  { name: '玫瑰',   bg: '#f7f1f0', ink: '#45302f', accent: '#b5545c', sub: '#9a7a6e', dark: '#45302f' },
+}
+const SIZES = { kilo: '小（寬 260）', mega: '中（寬 300）', giga: '大（寬 386）' }
+const WIDTH = { kilo: 260, mega: 300, giga: 386 }
+const RATIOS = { '1:1': '正方形 1:1', '4:5': '直式 4:5', '3:4': '直式 3:4', '2:3': '長 2:3', '9:16': '長條 9:16' }
+const SOFT = { line: '#4a9a6a', ig: '#a85a7e', fb: '#4f6f9e' }
+const F = id => document.getElementById(id)
+const fields = ['name','nick','title','brand','slogan','slug','services','book','line','tel','ig','fb','web']
+const LAYOUTS = { horizontal: '橫排（一列）', vertical: '直排（一顆一行）' }
+const STYLES = { strip: '貼邊色帶', pill: '圓角按鈕' }
+const CARD_NAMES = { card1: '開場卡', card2: '服務項目卡', card3: '聯絡方式卡' }
+let state = { theme: 'warm', size: 'mega', ratio: '1:1', btnLayout: 'horizontal', btnStyle: 'strip', custom: {}, photo: null }
+let photoImg = null
+
+function chips (box, map, key, label) {
+  box.innerHTML = ''
+  for (const [k, v] of Object.entries(map)) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.className = 'chip' + (state[key] === k ? ' on' : '')
+    b.innerHTML = label(k, v)
+    b.onclick = () => { state[key] = k; chips(box, map, key, label); render() }
+    box.appendChild(b)
+  }
+}
+const val = id => (F(id).value || '').trim()
+const data = () => { const d = { theme: state.theme, size: state.size, ratio: state.ratio, btnLayout: state.btnLayout, btnStyle: state.btnStyle, custom: state.custom }; fields.forEach(f => d[f] = val(f)); return d }
+const services = d => d.services.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 5)
+const slugOk = s => /^[a-z0-9][a-z0-9-]{1,40}$/.test(s)
+
+// ---------- 卡片圖 ----------
+function base (t) {
+  const [rw, rh] = state.ratio.split(':').map(Number)
+  const H = Math.round(750 * rh / rw)
+  const c = document.createElement('canvas'); c.width = 750; c.height = H
+  const g = c.getContext('2d'); g.fillStyle = t.bg; g.fillRect(0, 0, 750, H)
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'
+  g.translate(0, Math.round((H - 750) / 2)) // 內容排在正方形區塊，較長的比例上下平均留白
+  return [c, g]
+}
+const SERIF = "'Noto Serif TC', 'Songti TC', serif"
+const SANS = "'Noto Sans TC', sans-serif"
+function spaced (g, text, x, y, gap) {
+  const chars = [...text]; const w = chars.reduce((a, ch) => a + g.measureText(ch).width, 0) + gap * (chars.length - 1)
+  let cx = x - w / 2; g.textAlign = 'left'
+  for (const ch of chars) { g.fillText(ch, cx, y); cx += g.measureText(ch).width + gap }
+  g.textAlign = 'center'
+}
+function fit (g, text, font, size, max) {
+  let s = size; do { g.font = font.replace('%', s + 'px'); s -= 2 } while (g.measureText(text).width > max && s > 16)
+}
+function header (g, t, en, zh, y) {
+  g.fillStyle = t.muted || '#8b8478'; g.font = `600 22px ${SERIF}`; spaced(g, en, 375, y, 8)
+  g.fillStyle = t.ink; g.font = `900 54px ${SERIF}`; spaced(g, zh, 375, y + 70, 10)
+}
+function drawOpening (d, t) {
+  const [c, g] = base(t)
+  const cy = 205, r = 150
+  g.save(); g.beginPath(); g.arc(375, cy, r + 8, 0, Math.PI * 2); g.fillStyle = '#fff'; g.shadowColor = 'rgba(0,0,0,.12)'; g.shadowBlur = 18; g.fill(); g.restore()
+  g.save(); g.beginPath(); g.arc(375, cy, r, 0, Math.PI * 2); g.clip()
+  if (photoImg) {
+    const s = Math.min(photoImg.width, photoImg.height)
+    g.drawImage(photoImg, (photoImg.width - s) / 2, (photoImg.height - s) / 2, s, s, 375 - r, cy - r, r * 2, r * 2)
+  } else { g.fillStyle = '#e4dfd2'; g.fillRect(375 - r, cy - r, r * 2, r * 2); g.fillStyle = '#b8b0a0'; g.font = `500 30px ${SANS}`; g.fillText('照片', 375, cy + 10) }
+  g.restore()
+  let y = 445
+  if (d.brand) { g.fillStyle = t.sub; g.font = `700 28px ${SANS}`; spaced(g, d.brand, 375, y, 6); y += 95 } else y += 70
+  g.fillStyle = t.ink; fit(g, d.name || '名字', `900 % ${SERIF}`, 88, 520)
+  const nw = g.measureText(d.name || '名字').width
+  if (d.nick) {
+    g.font = `700 36px ${SERIF}`; const kw = g.measureText(d.nick).width
+    const total = nw + 18 + kw, x0 = 375 - total / 2
+    g.textAlign = 'left'; fit(g, d.name || '名字', `900 % ${SERIF}`, 88, 520); g.fillText(d.name || '名字', x0, y)
+    g.fillStyle = t.accent; g.font = `700 36px ${SERIF}`; g.fillText(d.nick, x0 + nw + 18, y); g.textAlign = 'center'
+  } else g.fillText(d.name || '名字', 375, y)
+  y += 72
+  if (d.title) { g.fillStyle = t.ink; g.font = `700 34px ${SERIF}`; spaced(g, d.title, 375, y, 16); y += 72 }
+  if (d.slogan) { g.fillStyle = t.accent; fit(g, d.slogan, `500 % ${SERIF}`, 34, 640); g.fillText(d.slogan, 375, y) }
+  return c
+}
+function drawServices (d, t, list) {
+  const [c, g] = base(t)
+  header(g, t, 'SERVICE', '服務項目', 80)
+  const step = Math.min(96, 460 / list.length), top = 220 + (480 - step * list.length) / 2
+  list.forEach((s, i) => {
+    const y = top + step * i + step / 2 + 14
+    g.fillStyle = t.accent; fit(g, s, `700 % ${SERIF}`, 44, 560); spaced(g, s, 375, y, 4)
+    if (i < list.length - 1) { g.strokeStyle = t.line || '#ddd6c8'; g.lineWidth = 2; g.beginPath(); g.moveTo(255, top + step * (i + 1)); g.lineTo(495, top + step * (i + 1)); g.stroke() }
+  })
+  return c
+}
+function drawContact (d, t) {
+  const [c, g] = base(t)
+  header(g, t, 'CONTACT', '聯絡方式', 70)
+  if (d.line && typeof qrcode === 'function') {
+    const q = qrcode(0, 'M'); q.addData(d.line); q.make()
+    const n = q.getModuleCount(), size = 290, cell = size / n, x0 = 375 - size / 2, y0 = 200
+    g.fillStyle = '#fff'; g.fillRect(x0 - 16, y0 - 16, size + 32, size + 32)
+    g.fillStyle = '#111'
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(x0 + k * cell, y0 + r * cell, Math.ceil(cell), Math.ceil(cell))
+    g.fillStyle = t.muted || '#8b8478'; g.font = `500 24px ${SANS}`; g.fillText('掃描加官方 LINE', 375, 558)
+  }
+  if (d.tel) {
+    g.fillStyle = t.ink; g.font = `700 50px ${SERIF}`; spaced(g, d.tel, 375, 628, 3)
+    g.fillStyle = t.muted || '#8b8478'; g.font = `500 22px ${SANS}`; g.fillText('點擊卡片直接撥打', 375, 672)
+  }
+  return c
+}
+
+// ---------- 卡片資料 ----------
+function build (d) {
+  const t = { ...THEMES[d.theme], muted: '#8b8478', line: '#ddd6c8' }
+  const list = services(d)
+  const shareUrl = SITE + d.slug + '/share.html'
+  const cards = []
+  const b1 = []
+  if (d.line) b1.push({ color: SOFT.line, text: '官方LINE', link: d.line })
+  if (d.web) b1.push({ color: t.sub, text: '官網', link: d.web })
+  b1.push({ color: t.dark, text: '分享', link: shareUrl })
+  cards.push({ key: 'card1', canvas: drawOpening(d, t), link: d.web || d.line || shareUrl, btns: b1 })
+  if (list.length) {
+    const b2 = []
+    if (d.book) b2.push({ color: t.accent, text: '點擊預約', link: d.book })
+    if (d.line) b2.push({ color: SOFT.line, text: '官方LINE', link: d.line })
+    cards.push({ key: 'card2', canvas: drawServices(d, t, list), link: d.book || d.line || shareUrl, btns: b2 })
+  }
+  const b3 = []
+  if (d.line) b3.push({ color: SOFT.line, text: '官方LINE', link: d.line })
+  if (d.ig) b3.push({ color: SOFT.ig, text: '追蹤 IG', link: d.ig })
+  if (d.fb) b3.push({ color: SOFT.fb, text: '追蹤 FB', link: d.fb })
+  cards.push({ key: 'card3', canvas: drawContact(d, t), link: d.tel ? 'tel:' + d.tel.replace(/[^0-9+]/g, '') : (d.line || shareUrl), btns: b3 })
+  cards.forEach(c => { c.auto = c.btns; if (state.custom[c.key]) c.btns = state.custom[c.key] })
+  return { t, cards }
+}
+
+function render () {
+  const d = data()
+  const { cards } = build(d)
+  const box = F('cards'); box.innerHTML = ''
+  const w = WIDTH[d.size] || 300
+  for (const c of cards) {
+    const b = document.createElement('div'); b.className = 'bub'; b.style.width = w + 'px'
+    b.appendChild(c.canvas)
+    if (c.btns.length) {
+      const bar = document.createElement('div'); bar.className = 'bar' + (c.btns.length >= 3 && d.btnLayout !== 'vertical' ? ' three' : '') + (d.btnLayout === 'vertical' ? ' v' : '') + (d.btnStyle === 'pill' ? ' pill' : '')
+      if (d.btnStyle === 'pill') bar.style.background = THEMES[d.theme].bg
+      c.btns.forEach(x => { const e = document.createElement('div'); e.style.background = x.color; e.textContent = x.text; bar.appendChild(e) })
+      b.appendChild(bar)
+    }
+    box.appendChild(b)
+  }
+  save(d)
+  updateLink()
+  if (!F('btnEditor').contains(document.activeElement)) renderEditor()
+}
+
+// ---------- 按鈕編輯 ----------
+function renderEditor () {
+  const { cards } = build(data())
+  const box = F('btnEditor'); box.innerHTML = ''
+  for (const c of cards) {
+    const wrap = document.createElement('div'); wrap.className = 'be'
+    const custom = !!state.custom[c.key]
+    wrap.innerHTML = `<h3>${CARD_NAMES[c.key]}<span>${custom ? '已自訂' : '自動（照上面資料）'}</span></h3>`
+    c.btns.forEach((b, i) => {
+      const r = document.createElement('div'); r.className = 'brow'
+      r.innerHTML = `<input type="text" placeholder="按鈕文字" value="">` +
+        `<input type="url" class="lk" placeholder="連結 https:// 或 tel:" value="">` +
+        `<input type="color" value="${b.color}">` +
+        `<button type="button" class="mini x" title="刪除">✕</button>`
+      const [tx, lk, co, del] = r.children
+      tx.value = b.text; lk.value = b.link
+      const edit = () => { const list = own(c); list[i] = { text: tx.value, link: lk.value, color: co.value }; render() }
+      tx.oninput = edit; lk.oninput = edit; co.oninput = edit
+      del.onclick = () => { const list = own(c); list.splice(i, 1); render(); renderEditor() }
+      wrap.appendChild(r)
+    })
+    const tools = document.createElement('div'); tools.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap'
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'mini'; add.textContent = '＋ 加按鈕'
+    add.disabled = c.btns.length >= 4
+    add.onclick = () => { own(c).push({ text: '新按鈕', link: 'https://', color: THEMES[state.theme].sub }); render(); renderEditor() }
+    tools.appendChild(add)
+    if (custom) {
+      const rs = document.createElement('button'); rs.type = 'button'; rs.className = 'mini'; rs.textContent = '恢復自動'
+      rs.onclick = () => { delete state.custom[c.key]; render(); renderEditor() }
+      tools.appendChild(rs)
+    }
+    wrap.appendChild(tools)
+    box.appendChild(wrap)
+  }
+}
+function own (c) {
+  if (!state.custom[c.key]) state.custom[c.key] = c.btns.map(b => ({ ...b }))
+  return state.custom[c.key]
+}
+
+// ---------- 分享連結 ----------
+const b64url = bytes => { let s = ''; bytes.forEach(b => s += String.fromCharCode(b)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') }
+async function gzip (str) {
+  const cs = new CompressionStream('gzip'); const w = cs.writable.getWriter(); w.write(new TextEncoder().encode(str)); w.close()
+  return new Uint8Array(await new Response(cs.readable).arrayBuffer())
+}
+let version = Date.now().toString(36)
+async function makeLink (d, cards) {
+  const vcard = {
+    altText: `${d.name}${d.nick ? ' ' + d.nick : ''}｜數位名片`,
+    size: d.size, ratio: d.ratio,
+    btnLayout: d.btnLayout, btnStyle: d.btnStyle,
+    cards: cards.map(c => ({ bgColor: THEMES[d.theme].bg, image: `${SITE}${d.slug}/${c.key}.png?v=${version}`, link: c.link, btns: c.btns })),
+  }
+  const tpl = btoa(TEMPLATE_URL).replace(/=+$/, '')
+  return `${LIFF}?template=${tpl}&json5gzip=${b64url(await gzip(JSON.stringify(vcard)))}`
+}
+let lastLink = ''
+async function updateLink () {
+  const d = data()
+  if (!d.name || !slugOk(d.slug) || !d.line) { lastLink = ''; F('link').textContent = !slugOk(d.slug) && d.slug ? '網址代號只能用英文小寫、數字和 -（2 字以上）。' : '填完名字、代號、官方 LINE 就會產生。'; return }
+  lastLink = await makeLink(d, build(d).cards)
+  F('link').textContent = lastLink
+}
+function shareHtml (d, link) {
+  const esc = s => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+  return `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>${esc(d.name)}｜分享名片</title>
+<meta http-equiv="refresh" content="0; url=${esc(link)}">
+<script>location.replace(${JSON.stringify(link)});<\/script>
+</head>
+<body>
+<p>正在開啟分享…如果沒有自動跳轉，<a href="${esc(link)}">請點這裡</a>。</p>
+</body>
+</html>
+`
+}
+F('dl').onclick = async () => {
+  const d = data()
+  if (!d.name || !slugOk(d.slug) || !d.line) { F('status').textContent = '請先填名字、網址代號（英文小寫）和官方 LINE 連結。'; return }
+  F('dl').disabled = true
+  try {
+    version = Date.now().toString(36)
+    const { cards } = build(d)
+    const link = await makeLink(d, cards)
+    const zip = new JSZip(); const dir = zip.folder(d.slug)
+    for (const c of cards) dir.file(c.key + '.png', await new Promise(r => c.canvas.toBlob(r, 'image/png')))
+    dir.file('share.html', shareHtml(d, link))
+    dir.file('data.json', JSON.stringify({ ...d, version }, null, 2))
+    const blob = await zip.generateAsync({ type: 'blob' })
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `名片_${d.slug}.zip`; a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+    F('status').innerHTML = `<span class="ok">已下載 名片_${d.slug}.zip</span>。交給 Claude 上線後，客人的連結是 ${SITE}${d.slug}/share.html`
+    updateLink()
+  } catch (e) { F('status').textContent = '下載失敗：' + e.message }
+  F('dl').disabled = false
+}
+F('copy').onclick = async () => {
+  await updateLink()
+  if (!lastLink) return
+  try { await navigator.clipboard.writeText(lastLink); F('status').innerHTML = '<span class="ok">分享連結已複製</span>' } catch (e) { F('status').textContent = '無法自動複製，請長按下面的連結複製。' }
+}
+F('imp').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return
+  try { load(JSON.parse(await f.text())); F('status').textContent = '已匯入，照片要重新選一次。' } catch (err) { F('status').textContent = '這不是名片資料檔。' }
+}
+
+// ---------- 照片、草稿 ----------
+F('photo').onchange = e => {
+  const f = e.target.files[0]; if (!f) return
+  const img = new Image(); img.onload = () => { photoImg = img; render() }; img.src = URL.createObjectURL(f)
+}
+function save (d) { try { localStorage.setItem('card-maker-draft', JSON.stringify(d)) } catch (e) {} }
+function load (d) {
+  fields.forEach(f => { if (d[f] != null) F(f).value = d[f] })
+  if (THEMES[d.theme]) state.theme = d.theme
+  if (SIZES[d.size]) state.size = d.size
+  if (RATIOS[d.ratio]) state.ratio = d.ratio
+  if (LAYOUTS[d.btnLayout]) state.btnLayout = d.btnLayout
+  if (STYLES[d.btnStyle]) state.btnStyle = d.btnStyle
+  state.custom = d.custom || {}
+  init()
+}
+function init () {
+  chips(F('themes'), THEMES, 'theme', (k, v) => `<span class="sw" style="background:${v.accent}"></span>${v.name}`)
+  chips(F('sizes'), SIZES, 'size', (k, v) => v)
+  chips(F('ratios'), RATIOS, 'ratio', (k, v) => v)
+  chips(F('layouts'), LAYOUTS, 'btnLayout', (k, v) => v)
+  chips(F('styles'), STYLES, 'btnStyle', (k, v) => v)
+  render()
+}
+fields.forEach(f => F(f).addEventListener('input', () => render()))
+try { const s = JSON.parse(localStorage.getItem('card-maker-draft') || 'null'); if (s) fields.forEach(f => { if (s[f] != null) F(f).value = s[f] }), THEMES[s.theme] && (state.theme = s.theme), SIZES[s.size] && (state.size = s.size), RATIOS[s.ratio] && (state.ratio = s.ratio), LAYOUTS[s.btnLayout] && (state.btnLayout = s.btnLayout), STYLES[s.btnStyle] && (state.btnStyle = s.btnStyle), s.custom && (state.custom = s.custom) } catch (e) {}
+init()
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(render)
+</script>
+</body>
+</html>

@@ -2,14 +2,17 @@
 /* global vcard */
 // 鈞衡舍滿版名片模板：圖片貼齊卡片邊緣、無白框，按鈕是一條貼邊的色帶
 // vcard.size: 'kilo' | 'mega' | 'giga'（卡片寬度），vcard.ratio: '1:1' | '4:5' | '3:4' ...
+// vcard.btnLayout: 'horizontal'（橫排，預設）| 'vertical'（直排）；vcard.btnStyle: 'strip'（貼邊色帶，預設）| 'pill'（圓角按鈕）
+// 每張卡也可以用 card.btnLayout / card.btnStyle 個別指定
 const DEFAULT_LINK = 'https://chunbalance.com/'
 function renderBtn (ctx) {
-  const { btn, vcard, total } = ctx
+  const { btn, vcard, total, pill, vertical } = ctx
   return {
     type: 'box',
     layout: 'vertical',
     flex: 1,
-    height: vcard.btnHeightPx || '44px',
+    height: pill ? (vcard.pillHeightPx || '40px') : (vcard.btnHeightPx || '44px'),
+    ...(pill ? { cornerRadius: vcard.pillRadius || '10px' } : {}),
     justifyContent: 'center',
     backgroundColor: btn.color || '#3a362f',
     paddingStart: '2px',
@@ -21,7 +24,7 @@ function renderBtn (ctx) {
       color: btn.textColor || '#ffffff',
       align: 'center',
       weight: 'bold',
-      size: total >= 3 ? (vcard.btnSize3 || 'xs') : (vcard.btnSize || 'sm'),
+      size: (total >= 3 && !vertical) ? (vcard.btnSize3 || 'xs') : (vcard.btnSize || 'sm'),
       wrap: true,
     }],
   }
@@ -30,11 +33,21 @@ function renderCard (ctx) {
   const { card, vcard } = ctx
   const uri = _.trim(card.link || DEFAULT_LINK)
   const btns = card.btns || []
+  const vertical = (card.btnLayout || vcard.btnLayout) === 'vertical'
+  const pill = (card.btnStyle || vcard.btnStyle) === 'pill'
   const row = []
   _.each(btns, (btn, i) => {
-    if (i) row.push({ type: 'separator', color: vcard.sepColor || '#ffffff' })
-    row.push(renderBtn({ ...ctx, btn, total: btns.length }))
+    if (i && !pill) row.push({ type: 'separator', color: vcard.sepColor || '#ffffff' })
+    row.push(renderBtn({ ...ctx, btn, total: btns.length, pill, vertical }))
   })
+  const bar = {
+    type: 'box',
+    layout: vertical ? 'vertical' : 'horizontal',
+    spacing: pill ? '8px' : 'none',
+    ...(pill ? { paddingAll: '10px', backgroundColor: card.bgColor || '#f3f2ee' } : {}),
+    ...(!pill && !vertical ? { height: vcard.btnHeightPx || '44px' } : {}),
+    contents: row,
+  }
   return {
     type: 'bubble',
     size: vcard.size || 'mega',
@@ -44,7 +57,7 @@ function renderCard (ctx) {
       paddingAll: '0px',
       spacing: 'none',
       // 底色用按鈕列的顏色，萬一手機算高度有小數，露出來的也不會是一條白線
-      backgroundColor: (btns[btns.length - 1] || {}).color || card.bgColor || '#f3f2ee',
+      backgroundColor: pill ? (card.bgColor || '#f3f2ee') : ((btns[btns.length - 1] || {}).color || card.bgColor || '#f3f2ee'),
       contents: [
         {
           type: 'image',
@@ -55,7 +68,7 @@ function renderCard (ctx) {
           animated: !!card.animated,
           action: { type: 'uri', label: 'open', uri },
         },
-        ...(row.length ? [{ type: 'box', layout: 'horizontal', spacing: 'none', height: vcard.btnHeightPx || '44px', contents: row }] : []),
+        ...(row.length ? [bar] : []),
       ],
     },
   }
