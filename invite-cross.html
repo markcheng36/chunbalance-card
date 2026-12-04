@@ -471,40 +471,43 @@ function drawTeaser(c, T, top, avail, H){
   c.fillStyle = S.accent; c.font = `900 ${f2}px ${SERIF}`; sp(c, 6); c.fillText('即將公布・敬請期待', tx + 3, by2 + bh/2 + f2 + 14);
   if (hasQR) { const qx = bx + bw - 60 - qs, qy = by2 + (bh - qs - 30) / 2; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `700 24px ${SANS}`; sp(c, 1); c.fillText(S.qrt || '', qx + qs/2, qy + qs + 30); } }
 }
-function drawHosts(c, T, hosts, y, hb, H, midQR){
-  const n = hosts.length, mw = midQR ? (H === 1920 ? 190 : 170) : 0, gap = midQR ? 16 : 24;
-  const cw = n === 1 ? (midQR ? 940 - mw - gap : (940 - gap) / 2) : (940 - gap*(midQR ? 2 : 1) - mw) / 2;
-  const xs = n === 1 ? (midQR ? [70] : [70 + (940 - cw) / 2]) : [70, 70 + cw + gap*(midQR ? 2 : 1) + mw];
-  if (midQR) {
-    const mx = n === 1 ? 70 + cw + gap : 70 + cw + gap, qs = mw - 10, qy = y + (hb - qs - 40) / 2;
-    if (drawQR(c, S.qr.trim(), mx + 5, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `900 24px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; sp(c, 2); c.fillText(S.qrt || '', mx + mw/2, qy + qs + 34); }
-  }
+function drawPhotoRect(c, p, x, y, w, h, r){
+  const iw = p.img.width, ih = p.img.height, k = Math.max(w/iw, h/ih) * p.z, d = Math.max(w, h);
+  c.save(); rr(c, x, y, w, h, r); c.clip();
+  c.drawImage(p.img, x + w/2 - iw*k/2 + p.ox*d, y + h/2 - ih*k/2 + p.oy*d, iw*k, ih*k);
+  c.restore();
+}
+function drawHosts(c, T, hosts, y, hb, H){
+  const n = hosts.length, gap = 28, cw = n === 1 ? 600 : (940 - gap) / 2;
+  const xs = n === 1 ? [70 + (940 - cw) / 2] : [70, 70 + cw + gap];
   hosts.forEach((h, i) => {
     const x = xs[i], rev = n === 2 && i === 1;
     c.save(); c.shadowColor = 'rgba(40,30,10,.18)'; c.shadowBlur = 24; c.shadowOffsetY = 10;
     const g = c.createLinearGradient(x, y, x + cw, y + hb); g.addColorStop(0, M().hi); g.addColorStop(.5, M().mid); g.addColorStop(1, M().hi);
     c.fillStyle = g; rr(c, x, y, cw, hb, 22); c.fill(); c.restore();
     c.fillStyle = '#FFFCF5'; rr(c, x + 5, y + 5, cw - 10, hb - 10, 18); c.fill();
-    const d = Math.min(hb - 70, 190, Math.round(cw * 0.42)), pcx = rev ? x + cw - 22 - d/2 : x + 22 + d/2, pcy = y + hb/2;
-    c.fillStyle = M().mid; c.beginPath(); c.arc(pcx, pcy, d/2 + 5, 0, Math.PI*2); c.fill();
-    if (h.p) drawPhoto(c, h.p, pcx, pcy, d);
-    else { c.fillStyle = T.ring || '#EFE3CF'; c.beginPath(); c.arc(pcx, pcy, d/2, 0, Math.PI*2); c.fill(); c.fillStyle = M().dark; c.font = `900 ${Math.round(d*.42)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 0); c.fillText(h.n.slice(0, 1), pcx, pcy + 4); }
-    const tx0 = rev ? x + 16 : x + 22 + d + 14, tw = cw - d - 52, tcx = tx0 + tw/2;
-    let ty = y + 20;
+    const pw = Math.round(cw * 0.44), px = rev ? x + cw - 5 - pw : x + 5;
+    if (h.p) drawPhotoRect(c, h.p, px, y + 5, pw, hb - 10, 18);
+    else { c.fillStyle = '#EFE3CF'; rr(c, px, y + 5, pw, hb - 10, 18); c.fill(); c.fillStyle = M().dark; c.font = `900 ${Math.round(pw*.4)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 0); c.fillText(h.n.slice(0, 1), px + pw/2, y + hb/2); }
+    const tx0 = rev ? x + 14 : px + pw + 14, tw = cw - pw - 33, tcx = tx0 + tw/2;
+    const big = H === 1920;
+    let ty = y + (big ? 26 : 18);
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = `900 22px ${SANS}`; sp(c, 4); const lw = c.measureText('主辦人').width + 36;
-    c.fillStyle = S.namec || '#3A2A1E'; rr(c, tcx - lw/2, ty, lw, 32, 8); c.fill(); c.fillStyle = '#fff'; c.fillText('主辦人', tcx + 2, ty + 17);
-    ty += 32 + 6;
-    let nf = H === 1920 ? 44 : 38; c.font = `900 ${nf}px ${SERIF}`; sp(c, 4); while (c.measureText(h.n).width > tw && nf > 22) { nf--; c.font = `900 ${nf}px ${SERIF}`; }
+    c.font = `900 ${big ? 24 : 20}px ${SANS}`; sp(c, 4); const lw = c.measureText('主辦人').width + 36, lh = big ? 38 : 32;
+    c.fillStyle = S.namec || '#3A2A1E'; rr(c, tcx - lw/2, ty, lw, lh, 8); c.fill(); c.fillStyle = '#fff'; c.fillText('主辦人', tcx + 2, ty + lh/2 + 1);
+    ty += lh + 8;
+    let nf = big ? 50 : 40; c.font = `900 ${nf}px ${SANS}`; sp(c, 4); while (c.measureText(h.n).width > tw && nf > 22) { nf--; c.font = `900 ${nf}px ${SANS}`; }
     c.fillStyle = S.namec || '#3A2A1E'; c.textBaseline = 'alphabetic'; c.fillText(h.n, tcx + 2, ty + nf);
-    ty += nf + 4;
-    if (h.c) { let cf = 24; c.font = `700 ${cf}px ${SANS}`; sp(c, 2); const ct = '（' + h.c + '）'; while (c.measureText(ct).width > tw && cf > 14) { cf--; c.font = `700 ${cf}px ${SANS}`; } c.fillStyle = goldTxt(T); c.fillText(ct, tcx, ty + cf); ty += cf + 8; }
+    ty += nf + 6;
+    if (h.c) { let cf = big ? 26 : 22; c.font = `900 ${cf}px ${SANS}`; sp(c, 2); const ct = '（' + h.c + '）'; while (c.measureText(ct).width > tw && cf > 14) { cf--; c.font = `900 ${cf}px ${SANS}`; } c.fillStyle = S.namec || '#3A2A1E'; c.fillText(ct, tcx, ty + cf); ty += cf + 12; }
     if (h.q) {
       const cap = h.t || ('掃描 QR Code 聯絡' + ([...h.n].length === 3 ? h.n.slice(1) : h.n));
-      const qs = Math.min(y + hb - 40 - ty, tw); 
+      const qs = Math.min(y + hb - (big ? 62 : 52) - ty, tw - 20, 170);
       if (qs >= 70 && drawQR(c, h.q, tcx - qs/2, ty, qs)) {
-        let ff = 18; c.font = `700 ${ff}px ${SANS}`; sp(c, 0); while (c.measureText(cap).width > tw && ff > 12) { ff--; c.font = `700 ${ff}px ${SANS}`; }
-        c.fillStyle = '#3A2A1E'; c.fillText(cap, tcx, ty + qs + 24);
+        let ff = big ? 18 : 16; c.font = `700 ${ff}px ${SANS}`; sp(c, 0); while (c.measureText(cap).width > tw - 20 && ff > 11) { ff--; c.font = `700 ${ff}px ${SANS}`; }
+        const bw = c.measureText(cap).width + 24, bh = ff + 14, by = y + hb - (big ? 20 : 14) - bh;
+        c.fillStyle = S.namec || '#3A2A1E'; rr(c, tcx - bw/2, by, bw, bh, bh/2); c.fill();
+        c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(cap, tcx, by + bh/2 + 1);
       }
     }
   });
@@ -622,25 +625,27 @@ function draw(){
   const rows = [['主辦', S.chapter], ['地址', S.addr], ['入席費', S.fee]].filter(r => r[1]).map(r => [r[0], wrapP(r[1])]);
   const lh = Math.round(ff*1.65); const nLines = rows.reduce((a, r) => a + r[1].length, 0);
   const hosts = [1, 2].map(k => ({n:(S['h'+k+'n']||'').trim(), c:(S['h'+k+'c']||'').trim(), q:(S['h'+k+'q']||'').trim(), t:(S['h'+k+'t']||'').trim(), p:hph[k-1]})).filter(h => h.n);
-  const midQR = hosts.length && !rows.length && hasQR;
-  const footH = midQR ? 0 : 24 + Math.max(nLines*lh, hasQR ? qs + 30 : 0);
+  const midQR = false;
+  const qOnly = hasQR && !rows.length, qs2 = 130;
+  const footH = qOnly ? qs2 + 32 : 24 + Math.max(nLines*lh, hasQR ? qs + 30 : 0);
   const fTop = H - (H === 1920 ? 110 : 50) - footH;
   if (!midQR) {
   c.strokeStyle = M().line; c.lineWidth = 2; c.beginPath(); c.moveTo(fx, fTop); c.lineTo(fx+fw, fTop); c.stroke();
   let fy = fTop + 24 + (footH - 24 - nLines*lh)/2 + ff;
   rows.forEach(r => { c.fillStyle = goldTxt(T); c.font = `900 ${ff}px ${SANS}`; c.fillText(r[0], fx, fy);
     c.fillStyle = T.foot; c.font = `700 ${ff}px ${SANS}`; r[1].forEach(l => { c.fillText(l, fx + lab, fy); fy += lh; }); });
-  if (hasQR) { const qx = fx + fw - qs, qy = fTop + 16; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `700 22px ${SANS}`; c.textAlign = 'center'; c.fillText(S.qrt || '', qx + qs/2, qy + qs + 28); c.textAlign = 'left'; } }
+  if (qOnly) { const qx = fx + fw - qs2, qy = fTop + 18; if (drawQR(c, S.qr.trim(), qx, qy, qs2) && S.qrt) { c.font = `900 34px ${SANS}`; sp(c, 4); c.textAlign = 'right'; c.textBaseline = 'middle'; c.fillStyle = goldTxt(T); c.fillText(S.qrt + '  →', qx - 24, qy + qs2/2); c.textAlign = 'left'; c.textBaseline = 'alphabetic'; } }
+  else if (hasQR) { const qx = fx + fw - qs, qy = fTop + 16; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `700 22px ${SANS}`; c.textAlign = 'center'; c.fillText(S.qrt || '', qx + qs/2, qy + qs + 28); c.textAlign = 'left'; } }
   }
 
   let bottom = fTop - 30;
-  if (midQR) bottom = fTop - (H === 1920 ? -10 : 14);
-  if (hosts.length) { const hb = H === 1920 ? 330 : 270; drawHosts(c, T, hosts, bottom - hb, hb, H, midQR); bottom -= hb + 26; }
+  if (hosts.length) { const hb = H === 1920 ? 380 : 290; drawHosts(c, T, hosts, bottom - hb, hb, H); bottom -= hb + 26; }
 
   // cards
   const n = S.count, top = cardsTop, avail = bottom - top;
   if (!n) { drawTeaser(c, T, top, avail, H); syncChapterLock(); if (!isClean()) drawWatermark(c, H); return; }
-  const cols = n <= 3 ? n : (n === 4 ? 2 : (H === 1920 ? (n <= 6 ? 3 : 2) : (n <= 6 ? 3 : 4)));
+  let cols = n <= 3 ? n : (n === 4 ? 2 : (H === 1920 ? (n <= 6 ? 3 : 2) : (n <= 6 ? 3 : 4)));
+  if (H !== 1920 && avail < 560 && n >= 4) cols = n <= 5 ? n : 4;
   const nr = Math.ceil(n / cols), gx = 20, gy = 20;
   const cw = (940 - gx*(cols-1)) / cols, ch = Math.min((avail - gy*(nr-1)) / nr, H === 1920 ? 900 : 720);
   const vert = cols >= 3 || (cols === 2 && ch >= 330);
