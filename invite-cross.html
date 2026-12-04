@@ -101,8 +101,9 @@
           <div><label for="date">日期（星期會自動帶出）</label><input type="date" id="date"></div>
         </div>
         <label>講者人數</label>
-        <div class="seg" id="count"><button data-v="3">3</button><button data-v="4" class="on">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button></div>
-        <p class="note">5 位以上建議用 9:16 尺寸，字會比較大。</p>
+        <div class="seg" id="count"><button data-v="0">先公布時間</button><button data-v="3">3</button><button data-v="4" class="on">4</button><button data-v="5">5</button><button data-v="6">6</button><button data-v="7">7</button><button data-v="8">8</button></div>
+        <p class="note">還沒確定的講者，姓名留空就會顯示「即將公布」。5 位以上建議用 9:16 尺寸。</p>
+        <label for="pts">交流重點（先公布版顯示，用「、」分開，最多 4 個）</label><input type="text" id="pts">
         <div id="speakers"></div>
         <label for="event">本週特別活動（選填，例如：來賓日）</label>
         <input type="text" id="event" placeholder="留空就不顯示">
@@ -165,11 +166,11 @@ const DEF = {
   chapter:'', code:'', time:'6:30–8:40 A.M.',
   addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
   qr:'', qrt:'掃碼報名', size:1920, theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:4, event:'',
-  sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', place:'禾秝會館'
+  sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', pts:'拓展人脈、產業合作、資源整合、共創商機', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', place:'禾秝會館'
 };
 function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
-const URLK = {code:'k', title:'ti', tag:'tg', sub:'sb', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
+const URLK = {code:'k', title:'ti', pts:'pt', tag:'tg', sub:'sb', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
 const THEMES = {
   cream:{ bg(c,H){ const g=c.createRadialGradient(540,0,0,540,0,H*1.05); g.addColorStop(0,'#FFFDF7'); g.addColorStop(.5,'#F8F1E4'); g.addColorStop(1,'#EFE3CF'); return g; },
           ink:'#3A2A1E', gold:'#A87A2C', script:'#8A6A3E', line:'#C9A25E', pillBg:'#3A2A1E', pillFg:'#fff', ring:'#F8F1E4', foot:'#3A2A1E', bni:'#CF2030' },
@@ -209,7 +210,7 @@ function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0
 $('date').value = ymd(nextWed());
 
 // ---------- form ----------
-['title','tag','sub','place','chapter','time','addr','fee','qr','qrt','event'].forEach(k => { $(k).value = S[k] || ''; $(k).addEventListener('input', () => { S[k] = $(k).value; save(); render(); }); });
+['title','tag','sub','place','pts','chapter','time','addr','fee','qr','qrt','event'].forEach(k => { $(k).value = S[k] || ''; $(k).addEventListener('input', () => { S[k] = $(k).value; save(); render(); }); });
 $('date').addEventListener('input', render);
 $('code').value = S.code || S.codeKeep || '';
 $('nowm').checked = !!S.code; $('wmbox').hidden = !S.code;
@@ -341,13 +342,13 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev, sc){
   // text measure
   c.textAlign = align; c.textBaseline = 'alphabetic';
   let nf = nameF; c.font = `900 ${nf}px ${SERIF}`; sp(c, 6*k);
-  const nameTxt = s.n || '講者姓名';
+  const pending = !(s.n || '').trim(); const nameTxt = pending ? '即將公布' : s.n;
   while (c.measureText(nameTxt).width > tw && nf > 16) { nf -= 2; c.font = `900 ${nf}px ${SERIF}`; }
-  const cc = s.c || '分會名稱'; const jobs = narrow ? [cc, s.j || '產業別代表'] : [cc + ' ' + (s.j || '產業別代表')];
+  const cc = s.c || '分會名稱'; const jobs = pending ? [s.c || '敬請期待'] : (narrow ? [cc, s.j || '產業別代表'] : [cc + ' ' + (s.j || '產業別代表')]);
   let jf = jobF; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
   while (Math.max(...jobs.map(t => c.measureText(t).width)) > tw && jf > 11) { jf -= 1; c.font = `700 ${jf}px ${SANS}`; }
   let tf = ttlF, tl; const maxL = vertical ? (narrow ? 5 : 4) : (h < 260 ? 2 : 3);
-  for (;;) { c.font = `900 ${tf}px ${SERIF}`; sp(c, 0); tl = wrap(c, s.t || '專講題目', tw); if (tl.length <= maxL || tf <= 14) break; tf -= 2; }
+  for (;;) { c.font = `900 ${tf}px ${SERIF}`; sp(c, 0); tl = pending && !s.t ? [] : wrap(c, s.t || '專講題目', tw); if (tl.length <= maxL || tf <= 14) break; tf -= 2; }
   const lh = Math.round(tf*1.35);
   // slogan (optional)
   let gl = [], gf = Math.round(jf*0.95);
@@ -366,7 +367,7 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev, sc){
   c.fillStyle = M().ring; c.beginPath(); c.arc(pcx, pcy, d/2 + 6, 0, Math.PI*2); c.fill();
   if (p) drawPhoto(c, p, pcx, pcy, d);
   else { c.fillStyle = M().soft; c.beginPath(); c.arc(pcx, pcy, d/2, 0, Math.PI*2); c.fill();
-         c.fillStyle = M().line; c.font = `900 ${Math.round(d*0.4)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c,0); c.fillText((s.n||'講').slice(0,1), pcx, pcy + d*0.02); }
+         c.fillStyle = M().line; c.font = `900 ${Math.round(d*0.4)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c,0); c.fillText(pending ? '?' : s.n.slice(0,1), pcx, pcy + d*0.02); }
 
   c.textAlign = align; c.textBaseline = 'alphabetic';
   let yy = ty + nf;
@@ -387,6 +388,40 @@ function drawIcon(c, kind, x, y, bg){
   else if (kind === 'pin') { c.beginPath(); c.arc(x, y-5, 11, Math.PI*0.85, Math.PI*2.15); c.lineTo(x, y+15); c.closePath(); c.fill(); c.fillStyle = bg; c.beginPath(); c.arc(x, y-5, 4.5, 0, Math.PI*2); c.fill(); }
   else { c.beginPath(); c.arc(x, y, 14, 0, Math.PI*2); c.stroke(); c.beginPath(); c.moveTo(x, y-8); c.lineTo(x, y); c.lineTo(x+6, y+4); c.stroke(); }
   c.restore();
+}
+function drawTeaser(c, T, top, avail, H){
+  const pts = String(S.pts || '').split(/[、,，\s]+/).map(t => t.trim()).filter(Boolean).slice(0, 4);
+  const cols = ['#1E3F8A', '#2F8F3A', '#E8742A', '#7A3FA8'];
+  const big = H === 1920, dia = big ? 150 : 112;
+  let y = top + 10;
+  if (pts.length) {
+    const slot = 940 / pts.length;
+    pts.forEach((t, i) => {
+      const cx = 70 + slot*i + slot/2, cy = y + dia/2;
+      if (i) { c.save(); c.strokeStyle = '#C9BFAE'; c.setLineDash([4, 6]); c.lineWidth = 2; c.beginPath(); c.moveTo(70 + slot*i, y + 10); c.lineTo(70 + slot*i, y + dia + 60); c.stroke(); c.restore(); }
+      const g = c.createRadialGradient(cx - dia*.2, cy - dia*.25, 4, cx, cy, dia/2); g.addColorStop(0, '#ffffff55'); g.addColorStop(.25, cols[i]); g.addColorStop(1, cols[i]);
+      c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 14; c.shadowOffsetY = 6; c.fillStyle = cols[i]; c.beginPath(); c.arc(cx, cy, dia/2, 0, Math.PI*2); c.fill(); c.restore();
+      c.fillStyle = g; c.beginPath(); c.arc(cx, cy, dia/2, 0, Math.PI*2); c.fill();
+      c.fillStyle = '#fff'; c.font = `900 ${Math.round(dia*0.42)}px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 0); c.fillText(t.slice(0, 1), cx, cy + 2);
+      let f = big ? 36 : 28; c.font = `900 ${f}px ${SANS}`; sp(c, 2); while (c.measureText(t).width > slot - 16 && f > 16) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
+      c.fillStyle = cols[i]; c.textBaseline = 'alphabetic'; c.fillText(t, cx + 1, y + dia + (big ? 54 : 44));
+    });
+    y += dia + (big ? 90 : 70);
+  }
+  const bh = Math.min(avail - (y - top), big ? 300 : 220), bx = 70, bw = 940;
+  if (bh < 80) return;
+  const by2 = y + (avail - (y - top) - bh) / 2;
+  c.save(); c.shadowColor = 'rgba(40,30,10,.22)'; c.shadowBlur = 30; c.shadowOffsetY = 14;
+  const g = c.createLinearGradient(bx, by2, bx + bw, by2 + bh); g.addColorStop(0, M().hi); g.addColorStop(.5, M().mid); g.addColorStop(1, M().hi);
+  c.fillStyle = g; rr(c, bx, by2, bw, bh, 28); c.fill(); c.restore();
+  c.fillStyle = '#FFFCF5'; rr(c, bx + 6, by2 + 6, bw - 12, bh - 12, 23); c.fill();
+  const hasQR = false; // 報名 QR 已在頁尾
+  const qs = Math.min(bh - 70, big ? 240 : 170), tx = hasQR ? bx + 60 + (bw - 120 - qs - 40) / 2 : 540;
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  const f1 = big ? 64 : 50, f2 = big ? 40 : 32;
+  c.fillStyle = S.namec || '#3A2A1E'; c.font = `900 ${f1}px ${SERIF}`; sp(c, 10); c.fillText('講者陣容', tx + 5, by2 + bh/2 - 8);
+  c.fillStyle = S.accent; c.font = `900 ${f2}px ${SERIF}`; sp(c, 6); c.fillText('即將公布・敬請期待', tx + 3, by2 + bh/2 + f2 + 14);
+  if (hasQR) { const qx = bx + bw - 60 - qs, qy = by2 + (bh - qs - 30) / 2; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `700 24px ${SANS}`; sp(c, 1); c.fillText(S.qrt || '', qx + qs/2, qy + qs + 30); } }
 }
 function drawX(c, T, x, y){
   c.save(); c.fillStyle = T.ring; c.beginPath(); c.arc(x, y, 43, 0, Math.PI*2); c.fill();
@@ -412,7 +447,7 @@ let tok = 0, pending = false;
 function render(){ if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; doRender(); }); }
 async function doRender(){
   const my = ++tok;
-  const all = [S.title, S.tag, S.sub, S.place, S.chapter, S.time, S.addr, S.fee, S.qrt, S.event, '會議邀請函本週專講地址入席費週日一二三四五六講者姓名產業別代表專講題目0123456789/×（）'].concat(S.sp.flatMap(s => [s.n, s.j, s.t, s.g, s.c])).join('');
+  const all = [S.title, S.pts, '交流重點即將公布敬請期待？', S.tag, S.sub, S.place, S.chapter, S.time, S.addr, S.fee, S.qrt, S.event, '會議邀請函本週專講地址入席費週日一二三四五六講者姓名產業別代表專講題目0123456789/×（）'].concat(S.sp.flatMap(s => [s.n, s.j, s.t, s.g, s.c])).join('');
   try { await Promise.all([
     document.fonts.load(`900 60px "Noto Serif TC"`, all), document.fonts.load(`700 34px "Noto Serif TC"`, all),
     document.fonts.load(`900 40px "Noto Sans TC"`, all), document.fonts.load(`700 26px "Noto Sans TC"`, all),
@@ -481,7 +516,7 @@ function draw(){
 
   // pill (+ event ribbon beside it)
   const ev = (S.event || '').trim(), py = yy;
-  c.font = `900 26px ${SANS}`; sp(c, 8); const pl = '講者陣容', pw = c.measureText(pl).width + 60;
+  c.font = `900 26px ${SANS}`; sp(c, 8); const pl = S.count ? '講者陣容' : '交流重點', pw = c.measureText(pl).width + 60;
   let ew = 0, ef = 26;
   if (ev) { c.font = `900 ${ef}px ${SANS}`; sp(c, 3); while (c.measureText(ev).width > 560 && ef > 18) { ef -= 1; c.font = `900 ${ef}px ${SANS}`; } ew = c.measureText(ev).width + 56; }
   const px0 = 540 - (pw + (ev ? 16 + ew : 0))/2;
@@ -512,6 +547,7 @@ function draw(){
 
   // cards
   const n = S.count, top = cardsTop, avail = bottom - top;
+  if (!n) { drawTeaser(c, T, top, avail, H); syncChapterLock(); if (!isClean()) drawWatermark(c, H); return; }
   const cols = n <= 3 ? n : (n === 4 ? 2 : (H === 1920 ? (n <= 6 ? 3 : 2) : (n <= 6 ? 3 : 4)));
   const nr = Math.ceil(n / cols), gx = 20, gy = 20;
   const cw = (940 - gx*(cols-1)) / cols, ch = Math.min((avail - gy*(nr-1)) / nr, H === 1920 ? 900 : 720);
