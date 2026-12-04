@@ -53,6 +53,12 @@
   .sw button { width:34px; height:34px; border-radius:50%; border:3px solid transparent; cursor:pointer; padding:0; }
   .sw button.on { border-color:var(--text); }
   .sw input[type=color] { width:40px; height:34px; border:0; background:none; padding:0; }
+  .wm { margin-top:12px; text-align:center; }
+  .tg { display:inline-flex; align-items:center; gap:6px; font-weight:700; color:var(--text); font-size:15px; margin:0; cursor:pointer; }
+  .tg input { width:20px; height:20px; accent-color:var(--accent); }
+  #wmbox { margin-top:8px; display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  #wmbox input { -webkit-user-select:text; user-select:text; max-width:180px; text-align:center; letter-spacing:2px; text-transform:uppercase; }
+  #wmbox .btn { text-decoration:none; font-size:14px; }
   .stat { font-size:14px; color:var(--muted); margin:10px 0 0; line-height:1.6; }
   .stat b { color:var(--accent); }
   .note { font-size:13px; color:var(--muted); margin:6px 0 0; }
@@ -74,6 +80,13 @@
         <button class="btn main" id="dl">下載圖片</button>
         <button class="btn" id="share" hidden>分享</button>
       </div>
+      <div class="wm">
+        <label class="tg"><input type="checkbox" id="nowm"> 去浮水印</label>
+        <div id="wmbox" hidden>
+          <input type="text" id="code" autocapitalize="characters" autocomplete="off" placeholder="輸入啟用碼">
+          <a class="btn" href="https://line.me/R/ti/p/@chunbalance" target="_blank" rel="noopener">沒有啟用碼？聯繫鈞衡舍</a>
+        </div>
+      </div>
       <p class="stat" id="stat"></p>
     </div>
 
@@ -92,7 +105,6 @@
 
       <section>
         <h2>分會設定（存一次就好）</h2>
-        <label for="code">啟用碼（向鈞衡舍索取）</label><input type="text" id="code" autocapitalize="characters" autocomplete="off" placeholder="例：AB12CD">
         <label for="chapter">分會名稱</label><input type="text" id="chapter">
         <label for="time">開會時間</label><input type="text" id="time">
         <label for="addr">地址</label><input type="text" id="addr">
@@ -194,7 +206,14 @@ $('date').value = ymd(nextWed());
 // ---------- form ----------
 ['chapter','time','addr','fee','qr','qrt','event'].forEach(k => { $(k).value = S[k] || ''; $(k).addEventListener('input', () => { S[k] = $(k).value; save(); render(); }); });
 $('date').addEventListener('input', render);
-$('code').value = S.code || '';
+$('code').value = S.code || S.codeKeep || '';
+$('nowm').checked = !!S.code; $('wmbox').hidden = !S.code;
+$('nowm').addEventListener('change', () => {
+  const on = $('nowm').checked; $('wmbox').hidden = !on;
+  if (on) { S.code = ($('code').value || '').trim().toUpperCase(); if (!S.code) $('code').focus(); }
+  else { S.codeKeep = S.code || S.codeKeep || ''; S.code = ''; }
+  save(); recheck();
+});
 $('code').addEventListener('input', () => { S.code = $('code').value.trim().toUpperCase(); save(); recheck(); });
 $('date').addEventListener('input', recheck);
 function seg(id, key, num){
@@ -469,18 +488,18 @@ function draw(){
 const API = 'https://script.google.com/macros/s/AKfycbxkLISRhqpi14GYeXPG3uKMK9bY2Q9xVtm5L65pYzDoV573WLRwJs9_aRQzVI648fjvaA/exec';
 const LIC = { info:null, paidDate:'', msg:'' };
 function curDate(){ return $('date').value; }
-function isClean(){ return !!(LIC.info && LIC.info.ok && LIC.paidDate && LIC.paidDate === curDate()); }
+function isClean(){ const i = LIC.info; if (!i || !i.ok) return false; if (i.unlimited && !i.expired) return true; return !!(LIC.paidDate && LIC.paidDate === curDate()); }
 function esc(x){ return String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function showStat(){
   const st = $('stat'), i = LIC.info;
-  if (!S.code) { st.innerHTML = '目前是<b>免費版</b>，圖片右下角會有小小的「© 鈞衡舍」標記。輸入啟用碼就能下載沒有標記的版本。'; return; }
+  if (!S.code) { st.innerHTML = $('nowm').checked ? '請輸入啟用碼。' : '免費版的圖片右下角會有小小的「© 鈞衡舍」標記，想去掉就勾選「去浮水印」。'; return; }
   if (LIC.msg) { st.textContent = LIC.msg; return; }
   if (!i) { st.textContent = '確認啟用碼中…'; return; }
   if (!i.ok) { st.textContent = i.msg || '啟用碼無法使用'; return; }
   let t = `<b>${esc(i.chapter)}</b>・` + (i.unlimited ? '不限次數' : `剩餘 <b>${i.left}</b> 次`) + (i.expires ? `・到期 ${esc(i.expires)}` : '');
   if (i.expired) t += '<br>啟用碼已到期，請聯絡鈞衡舍續用。';
-  else if (isClean()) t += '<br>這個日期已經扣過，可以重複修改、下載。';
-  else t += '<br>按「下載圖片」會扣 1 次，同一個開會日期之後再下載都不另外扣。';
+  else if (isClean() && !i.unlimited) t += '<br>這個日期已經扣過，可以重複修改、下載。';
+  else if (!i.unlimited) t += '<br>按「下載圖片」會扣 1 次，同一個開會日期之後再下載都不另外扣。';
   st.innerHTML = t;
 }
 function call(q){ return fetch(API + '?' + new URLSearchParams(q)).then(r => r.json()); }
