@@ -47,6 +47,10 @@ textarea{min-height:110px;resize:vertical}
 .cards{display:flex;flex-direction:column;gap:14px;align-items:center}
 .bub{border-radius:16px;overflow:hidden;background:#3a362f;max-width:100%}
 .bub canvas{display:block;width:100%;height:auto}
+.bub img.own{display:block;width:100%;object-fit:cover}
+.oi{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;margin-top:8px}
+.oi b{font-size:14px}.oi input{font-size:13px;padding:6px 0;border:0;background:none}
+.oi .st{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-4px}
 .bar{display:flex;height:44px}
 .bar div{flex:1;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;text-align:center;padding:0 2px}
 .bar div+div{border-left:1px solid #fff}
@@ -125,7 +129,14 @@ textarea{min-height:110px;resize:vertical}
   </section>
 
   <section class="panel">
-    <h2>5. 按鈕 <small>每張卡的按鈕可以加減、改文字、連結和顏色</small></h2>
+    <h2>5. 卡片數量與圖片 <small>最多 6 張；有上傳就用你的圖，沒上傳就用上面資料自動排版</small></h2>
+    <p class="hint" style="margin:0">可以用 Canva 等軟體做好整張圖再上傳。圖片比例請跟上面的「長寬比」一樣（例如正方形 1080×1080），超出的部分會被裁掉。可用 JPG 或 PNG；會動的圖請用 APNG，檔案要在 300KB 以下。</p>
+    <div id="ownImgs"></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button type="button" class="mini" id="addCard">＋ 加一張卡（用自己的圖）</button><span class="hint" id="cardCount" style="margin:0"></span></div>
+  </section>
+
+  <section class="panel">
+    <h2>6. 按鈕 <small>每張卡的按鈕可以加減、改文字、連結和顏色</small></h2>
     <label>排列</label>
     <div class="chips" id="layouts"></div>
     <label>樣式</label>
@@ -134,7 +145,7 @@ textarea{min-height:110px;resize:vertical}
   </section>
 
   <section class="panel">
-    <h2>6. 完成</h2>
+    <h2>7. 完成</h2>
     <div class="steps">
       <button class="btn" id="dl">下載名片檔案（壓縮檔）</button>
       <button class="btn ghost admin" id="copy" hidden>複製分享連結</button>
@@ -191,9 +202,11 @@ const F = id => document.getElementById(id)
 const fields = ['name','nick','title','brand','slogan','slug','services','book','line','tel','ig','fb','web']
 const LAYOUTS = { horizontal: '橫排（一列）', vertical: '直排（一顆一行）' }
 const STYLES = { strip: '貼邊色帶', pill: '圓角按鈕' }
-const CARD_NAMES = { card1: '開場卡', card2: '服務項目卡', card3: '聯絡方式卡' }
-let state = { theme: 'warm', size: 'mega', ratio: '1:1', btnLayout: 'horizontal', btnStyle: 'strip', custom: {}, photo: null }
+const CARD_NAMES = { card1: '開場卡', card2: '服務項目卡', card3: '聯絡方式卡', card4: '第 4 張卡', card5: '第 5 張卡', card6: '第 6 張卡' }
+const MAX_CARDS = 6
+let state = { theme: 'warm', size: 'mega', ratio: '1:1', btnLayout: 'horizontal', btnStyle: 'strip', custom: {}, photo: null, extra: 0, hide: {} }
 let photoImg = null
+const ownImg = {} // 每張卡自己上傳的圖：{ file, url, ext, anim }
 
 function chips (box, map, key, label) {
   box.innerHTML = ''
@@ -207,7 +220,7 @@ function chips (box, map, key, label) {
   }
 }
 const val = id => (F(id).value || '').trim()
-const data = () => { const d = { theme: state.theme, size: state.size, ratio: state.ratio, btnLayout: state.btnLayout, btnStyle: state.btnStyle, custom: state.custom }; fields.forEach(f => d[f] = val(f)); return d }
+const data = () => { const d = { theme: state.theme, size: state.size, ratio: state.ratio, btnLayout: state.btnLayout, btnStyle: state.btnStyle, custom: state.custom, extra: state.extra, hide: state.hide }; fields.forEach(f => d[f] = val(f)); return d }
 const services = d => d.services.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 5)
 const slugOk = s => /^[a-z0-9][a-z0-9-]{1,40}$/.test(s)
 
@@ -235,6 +248,13 @@ function fit (g, text, font, size, max) {
 function header (g, t, en, zh, y) {
   g.fillStyle = t.muted || '#8b8478'; g.font = `600 22px ${SERIF}`; spaced(g, en, 375, y, 8)
   g.fillStyle = t.ink; g.font = `900 54px ${SERIF}`; spaced(g, zh, 375, y + 70, 10)
+}
+function drawBlank (t, n) {
+  const [c, g] = base(t)
+  g.strokeStyle = t.line; g.lineWidth = 4; g.setLineDash([18, 14]); g.strokeRect(60, 60, 630, 630); g.setLineDash([])
+  g.fillStyle = t.muted; g.font = `700 44px ${SANS}`; g.fillText(`第 ${n} 張卡`, 375, 360)
+  g.font = `400 30px ${SANS}`; g.fillText('請上傳自己設計的圖', 375, 420)
+  return c
 }
 function drawOpening (d, t) {
   const [c, g] = base(t)
@@ -301,18 +321,21 @@ function build (d) {
   if (d.web) b1.push({ color: t.sub, text: '官網', link: d.web })
   b1.push({ color: t.dark, text: '分享', link: shareUrl })
   cards.push({ key: 'card1', canvas: drawOpening(d, t), link: d.web || d.line || shareUrl, btns: b1 })
-  if (list.length) {
+  if ((list.length || ownImg.card2) && !state.hide.card2) {
     const b2 = []
     if (d.book) b2.push({ color: t.accent, text: '點擊預約', link: d.book })
     if (d.line) b2.push({ color: SOFT.line, text: '官方LINE', link: d.line })
     cards.push({ key: 'card2', canvas: drawServices(d, t, list), link: d.book || d.line || shareUrl, btns: b2 })
   }
   const b3 = []
+  if (!state.hide.card3) {
   if (d.line) b3.push({ color: SOFT.line, text: '官方LINE', link: d.line })
   if (d.ig) b3.push({ color: SOFT.ig, text: '追蹤 IG', link: d.ig })
   if (d.fb) b3.push({ color: SOFT.fb, text: '追蹤 FB', link: d.fb })
   cards.push({ key: 'card3', canvas: drawContact(d, t), link: d.tel ? 'tel:' + d.tel.replace(/[^0-9+]/g, '') : (d.line || shareUrl), btns: b3 })
-  cards.forEach(c => { c.auto = c.btns; if (state.custom[c.key]) c.btns = state.custom[c.key] })
+  }
+  for (let i = 4; i < 4 + state.extra; i++) cards.push({ key: 'card' + i, canvas: drawBlank(t, i), link: d.line || d.web || shareUrl, btns: d.line ? [{ color: SOFT.line, text: '官方LINE', link: d.line }] : [] })
+  cards.forEach(c => { c.auto = c.btns; if (state.custom[c.key]) c.btns = state.custom[c.key]; c.own = ownImg[c.key] || null })
   return { t, cards }
 }
 
@@ -323,7 +346,7 @@ function render () {
   const w = WIDTH[d.size] || 300
   for (const c of cards) {
     const b = document.createElement('div'); b.className = 'bub'; b.style.width = w + 'px'
-    b.appendChild(c.canvas)
+    if (c.own) { const im = document.createElement('img'); im.className = 'own'; im.src = c.own.url; im.style.aspectRatio = d.ratio.replace(':', ' / '); b.appendChild(im) } else b.appendChild(c.canvas)
     if (c.btns.length) {
       const bar = document.createElement('div'); bar.className = 'bar' + (c.btns.length >= 3 && d.btnLayout !== 'vertical' ? ' three' : '') + (d.btnLayout === 'vertical' ? ' v' : '') + (d.btnStyle === 'pill' ? ' pill' : '')
       if (d.btnStyle === 'pill') bar.style.background = THEMES[d.theme].bg
@@ -389,7 +412,7 @@ function makeVcard (d, cards) {
     altText: `${d.name}${d.nick ? ' ' + d.nick : ''}｜數位名片`,
     size: d.size, ratio: d.ratio,
     btnLayout: d.btnLayout, btnStyle: d.btnStyle,
-    cards: cards.map(c => ({ bgColor: THEMES[d.theme].bg, image: `${SITE}${d.slug}/${c.key}.png?v=${version}`, link: c.link, btns: c.btns })),
+    cards: cards.map(c => ({ bgColor: THEMES[d.theme].bg, image: `${SITE}${d.slug}/${c.key}.${c.own ? c.own.ext : 'png'}?v=${version}`, ...(c.own && c.own.anim ? { animated: true } : {}), link: c.link, btns: c.btns })),
   }
 }
 async function makeLink (d, cards) {
@@ -426,13 +449,15 @@ function shareHtml (d, link) {
 F('dl').onclick = async () => {
   const d = data()
   if (!d.name || !slugOk(d.slug) || !d.line) { F('status').textContent = '請先填名字、網址代號（英文小寫）和官方 LINE 連結。'; return }
+  const miss = build(d).cards.filter(c => /card[4-6]/.test(c.key) && !c.own).map(c => CARD_NAMES[c.key])
+  if (miss.length) { F('status').textContent = `${miss.join('、')} 還沒上傳圖片，請上傳或刪除這張。`; return }
   F('dl').disabled = true
   try {
     version = Date.now().toString(36)
     const { cards } = build(d)
     const link = await makeLink(d, cards)
     const zip = new JSZip(); const dir = zip.folder(d.slug)
-    for (const c of cards) dir.file(c.key + '.png', await new Promise(r => c.canvas.toBlob(r, 'image/png')))
+    for (const c of cards) dir.file(c.key + '.' + (c.own ? c.own.ext : 'png'), c.own ? c.own.file : await new Promise(r => c.canvas.toBlob(r, 'image/png')))
     dir.file('share.html', shareHtml(d, link))
     dir.file('card.json', JSON.stringify(makeVcard(d, cards), null, 2))
     dir.file('data.json', JSON.stringify({ ...d, version }, null, 2))
@@ -470,8 +495,54 @@ F('copy').onclick = async () => {
 }
 F('imp').onchange = async e => {
   const f = e.target.files[0]; if (!f) return
-  try { load(JSON.parse(await f.text())); F('status').textContent = '已匯入，照片要重新選一次。' } catch (err) { F('status').textContent = '這不是名片資料檔。' }
+  try { load(JSON.parse(await f.text())); F('status').textContent = '已匯入，照片和自己設計的圖要重新選一次。' } catch (err) { F('status').textContent = '這不是名片資料檔。' }
 }
+
+// ---------- 自己設計的圖 ----------
+async function readOwn (f) {
+  const head = new Uint8Array(await f.slice(0, 8).arrayBuffer())
+  const png = head[0] === 0x89 && head[1] === 0x50, jpg = head[0] === 0xff && head[1] === 0xd8
+  if (!png && !jpg) throw new Error('只能用 JPG 或 PNG（GIF 在 LINE 名片不能用）')
+  if (f.size > 10 * 1024 * 1024) throw new Error('檔案超過 10MB，請縮小一點')
+  let anim = false
+  if (png) { const b = new Uint8Array(await f.arrayBuffer()); for (let i = 8; i + 8 < b.length;) { const len = (b[i] << 24 | b[i + 1] << 16 | b[i + 2] << 8 | b[i + 3]) >>> 0; const type = String.fromCharCode(b[i + 4], b[i + 5], b[i + 6], b[i + 7]); if (type === 'acTL') { anim = true; break } if (type === 'IDAT') break; i += 12 + len } }
+  if (anim && f.size > 300 * 1024) throw new Error('會動的圖要在 300KB 以下，LINE 才會播放')
+  return { file: f, url: URL.createObjectURL(f), ext: png ? 'png' : 'jpg', anim }
+}
+function renderOwn () {
+  const box = F('ownImgs'); box.innerHTML = ''
+  const keys = ['card1', 'card2', 'card3']; for (let i = 4; i < 4 + state.extra; i++) keys.push('card' + i)
+  const shown = build(data()).cards.length
+  keys.forEach((key, idx) => {
+    const name = CARD_NAMES[key]
+    const r = document.createElement('div'); r.className = 'oi'
+    const o = ownImg[key], extra = idx >= 3, hidden = !!state.hide[key]
+    const lastExtra = extra && idx === keys.length - 1
+    let act = '', btnText = ''
+    if (o) { act = 'clear'; btnText = extra ? '換掉' : '改回自動' }
+    if (!o && (key === 'card2' || key === 'card3')) { act = 'hide'; btnText = hidden ? '加回這張' : '不用這張' }
+    if (lastExtra) { act = 'del'; btnText = '刪除這張' }
+    const note = hidden ? '不使用這張' : o ? `使用自己的圖（${o.file.name}${o.anim ? '，會動' : ''}）` : extra ? '還沒上傳圖片' : key === 'card2' && !services(data()).length ? '沒填服務項目，這張不會出現（上傳圖就會出現）' : '目前：自動排版'
+    r.innerHTML = `<b>${name}</b><input type="file" accept="image/png,image/jpeg" ${hidden ? 'disabled' : ''}>` +
+      `<button type="button" class="mini" ${act ? '' : 'hidden'}>${btnText}</button>` +
+      `<div class="st">${note}</div>`
+    const [, inp, clr, st] = r.children
+    clr.onclick = () => {
+      if (act === 'hide') { if (hidden) delete state.hide[key]; else if (shown > 1) state.hide[key] = true }
+      else if (act === 'del') { delete ownImg[key]; delete state.custom[key]; state.extra-- }
+      else delete ownImg[key]
+      renderOwn(); render(); renderEditor()
+    }
+    inp.onchange = async () => {
+      const f = inp.files[0]; if (!f) return
+      try { ownImg[key] = await readOwn(f); renderOwn(); render(); renderEditor() } catch (e) { st.textContent = e.message; inp.value = '' }
+    }
+    box.appendChild(r)
+  })
+  F('addCard').disabled = shown >= MAX_CARDS || state.extra >= 3
+  F('cardCount').textContent = `目前 ${shown} 張，最多 ${MAX_CARDS} 張`
+}
+F('addCard').onclick = () => { if (build(data()).cards.length < MAX_CARDS && state.extra < 3) { state.extra++; renderOwn(); render(); renderEditor() } }
 
 // ---------- 照片、草稿 ----------
 F('photo').onchange = e => {
@@ -487,6 +558,7 @@ function load (d) {
   if (LAYOUTS[d.btnLayout]) state.btnLayout = d.btnLayout
   if (STYLES[d.btnStyle]) state.btnStyle = d.btnStyle
   state.custom = d.custom || {}
+  state.extra = Math.min(3, d.extra | 0); state.hide = d.hide || {}
   init()
 }
 function init () {
@@ -495,10 +567,11 @@ function init () {
   chips(F('ratios'), RATIOS, 'ratio', (k, v) => v)
   chips(F('layouts'), LAYOUTS, 'btnLayout', (k, v) => v)
   chips(F('styles'), STYLES, 'btnStyle', (k, v) => v)
+  renderOwn()
   render()
 }
-fields.forEach(f => F(f).addEventListener('input', () => render()))
-try { const s = JSON.parse(localStorage.getItem('card-maker-draft') || 'null'); if (s) fields.forEach(f => { if (s[f] != null) F(f).value = s[f] }), THEMES[s.theme] && (state.theme = s.theme), SIZES[s.size] && (state.size = s.size), RATIOS[s.ratio] && (state.ratio = s.ratio), LAYOUTS[s.btnLayout] && (state.btnLayout = s.btnLayout), STYLES[s.btnStyle] && (state.btnStyle = s.btnStyle), s.custom && (state.custom = s.custom) } catch (e) {}
+fields.forEach(f => F(f).addEventListener('input', () => { render(); if (f === 'services') renderOwn() }))
+try { const s = JSON.parse(localStorage.getItem('card-maker-draft') || 'null'); if (s) fields.forEach(f => { if (s[f] != null) F(f).value = s[f] }), THEMES[s.theme] && (state.theme = s.theme), SIZES[s.size] && (state.size = s.size), RATIOS[s.ratio] && (state.ratio = s.ratio), LAYOUTS[s.btnLayout] && (state.btnLayout = s.btnLayout), STYLES[s.btnStyle] && (state.btnStyle = s.btnStyle), s.custom && (state.custom = s.custom), s.hide && (state.hide = s.hide) } catch (e) {}
 init()
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render)
 </script>
