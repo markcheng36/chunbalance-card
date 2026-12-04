@@ -473,7 +473,7 @@ function isClean(){ return !!(LIC.info && LIC.info.ok && LIC.paidDate && LIC.pai
 function esc(x){ return String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function showStat(){
   const st = $('stat'), i = LIC.info;
-  if (!S.code) { st.innerHTML = '目前是<b>試用預覽</b>（有浮水印）。輸入啟用碼就能下載正式版。'; return; }
+  if (!S.code) { st.innerHTML = '目前是<b>免費版</b>，圖片右下角會有小小的「© 鈞衡舍」標記。輸入啟用碼就能下載沒有標記的版本。'; return; }
   if (LIC.msg) { st.textContent = LIC.msg; return; }
   if (!i) { st.textContent = '確認啟用碼中…'; return; }
   if (!i.ok) { st.textContent = i.msg || '啟用碼無法使用'; return; }
@@ -501,7 +501,7 @@ function recheck(){
 function syncChapterLock(){ $('chapter').readOnly = !!(LIC.info && LIC.info.ok); }
 async function ensurePaid(){
   if (isClean()) return true;
-  if (!S.code) { alertBox('目前是試用版，下載的圖會有浮水印'); return false; }
+  if (!S.code) {  return false; }
   const d = curDate(); if (!d) { alertBox('請先選開會日期'); return false; }
   try { const r = await call({action:'use', code:S.code, date:d});
     if (!r.ok) { LIC.info = Object.assign({}, LIC.info || {}, {ok:false, msg:r.msg}); showStat(); alertBox(r.msg || '無法使用'); return false; }
@@ -509,9 +509,9 @@ async function ensurePaid(){
   } catch(e) { alertBox('連不上啟用碼系統，請稍後再試'); return false; }
 }
 function drawWatermark(c, H){
-  c.save(); c.globalAlpha = .16; c.fillStyle = '#000'; c.font = `900 46px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 4);
-  c.translate(W/2, H/2); c.rotate(-Math.PI/7);
-  let row = 0; for (let yy = -H; yy <= H; yy += 230, row++) for (let xx = -W*1.2; xx <= W*1.2; xx += 820) c.fillText('試用預覽・chunbalance.com', xx + (row % 2 ? 410 : 0), yy);
+  const T = THEMES[S.theme];
+  c.save(); c.globalAlpha = .6; c.fillStyle = T.foot; c.font = `700 20px ${SANS}`; c.textAlign = 'right'; c.textBaseline = 'alphabetic'; sp(c, 1);
+  c.fillText('© 鈞衡舍 chunbalance.com', W - 26, H - 16);
   c.restore();
 }
 
