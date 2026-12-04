@@ -395,7 +395,7 @@ let tok = 0, pending = false;
 function render(){ if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; doRender(); }); }
 async function doRender(){
   const my = ++tok;
-  const all = [S.chapter, S.time, S.addr, S.fee, S.qrt, S.event, '會議邀請函本週專講地址入席費週日一二三四五六講者姓名產業別代表專講題目0123456789/×（）'].concat(S.sp.flatMap(s => [s.n, s.j, s.t])).join('');
+  const all = [S.chapter, S.time, S.addr, S.fee, S.qrt, S.event, '會議邀請函本週專講地址入席費週日一二三四五六講者姓名產業別代表專講題目0123456789/×（）'].concat(S.sp.flatMap(s => [s.n, s.j, s.t, s.g, s.c])).join('');
   try { await Promise.all([
     document.fonts.load(`900 60px "Noto Serif TC"`, all), document.fonts.load(`700 34px "Noto Serif TC"`, all),
     document.fonts.load(`900 40px "Noto Sans TC"`, all), document.fonts.load(`700 26px "Noto Sans TC"`, all),
