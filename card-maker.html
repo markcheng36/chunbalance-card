@@ -21,7 +21,7 @@
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',sans-serif}
 header{color:#fff;padding:22px 16px 8px;max-width:1180px;margin:0 auto}
-header h1{margin:0 0 4px;font-size:22px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:default}
+header h1{margin:0 0 4px;font-size:22px}
 header p{margin:0;color:#aab3c2;font-size:14px;line-height:1.6}
 .wrap{max-width:1180px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:22px;align-items:start}
 @media (max-width:860px){.wrap{grid-template-columns:1fr}}
@@ -147,22 +147,9 @@ textarea{min-height:110px;resize:vertical}
 
 <script>
 // 填了自己的 LIFF ID 就改走鈞衡舍自己的分享頁（liff-share.html），沒填就用 taichunmin 的
-// 連點標題 5 下打開管理模式（顯示分享連結，給馬克自己用），這台裝置會記住；再連點 5 下關閉
-let ADMIN = false
-try { ADMIN = localStorage.getItem('card-maker-admin') === '1' } catch (e) {}
-function setAdmin (on) {
-  ADMIN = on
-  try { on ? localStorage.setItem('card-maker-admin', '1') : localStorage.removeItem('card-maker-admin') } catch (e) {}
-  document.querySelectorAll('.admin').forEach(e => { e.hidden = !on })
-}
-setAdmin(ADMIN)
-;(() => {
-  let n = 0, timer = null
-  document.querySelector('header h1').addEventListener('click', () => {
-    n++; clearTimeout(timer); timer = setTimeout(() => { n = 0 }, 1500)
-    if (n >= 5) { n = 0; setAdmin(!ADMIN); F('status').textContent = ADMIN ? '已打開管理模式：下面會顯示分享連結。' : '已關閉管理模式。' }
-  })
-})()
+// 網址加 ?login=admin 才看得到分享連結（給馬克自己用）
+const ADMIN = new URLSearchParams(location.search).get('login') === 'admin'
+if (ADMIN) document.querySelectorAll('.admin').forEach(e => { e.hidden = false })
 const OWN_LIFF_ID = '2013001793-35YXoAR5'
 const TEMPLATE_URL = 'https://chunbalance.com/cards/fullbleed-1.txt'
 const LIFF = 'https://liff.line.me/1654437282-A1Bj7p4a/share-json5gzip.html'
