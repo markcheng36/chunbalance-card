@@ -18,6 +18,7 @@
 <style>
 :root{--bg:#1f2530;--panel:#f3f2ee;--ink:#3a362f;--muted:#8b8478;--line:#ddd6c8;--accent:#c1553d}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',sans-serif}
 header{color:#fff;padding:22px 16px 8px;max-width:1180px;margin:0 auto}
 header h1{margin:0 0 4px;font-size:22px}
@@ -67,7 +68,7 @@ textarea{min-height:110px;resize:vertical}
 <body>
 <header>
   <h1>電子名片製作</h1>
-  <p>填客人資料、上傳照片，右邊即時看到 LINE 滿版名片的樣子。完成後按「下載上線檔案」，把壓縮檔交給 Claude 放上網站，客人就有自己的分享連結。</p>
+  <p>填好資料、上傳照片，右邊即時看到 LINE 名片的樣子。完成後按「下載名片檔案」，把下載的壓縮檔傳給鈞衡舍，我們確認上線後會給你專屬的名片分享網址。</p>
 </header>
 <div class="wrap">
 <main>
@@ -128,13 +129,13 @@ textarea{min-height:110px;resize:vertical}
   <section class="panel">
     <h2>6. 完成</h2>
     <div class="steps">
-      <button class="btn" id="dl">下載上線檔案（壓縮檔）</button>
-      <button class="btn ghost" id="copy">複製分享連結</button>
+      <button class="btn" id="dl">下載名片檔案（壓縮檔）</button>
+      <button class="btn ghost admin" id="copy" hidden>複製分享連結</button>
       <label class="btn ghost" style="margin:0;color:var(--ink);font-size:15px">匯入舊資料<input type="file" id="imp" accept=".json,application/json" hidden></label>
     </div>
     <p class="hint" id="status">壓縮檔裡有卡片圖、分享頁和資料檔（data.json，之後可以「匯入舊資料」再修改）。</p>
-    <label>分享連結（檔案上線後才會有圖）</label>
-    <div class="out" id="link">填完名字、代號、官方 LINE 就會產生。</div>
+    <label class="admin" hidden>分享連結（檔案上線後才會有圖）</label>
+    <div class="out admin" id="link" hidden>填完名字、代號、官方 LINE 就會產生。</div>
   </section>
 </main>
 
@@ -146,6 +147,9 @@ textarea{min-height:110px;resize:vertical}
 
 <script>
 // 填了自己的 LIFF ID 就改走鈞衡舍自己的分享頁（liff-share.html），沒填就用 taichunmin 的
+// 網址加 ?login=admin 才看得到分享連結（給馬克自己用）
+const ADMIN = new URLSearchParams(location.search).get('login') === 'admin'
+if (ADMIN) document.querySelectorAll('.admin').forEach(e => { e.hidden = false })
 const OWN_LIFF_ID = '2013001793-35YXoAR5'
 const TEMPLATE_URL = 'https://chunbalance.com/cards/fullbleed-1.txt'
 const LIFF = 'https://liff.line.me/1654437282-A1Bj7p4a/share-json5gzip.html'
@@ -412,7 +416,7 @@ F('dl').onclick = async () => {
     const blob = await zip.generateAsync({ type: 'blob' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `名片_${d.slug}.zip`; a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-    F('status').innerHTML = `<span class="ok">已下載 名片_${d.slug}.zip</span>。交給 Claude 上線後，客人的連結是 ${SITE}${d.slug}/share.html`
+    F('status').innerHTML = `<span class="ok">已下載 名片_${d.slug}.zip</span>。請把這個檔案傳給鈞衡舍，上線後會給你名片分享網址。` + (ADMIN ? `（上線後網址：${SITE}${d.slug}/share.html）` : '')
     updateLink()
   } catch (e) { F('status').textContent = '下載失敗：' + e.message }
   F('dl').disabled = false
