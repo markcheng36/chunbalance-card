@@ -98,6 +98,10 @@
         </div>
         <label>專講人數</label>
         <div class="seg" id="count"><button data-v="1">1 位</button><button data-v="2" class="on">2 位</button><button data-v="3">3 位</button></div>
+        <label>照片位置</label>
+        <div class="seg" id="pside"><button data-v="alt">左右交錯</button><button data-v="left">全部靠左</button><button data-v="right">全部靠右</button></div>
+        <label>2 位講者的排法（4:5 貼文）</label>
+        <div class="seg" id="lay"><button data-v="stack">上下排</button><button data-v="side">左右並排</button></div>
         <div id="speakers"></div>
         <label for="event">本週特別活動（選填，例如：來賓日）</label>
         <input type="text" id="event" placeholder="留空就不顯示">
@@ -159,12 +163,12 @@ const W = 1080;
 const DEF = {
   chapter:'大恆白金分會', code:'', time:'6:30–8:40 A.M.',
   addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
-  qr:'', qrt:'掃碼報名', size:1350, theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:2, event:'',
+  qr:'', qrt:'掃碼報名', size:1350, theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:2, event:'', pside:'alt', lay:'stack',
   sp:[{n:'',j:'',t:'',g:''},{n:'',j:'',t:'',g:''},{n:'',j:'',t:'',g:''}]
 };
 function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
-const URLK = {code:'k', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
+const URLK = {pside:'ps', lay:'ly', code:'k', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
 const THEMES = {
   cream:{ bg(c,H){ const g=c.createRadialGradient(540,0,0,540,0,H*1.05); g.addColorStop(0,'#FFFDF7'); g.addColorStop(.5,'#F8F1E4'); g.addColorStop(1,'#EFE3CF'); return g; },
           ink:'#3A2A1E', gold:'#A87A2C', script:'#8A6A3E', line:'#C9A25E', pillBg:'#3A2A1E', pillFg:'#fff', ring:'#F8F1E4', foot:'#3A2A1E', bni:'#CF2030' },
@@ -222,7 +226,7 @@ function seg(id, key, num){
   box.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S[key] = num ? +b.dataset.v : b.dataset.v; sync(); save(); if (key === 'count') buildSpeakers(); render(); });
   sync();
 }
-seg('count','count',true); seg('size','size',true); seg('theme','theme',false); seg('metal','metal',false);
+seg('count','count',true); seg('pside','pside',false); seg('lay','lay',false); seg('size','size',true); seg('theme','theme',false); seg('metal','metal',false);
 const acc = $('accent');
 function syncAcc(){ acc.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v.toLowerCase() === String(S.accent).toLowerCase())); $('accentc').value = S.accent; }
 acc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.accent = b.dataset.v; syncAcc(); save(); render(); });
@@ -471,7 +475,7 @@ function draw(){
 
   // cards
   const n = S.count, top = 460 + off, avail = bottom - top;
-  if (n === 2 && H !== 1920) {
+  if (n === 2 && H !== 1920 && S.lay === 'side') {
     const cw = 460, cg = 20, ch = avail, y = top;
     for (let i = 0; i < 2; i++) drawCard(c, T, i, 70 + i*(cw + cg), y, cw, ch, true, false);
     drawX(c, T, 540, y + ch*0.32);
@@ -482,7 +486,7 @@ function draw(){
     const cg = 30, cap = n === 1 ? 900 : (H === 1920 ? 700 : 460);
     const ch = Math.min(cap, (avail - cg*(n-1)) / n), vertical = ch >= 500;
     let y = top + (avail - (ch*n + cg*(n-1)))/2; const ys = [];
-    for (let i = 0; i < n; i++) { drawCard(c, T, i, 70, y, 940, ch, vertical, i % 2 === 1); ys.push(y); y += ch + cg; }
+    for (let i = 0; i < n; i++) { drawCard(c, T, i, 70, y, 940, ch, vertical, S.pside === 'right' || (S.pside !== 'left' && i % 2 === 1)); ys.push(y); y += ch + cg; }
     for (let i = 1; i < n; i++) drawX(c, T, 540, ys[i] - cg/2);
   }
   syncChapterLock();
