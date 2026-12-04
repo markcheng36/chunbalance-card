@@ -53,6 +53,8 @@
   .sw button { width:34px; height:34px; border-radius:50%; border:3px solid transparent; cursor:pointer; padding:0; }
   .sw button.on { border-color:var(--text); }
   .sw input[type=color] { width:40px; height:34px; border:0; background:none; padding:0; }
+  .stat { font-size:14px; color:var(--muted); margin:10px 0 0; line-height:1.6; }
+  .stat b { color:var(--accent); }
   .note { font-size:13px; color:var(--muted); margin:6px 0 0; }
   #link { margin-top:8px; display:none; }
   footer { text-align:center; color:var(--muted); font-size:13px; margin:22px 0 8px; }
@@ -72,6 +74,7 @@
         <button class="btn main" id="dl">下載圖片</button>
         <button class="btn" id="share" hidden>分享</button>
       </div>
+      <p class="stat" id="stat"></p>
     </div>
 
     <div class="panel">
@@ -89,6 +92,7 @@
 
       <section>
         <h2>分會設定（存一次就好）</h2>
+        <label for="code">啟用碼（向鈞衡舍索取）</label><input type="text" id="code" autocapitalize="characters" autocomplete="off" placeholder="例：AB12CD">
         <label for="chapter">分會名稱</label><input type="text" id="chapter">
         <label for="time">開會時間</label><input type="text" id="time">
         <label for="addr">地址</label><input type="text" id="addr">
@@ -141,14 +145,14 @@
 const KEY = 'chun-invite-v1';
 const W = 1080;
 const DEF = {
-  chapter:'大恆白金分會', time:'6:30–8:40 A.M.',
+  chapter:'大恆白金分會', code:'', time:'6:30–8:40 A.M.',
   addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
   qr:'', qrt:'掃碼報名', size:1350, theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:2, event:'',
   sp:[{n:'',j:'',t:'',g:''},{n:'',j:'',t:'',g:''},{n:'',j:'',t:'',g:''}]
 };
 function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
-const URLK = {chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
+const URLK = {code:'k', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
 const THEMES = {
   cream:{ bg(c,H){ const g=c.createRadialGradient(540,0,0,540,0,H*1.05); g.addColorStop(0,'#FFFDF7'); g.addColorStop(.5,'#F8F1E4'); g.addColorStop(1,'#EFE3CF'); return g; },
           ink:'#3A2A1E', gold:'#A87A2C', script:'#8A6A3E', line:'#C9A25E', pillBg:'#3A2A1E', pillFg:'#fff', ring:'#F8F1E4', foot:'#3A2A1E', bni:'#CF2030' },
@@ -190,6 +194,9 @@ $('date').value = ymd(nextWed());
 // ---------- form ----------
 ['chapter','time','addr','fee','qr','qrt','event'].forEach(k => { $(k).value = S[k] || ''; $(k).addEventListener('input', () => { S[k] = $(k).value; save(); render(); }); });
 $('date').addEventListener('input', render);
+$('code').value = S.code || '';
+$('code').addEventListener('input', () => { S.code = $('code').value.trim().toUpperCase(); save(); recheck(); });
+$('date').addEventListener('input', recheck);
 function seg(id, key, num){
   const box = $(id);
   const sync = () => box.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[key]) === b.dataset.v));
@@ -454,20 +461,72 @@ function draw(){
     for (let i = 0; i < n; i++) { drawCard(c, T, i, 70, y, 940, ch, vertical, i % 2 === 1); ys.push(y); y += ch + cg; }
     for (let i = 1; i < n; i++) drawX(c, T, 540, ys[i] - cg/2);
   }
+  syncChapterLock();
+  if (!isClean()) drawWatermark(c, H);
+}
+
+// ---------- 啟用碼 ----------
+const API = 'https://script.google.com/macros/s/AKfycbxkLISRhqpi14GYeXPG3uKMK9bY2Q9xVtm5L65pYzDoV573WLRwJs9_aRQzVI648fjvaA/exec';
+const LIC = { info:null, paidDate:'', msg:'' };
+function curDate(){ return $('date').value; }
+function isClean(){ return !!(LIC.info && LIC.info.ok && LIC.paidDate && LIC.paidDate === curDate()); }
+function esc(x){ return String(x).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function showStat(){
+  const st = $('stat'), i = LIC.info;
+  if (!S.code) { st.innerHTML = '目前是<b>試用預覽</b>（有浮水印）。輸入啟用碼就能下載正式版。'; return; }
+  if (LIC.msg) { st.textContent = LIC.msg; return; }
+  if (!i) { st.textContent = '確認啟用碼中…'; return; }
+  if (!i.ok) { st.textContent = i.msg || '啟用碼無法使用'; return; }
+  let t = `<b>${esc(i.chapter)}</b>・` + (i.unlimited ? '不限次數' : `剩餘 <b>${i.left}</b> 次`) + (i.expires ? `・到期 ${esc(i.expires)}` : '');
+  if (i.expired) t += '<br>啟用碼已到期，請聯絡鈞衡舍續用。';
+  else if (isClean()) t += '<br>這個日期已經扣過，可以重複修改、下載。';
+  else t += '<br>按「下載圖片」會扣 1 次，同一個開會日期之後再下載都不另外扣。';
+  st.innerHTML = t;
+}
+function call(q){ return fetch(API + '?' + new URLSearchParams(q)).then(r => r.json()); }
+let ckT = 0;
+function recheck(){
+  clearTimeout(ckT); LIC.info = null; LIC.msg = ''; LIC.paidDate = ''; showStat(); render();
+  if (!S.code) return;
+  ckT = setTimeout(async () => {
+    const code = S.code, d = curDate();
+    try { const r = await call({action:'check', code, date:d});
+      if (code !== S.code || d !== curDate()) return;
+      LIC.info = r; if (r.ok && r.paid) LIC.paidDate = d;
+      if (r.ok && r.chapter) { S.chapter = r.chapter; $('chapter').value = r.chapter; save(); }
+    } catch(e) { LIC.msg = '連不上啟用碼系統，請確認網路後重新整理。'; }
+    showStat(); render();
+  }, 500);
+}
+function syncChapterLock(){ $('chapter').readOnly = !!(LIC.info && LIC.info.ok); }
+async function ensurePaid(){
+  if (isClean()) return true;
+  if (!S.code) { alertBox('目前是試用版，下載的圖會有浮水印'); return false; }
+  const d = curDate(); if (!d) { alertBox('請先選開會日期'); return false; }
+  try { const r = await call({action:'use', code:S.code, date:d});
+    if (!r.ok) { LIC.info = Object.assign({}, LIC.info || {}, {ok:false, msg:r.msg}); showStat(); alertBox(r.msg || '無法使用'); return false; }
+    LIC.info = Object.assign({}, r, {ok:true}); LIC.paidDate = d; showStat(); return true;
+  } catch(e) { alertBox('連不上啟用碼系統，請稍後再試'); return false; }
+}
+function drawWatermark(c, H){
+  c.save(); c.globalAlpha = .16; c.fillStyle = '#000'; c.font = `900 46px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 4);
+  c.translate(W/2, H/2); c.rotate(-Math.PI/7);
+  let row = 0; for (let yy = -H; yy <= H; yy += 230, row++) for (let xx = -W*1.2; xx <= W*1.2; xx += 820) c.fillText('試用預覽・chunbalance.com', xx + (row % 2 ? 410 : 0), yy);
+  c.restore();
 }
 
 // ---------- export ----------
 function fname(){ const dv = $('date').value.replace(/-/g,'').slice(4); return `週會邀請函_${dv}_${(S.chapter||'').replace(/[\\/:*?"<>|\s]/g,'')}.jpg`; }
 function blob(){ return new Promise(r => out.toBlob(r, 'image/jpeg', 0.92)); }
 $('dl').addEventListener('click', async () => {
-  await doRender(); const b = await blob(); const a = document.createElement('a');
+  await ensurePaid(); await doRender(); const b = await blob(); const a = document.createElement('a');
   a.href = URL.createObjectURL(b); a.download = fname(); document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 });
 try {
   if (navigator.canShare && navigator.canShare({files:[new File([new Blob(['x'])], 'a.jpg', {type:'image/jpeg'})]})) {
     $('share').hidden = false;
-    $('share').addEventListener('click', async () => { await doRender(); const b = await blob();
+    $('share').addEventListener('click', async () => { await ensurePaid(); await doRender(); const b = await blob();
       try { await navigator.share({files:[new File([b], fname(), {type:'image/jpeg'})]}); } catch(e) {} });
   }
 } catch(e) {}
@@ -479,7 +538,7 @@ $('mklink').addEventListener('click', async () => {
   $('linknote').hidden = false; $('linknote').textContent = ok ? '已複製。把這個網址給分會秘書，打開就是你們分會的設定，只要換講者。' : '長按上面的網址複製，給分會秘書，打開就是你們分會的設定。';
 });
 
-render();
+recheck();
 document.fonts && document.fonts.ready.then(render);
 })();
 </script>
