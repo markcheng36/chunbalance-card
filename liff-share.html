@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>分享名片｜鈞衡舍</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<script src="/cards/fullbleed.js"></script>
+<style>
+:root{--bg:#f3f2ee;--ink:#3a362f;--muted:#8b8478}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);font-family:'Noto Sans TC',sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.box{text-align:center;padding:24px 16px;max-width:360px}
+h1{font-size:20px;margin:0 0 10px}
+p{color:var(--muted);line-height:1.7;margin:0 0 18px;font-size:15px}
+button{border:0;border-radius:12px;padding:13px 22px;font:inherit;font-weight:700;font-size:16px;background:#4a9a6a;color:#fff;margin:4px}
+button.ghost{background:#e4dfd2;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1 id="h">正在準備名片…</h1>
+  <p id="msg">請稍候</p>
+  <div id="acts" hidden>
+    <button id="again">選擇要分享給誰</button>
+    <button id="close" class="ghost">關閉</button>
+  </div>
+</div>
+<script>
+// 鈞衡舍自己的 LINE 分享頁。LIFF ID 由 LINE Developers 後台建立後填入。
+const LIFF_ID = ''
+const H = document.getElementById('h'), MSG = document.getElementById('msg'), ACTS = document.getElementById('acts')
+const show = (h, m, acts) => { H.textContent = h; MSG.textContent = m; ACTS.hidden = !acts }
+let flex = null
+async function loadCard () {
+  const q = new URLSearchParams(location.search)
+  const c = q.get('c'), d = q.get('d')
+  if (c && /^[a-z0-9][a-z0-9-]{1,40}$/.test(c)) {
+    const r = await fetch(`/clients/${c}/card.json`, { cache: 'no-cache' })
+    if (!r.ok) throw new Error('找不到這張名片')
+    return r.json()
+  }
+  if (d) return Fullbleed.decode(d)
+  throw new Error('網址裡沒有名片資料')
+}
+async function share () {
+  if (!liff.isApiAvailable('shareTargetPicker')) { show('請在 LINE 裡開啟', '這個分享頁要在 LINE 的聊天室裡點開才能用。', false); return }
+  try {
+    const res = await liff.shareTargetPicker([flex], { isMultiple: true })
+    if (res) show('分享完成', '名片已經傳出去了，謝謝！', true)
+    else show('還沒有分享', '你關掉了選擇畫面，可以再試一次。', true)
+  } catch (e) { show('分享失敗', '請再試一次。（' + (e.message || e) + '）', true) }
+}
+document.getElementById('again').onclick = share
+document.getElementById('close').onclick = () => { try { liff.closeWindow() } catch (e) { history.back() } }
+;(async () => {
+  try {
+    if (!LIFF_ID) { show('還沒設定好', 'LINE 小程式的 ID 還沒填。', false); return }
+    await liff.init({ liffId: LIFF_ID })
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return }
+    const vcard = await loadCard()
+    flex = Fullbleed.toFlex(vcard)
+    show('選擇要分享給誰', '', true)
+    await share()
+  } catch (e) { show('打不開名片', e.message || String(e), false) }
+})()
+</script>
+</body>
+</html>
