@@ -110,6 +110,12 @@
       </section>
 
       <section>
+        <h2>主辦人（選填，最多 2 位）</h2>
+        <p class="note">姓名留空就不顯示這一區。照片只存在這支手機上，不會上傳。</p>
+        <div id="hosts"></div>
+      </section>
+
+      <section>
         <h2>活動設定</h2>
         <label for="chapter">主辦（選填，例：大恆白金分會）</label><input type="text" id="chapter">
         <label for="time">活動時間</label><input type="text" id="time">
@@ -166,11 +172,11 @@ const DEF = {
   chapter:'', code:'', time:'6:30–8:40 A.M.',
   addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
   qr:'', qrt:'掃碼報名', size:1920, theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:4, event:'',
-  sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', pts:'拓展人脈、產業合作、資源整合、共創商機', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', place:'禾秝會館'
+  sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', h1n:'', h1c:'', h1q:'', h1t:'', h2n:'', h2c:'', h2q:'', h2t:'', pts:'拓展人脈、產業合作、資源整合、共創商機', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', place:'禾秝會館'
 };
 function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
-const URLK = {code:'k', title:'ti', pts:'pt', tag:'tg', sub:'sb', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
+const URLK = {h1n:'a1', h1c:'b1', h1q:'d1', h1t:'e1', h2n:'a2', h2c:'b2', h2q:'d2', h2t:'e2', code:'k', title:'ti', pts:'pt', tag:'tg', sub:'sb', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
 const THEMES = {
   cream:{ bg(c,H){ const g=c.createRadialGradient(540,0,0,540,0,H*1.05); g.addColorStop(0,'#FFFDF7'); g.addColorStop(.5,'#F8F1E4'); g.addColorStop(1,'#EFE3CF'); return g; },
           ink:'#3A2A1E', gold:'#A87A2C', script:'#8A6A3E', line:'#C9A25E', pillBg:'#3A2A1E', pillFg:'#fff', ring:'#F8F1E4', foot:'#3A2A1E', bni:'#CF2030' },
@@ -293,6 +299,48 @@ function loadPhoto(i, file){
 }
 function alertBox(msg){ const n = document.createElement('div'); n.textContent = msg; n.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3A2A1E;color:#fff;padding:10px 18px;border-radius:999px;z-index:9;font-size:15px'; document.body.appendChild(n); setTimeout(() => n.remove(), 2600); }
 buildSpeakers();
+
+const hph = [null, null];
+function buildHosts(){
+  const box = $('hosts'); box.innerHTML = '';
+  [1, 2].forEach(k => {
+    const i = k - 1, d = document.createElement('div'); d.className = 'sp';
+    d.innerHTML = `<h3>主辦人 ${k}</h3>
+      <div class="row"><div><label>姓名</label><input type="text" data-h="n"></div><div><label>分會</label><input type="text" data-h="c" placeholder="例：大賀分會"></div></div>
+      <label>QR code 連結（例如個人 LINE）</label><input type="url" data-h="q" placeholder="https://">
+      <label>QR code 下方文字（留空自動寫「掃描 QR Code 聯絡＋名字」）</label><input type="text" data-h="t">
+      <label>照片</label><input type="file" accept="image/*" data-h="ph">
+      <div class="crop"><canvas width="220" height="220"></canvas><div class="ctl">拖曳照片調整位置<br>放大縮小<input type="range" min="1" max="3" step="0.01" value="1"></div></div>`;
+    d.querySelectorAll('[data-h]').forEach(el => {
+      const f = 'h' + k + el.dataset.h;
+      if (el.dataset.h === 'ph') { el.addEventListener('change', () => loadHostPhoto(i, el.files[0], d)); return; }
+      el.value = S[f] || '';
+      el.addEventListener('input', () => { S[f] = el.value; save(); render(); });
+    });
+    const cv = d.querySelector('canvas'), rg = d.querySelector('input[type=range]');
+    const mini = () => { const x = cv.getContext('2d'); x.clearRect(0,0,220,220); if (hph[i]) drawPhoto(x, hph[i], 110, 110, 220); else { x.fillStyle = '#9A8F80'; x.font = '700 26px "Noto Sans TC",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('尚未選照片', 110, 110); } };
+    d._mini = mini; d._rg = rg;
+    rg.addEventListener('input', () => { if (!hph[i]) return; hph[i].z = +rg.value; mini(); render(); });
+    let drag = null;
+    cv.addEventListener('pointerdown', e => { if (!hph[i]) return; drag = {x:e.clientX, y:e.clientY, ox:hph[i].ox, oy:hph[i].oy}; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointermove', e => { if (!drag) return; const r = cv.getBoundingClientRect().width; hph[i].ox = drag.ox + (e.clientX - drag.x) / r; hph[i].oy = drag.oy + (e.clientY - drag.y) / r; mini(); render(); });
+    const end = () => { drag = null; }; cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+    box.appendChild(d); mini();
+  });
+}
+function loadHostPhoto(i, file, d){
+  if (!file) return;
+  const url = URL.createObjectURL(file); const im = new Image();
+  im.onload = () => {
+    const m = 1400, s = Math.min(1, m / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth*s); c.height = Math.round(im.naturalHeight*s);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+    hph[i] = {img:c, z:1, ox:0, oy:0}; d._rg.value = 1; d._mini(); render();
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); alertBox('這張照片讀不到，換一張試試'); };
+  im.src = url;
+}
+buildHosts();
 
 // ---------- drawing helpers ----------
 function sp(c, px){ if ('letterSpacing' in c) c.letterSpacing = px + 'px'; }
@@ -423,6 +471,44 @@ function drawTeaser(c, T, top, avail, H){
   c.fillStyle = S.accent; c.font = `900 ${f2}px ${SERIF}`; sp(c, 6); c.fillText('即將公布・敬請期待', tx + 3, by2 + bh/2 + f2 + 14);
   if (hasQR) { const qx = bx + bw - 60 - qs, qy = by2 + (bh - qs - 30) / 2; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `700 24px ${SANS}`; sp(c, 1); c.fillText(S.qrt || '', qx + qs/2, qy + qs + 30); } }
 }
+function drawHosts(c, T, hosts, y, hb, H, midQR){
+  const n = hosts.length, mw = midQR ? (H === 1920 ? 190 : 170) : 0, gap = midQR ? 16 : 24;
+  const cw = n === 1 ? (midQR ? 940 - mw - gap : (940 - gap) / 2) : (940 - gap*(midQR ? 2 : 1) - mw) / 2;
+  const xs = n === 1 ? (midQR ? [70] : [70 + (940 - cw) / 2]) : [70, 70 + cw + gap*(midQR ? 2 : 1) + mw];
+  if (midQR) {
+    const mx = n === 1 ? 70 + cw + gap : 70 + cw + gap, qs = mw - 10, qy = y + (hb - qs - 40) / 2;
+    if (drawQR(c, S.qr.trim(), mx + 5, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `900 24px ${SANS}`; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; sp(c, 2); c.fillText(S.qrt || '', mx + mw/2, qy + qs + 34); }
+  }
+  hosts.forEach((h, i) => {
+    const x = xs[i], rev = n === 2 && i === 1;
+    c.save(); c.shadowColor = 'rgba(40,30,10,.18)'; c.shadowBlur = 24; c.shadowOffsetY = 10;
+    const g = c.createLinearGradient(x, y, x + cw, y + hb); g.addColorStop(0, M().hi); g.addColorStop(.5, M().mid); g.addColorStop(1, M().hi);
+    c.fillStyle = g; rr(c, x, y, cw, hb, 22); c.fill(); c.restore();
+    c.fillStyle = '#FFFCF5'; rr(c, x + 5, y + 5, cw - 10, hb - 10, 18); c.fill();
+    const d = Math.min(hb - 70, 190, Math.round(cw * 0.42)), pcx = rev ? x + cw - 22 - d/2 : x + 22 + d/2, pcy = y + hb/2;
+    c.fillStyle = M().mid; c.beginPath(); c.arc(pcx, pcy, d/2 + 5, 0, Math.PI*2); c.fill();
+    if (h.p) drawPhoto(c, h.p, pcx, pcy, d);
+    else { c.fillStyle = T.ring || '#EFE3CF'; c.beginPath(); c.arc(pcx, pcy, d/2, 0, Math.PI*2); c.fill(); c.fillStyle = M().dark; c.font = `900 ${Math.round(d*.42)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 0); c.fillText(h.n.slice(0, 1), pcx, pcy + 4); }
+    const tx0 = rev ? x + 16 : x + 22 + d + 14, tw = cw - d - 52, tcx = tx0 + tw/2;
+    let ty = y + 20;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `900 22px ${SANS}`; sp(c, 4); const lw = c.measureText('主辦人').width + 36;
+    c.fillStyle = S.namec || '#3A2A1E'; rr(c, tcx - lw/2, ty, lw, 32, 8); c.fill(); c.fillStyle = '#fff'; c.fillText('主辦人', tcx + 2, ty + 17);
+    ty += 32 + 6;
+    let nf = H === 1920 ? 44 : 38; c.font = `900 ${nf}px ${SERIF}`; sp(c, 4); while (c.measureText(h.n).width > tw && nf > 22) { nf--; c.font = `900 ${nf}px ${SERIF}`; }
+    c.fillStyle = S.namec || '#3A2A1E'; c.textBaseline = 'alphabetic'; c.fillText(h.n, tcx + 2, ty + nf);
+    ty += nf + 4;
+    if (h.c) { let cf = 24; c.font = `700 ${cf}px ${SANS}`; sp(c, 2); const ct = '（' + h.c + '）'; while (c.measureText(ct).width > tw && cf > 14) { cf--; c.font = `700 ${cf}px ${SANS}`; } c.fillStyle = goldTxt(T); c.fillText(ct, tcx, ty + cf); ty += cf + 8; }
+    if (h.q) {
+      const cap = h.t || ('掃描 QR Code 聯絡' + ([...h.n].length === 3 ? h.n.slice(1) : h.n));
+      const qs = Math.min(y + hb - 40 - ty, tw); 
+      if (qs >= 70 && drawQR(c, h.q, tcx - qs/2, ty, qs)) {
+        let ff = 18; c.font = `700 ${ff}px ${SANS}`; sp(c, 0); while (c.measureText(cap).width > tw && ff > 12) { ff--; c.font = `700 ${ff}px ${SANS}`; }
+        c.fillStyle = '#3A2A1E'; c.fillText(cap, tcx, ty + qs + 24);
+      }
+    }
+  });
+}
 function drawX(c, T, x, y){
   c.save(); c.fillStyle = T.ring; c.beginPath(); c.arc(x, y, 43, 0, Math.PI*2); c.fill();
   const g = c.createRadialGradient(x-12, y-12, 4, x, y, 40); g.addColorStop(0,M().glow); g.addColorStop(.55,M().light); g.addColorStop(1,M().dark);
@@ -447,7 +533,7 @@ let tok = 0, pending = false;
 function render(){ if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; doRender(); }); }
 async function doRender(){
   const my = ++tok;
-  const all = [S.title, S.pts, '交流重點即將公布敬請期待？', S.tag, S.sub, S.place, S.chapter, S.time, S.addr, S.fee, S.qrt, S.event, '會議邀請函本週專講地址入席費週日一二三四五六講者姓名產業別代表專講題目0123456789/×（）'].concat(S.sp.flatMap(s => [s.n, s.j, s.t, s.g, s.c])).join('');
+  const all = [S.h1n, S.h1c, S.h1t, S.h2n, S.h2c, S.h2t, '主辦人掃描 QR Code 聯絡', S.title, S.pts, '交流重點即將公布敬請期待？', S.tag, S.sub, S.place, S.chapter, S.time, S.addr, S.fee, S.qrt, S.event, '會議邀請函本週專講地址入席費週日一二三四五六講者姓名產業別代表專講題目0123456789/×（）'].concat(S.sp.flatMap(s => [s.n, s.j, s.t, s.g, s.c])).join('');
   try { await Promise.all([
     document.fonts.load(`900 60px "Noto Serif TC"`, all), document.fonts.load(`700 34px "Noto Serif TC"`, all),
     document.fonts.load(`900 40px "Noto Sans TC"`, all), document.fonts.load(`700 26px "Noto Sans TC"`, all),
@@ -535,15 +621,21 @@ function draw(){
   const wrapP = t => { const L = wrap(c, t, textW); const i = t.indexOf('（'); if (L.length > 1 && i > 0 && c.measureText(t.slice(0, i)).width <= textW) return [t.slice(0, i)].concat(wrap(c, t.slice(i), textW)); return L; };
   const rows = [['主辦', S.chapter], ['地址', S.addr], ['入席費', S.fee]].filter(r => r[1]).map(r => [r[0], wrapP(r[1])]);
   const lh = Math.round(ff*1.65); const nLines = rows.reduce((a, r) => a + r[1].length, 0);
-  const footH = 24 + Math.max(nLines*lh, hasQR ? qs + 30 : 0);
+  const hosts = [1, 2].map(k => ({n:(S['h'+k+'n']||'').trim(), c:(S['h'+k+'c']||'').trim(), q:(S['h'+k+'q']||'').trim(), t:(S['h'+k+'t']||'').trim(), p:hph[k-1]})).filter(h => h.n);
+  const midQR = hosts.length && !rows.length && hasQR;
+  const footH = midQR ? 0 : 24 + Math.max(nLines*lh, hasQR ? qs + 30 : 0);
   const fTop = H - (H === 1920 ? 110 : 50) - footH;
+  if (!midQR) {
   c.strokeStyle = M().line; c.lineWidth = 2; c.beginPath(); c.moveTo(fx, fTop); c.lineTo(fx+fw, fTop); c.stroke();
   let fy = fTop + 24 + (footH - 24 - nLines*lh)/2 + ff;
   rows.forEach(r => { c.fillStyle = goldTxt(T); c.font = `900 ${ff}px ${SANS}`; c.fillText(r[0], fx, fy);
     c.fillStyle = T.foot; c.font = `700 ${ff}px ${SANS}`; r[1].forEach(l => { c.fillText(l, fx + lab, fy); fy += lh; }); });
   if (hasQR) { const qx = fx + fw - qs, qy = fTop + 16; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `700 22px ${SANS}`; c.textAlign = 'center'; c.fillText(S.qrt || '', qx + qs/2, qy + qs + 28); c.textAlign = 'left'; } }
+  }
 
-  const bottom = fTop - 30;
+  let bottom = fTop - 30;
+  if (midQR) bottom = fTop - (H === 1920 ? -10 : 14);
+  if (hosts.length) { const hb = H === 1920 ? 330 : 270; drawHosts(c, T, hosts, bottom - hb, hb, H, midQR); bottom -= hb + 26; }
 
   // cards
   const n = S.count, top = cardsTop, avail = bottom - top;
