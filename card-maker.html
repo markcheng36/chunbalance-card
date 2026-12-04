@@ -61,6 +61,13 @@ textarea{min-height:110px;resize:vertical}
 .mini{border:0;border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;background:#e4dfd2;color:var(--ink)}
 .mini.x{background:#f1e4e0;color:#a33;padding:7px 0}
 @media (max-width:520px){.brow{grid-template-columns:1fr 44px 36px}.brow .lk{grid-column:1/-1;grid-row:2}}
+.modal{position:fixed;inset:0;background:rgba(20,22,28,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.sheet{background:var(--panel);border-radius:16px;max-width:420px;width:100%;padding:22px 18px;max-height:90vh;overflow:auto}
+.sheet h3{margin:0 0 6px;font-size:19px}
+.sheet ol{margin:10px 0 14px;padding-left:22px;line-height:1.8;font-size:15px}
+.sheet .need{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.8;margin-bottom:14px}
+.sheet .btn{display:block;width:100%;text-align:center;text-decoration:none;margin-top:8px}
+.btn.line{background:#4a9a6a}
 .steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .ok{color:#3f8f6b;font-weight:700}
 </style>
@@ -143,6 +150,26 @@ textarea{min-height:110px;resize:vertical}
   <h2>LINE 預覽</h2>
   <div class="cards" id="cards"></div>
 </aside>
+</div>
+
+<div class="modal" id="next" hidden>
+  <div class="sheet">
+    <h3>檔案下載好了！下一步</h3>
+    <ol>
+      <li>加入<b>鈞衡舍官方 LINE</b></li>
+      <li>把剛剛下載的 <b id="zipname">名片壓縮檔</b> 傳到官方 LINE</li>
+      <li>一起傳下面的資料</li>
+    </ol>
+    <div class="need">
+      ・你的名字<br>
+      ・聯絡電話<br>
+      ・名片要用在哪裡（例如：BNI、店面、活動）<br>
+      ・有沒有想修改的地方
+    </div>
+    <p class="hint" style="margin:0 0 6px">我們確認後會幫你上線，並回傳你的專屬名片分享網址。</p>
+    <a class="btn line" href="https://line.me/R/ti/p/@chunbalance" target="_blank" rel="noopener">加鈞衡舍官方 LINE</a>
+    <button class="btn ghost" type="button" id="nextClose">我知道了</button>
+  </div>
 </div>
 
 <script>
@@ -416,11 +443,15 @@ F('dl').onclick = async () => {
     const blob = await zip.generateAsync({ type: 'blob' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `名片_${d.slug}.zip`; a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-    F('status').innerHTML = `<span class="ok">已下載 名片_${d.slug}.zip</span>。請把這個檔案傳給鈞衡舍，上線後會給你名片分享網址。` + (ADMIN ? `（上線後網址：${SITE}${d.slug}/share.html）` : '')
+    F('status').innerHTML = `<span class="ok">已下載 名片_${d.slug}.zip</span>。請加鈞衡舍官方 LINE，把這個檔案傳過來，上線後會給你名片分享網址。` + (ADMIN ? `（上線後網址：${SITE}${d.slug}/share.html）` : '')
+    F('zipname').textContent = `名片_${d.slug}.zip`
+    F('next').hidden = false
     updateLink()
   } catch (e) { F('status').textContent = '下載失敗：' + e.message }
   F('dl').disabled = false
 }
+F('nextClose').onclick = () => { F('next').hidden = true }
+F('next').onclick = e => { if (e.target === F('next')) F('next').hidden = true }
 F('copy').onclick = async () => {
   await updateLink()
   if (!lastLink) return
