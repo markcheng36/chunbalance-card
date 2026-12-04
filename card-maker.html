@@ -49,7 +49,17 @@ textarea{min-height:110px;resize:vertical}
 .bar{display:flex;height:44px}
 .bar div{flex:1;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;text-align:center;padding:0 2px}
 .bar div+div{border-left:1px solid #fff}
+.bar.v{flex-direction:column;height:auto}.bar.v div{height:44px;flex:none}.bar.v div+div{border-left:0;border-top:1px solid #fff}
+.bar.pill{height:auto;gap:8px;padding:10px}.bar.pill div{height:40px;border-radius:10px;border:0!important}.bar.pill.v div{flex:none}
 .bar.three div{font-size:13px}
+.be{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:#fff}
+.be h3{margin:0 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:center}
+.be h3 span{font-weight:normal;font-size:12px;color:var(--muted)}
+.brow{display:grid;grid-template-columns:1fr 1.6fr 44px 36px;gap:6px;margin-bottom:6px;align-items:center}
+.brow input[type=color]{width:44px;height:38px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.mini{border:0;border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;background:#e4dfd2;color:var(--ink)}
+.mini.x{background:#f1e4e0;color:#a33;padding:7px 0}
+@media (max-width:520px){.brow{grid-template-columns:1fr 44px 36px}.brow .lk{grid-column:1/-1;grid-row:2}}
 .steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .ok{color:#3f8f6b;font-weight:700}
 </style>
@@ -107,7 +117,16 @@ textarea{min-height:110px;resize:vertical}
   </section>
 
   <section class="panel">
-    <h2>5. 完成</h2>
+    <h2>5. 按鈕 <small>每張卡的按鈕可以加減、改文字、連結和顏色</small></h2>
+    <label>排列</label>
+    <div class="chips" id="layouts"></div>
+    <label>樣式</label>
+    <div class="chips" id="styles"></div>
+    <div id="btnEditor"></div>
+  </section>
+
+  <section class="panel">
+    <h2>6. 完成</h2>
     <div class="steps">
       <button class="btn" id="dl">下載上線檔案（壓縮檔）</button>
       <button class="btn ghost" id="copy">複製分享連結</button>
@@ -141,7 +160,10 @@ const RATIOS = { '1:1': '正方形 1:1', '4:5': '直式 4:5', '3:4': '直式 3:4
 const SOFT = { line: '#4a9a6a', ig: '#a85a7e', fb: '#4f6f9e' }
 const F = id => document.getElementById(id)
 const fields = ['name','nick','title','brand','slogan','slug','services','book','line','tel','ig','fb','web']
-let state = { theme: 'warm', size: 'mega', ratio: '1:1', photo: null }
+const LAYOUTS = { horizontal: '橫排（一列）', vertical: '直排（一顆一行）' }
+const STYLES = { strip: '貼邊色帶', pill: '圓角按鈕' }
+const CARD_NAMES = { card1: '開場卡', card2: '服務項目卡', card3: '聯絡方式卡' }
+let state = { theme: 'warm', size: 'mega', ratio: '1:1', btnLayout: 'horizontal', btnStyle: 'strip', custom: {}, photo: null }
 let photoImg = null
 
 function chips (box, map, key, label) {
@@ -156,7 +178,7 @@ function chips (box, map, key, label) {
   }
 }
 const val = id => (F(id).value || '').trim()
-const data = () => { const d = { theme: state.theme, size: state.size, ratio: state.ratio }; fields.forEach(f => d[f] = val(f)); return d }
+const data = () => { const d = { theme: state.theme, size: state.size, ratio: state.ratio, btnLayout: state.btnLayout, btnStyle: state.btnStyle, custom: state.custom }; fields.forEach(f => d[f] = val(f)); return d }
 const services = d => d.services.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 5)
 const slugOk = s => /^[a-z0-9][a-z0-9-]{1,40}$/.test(s)
 
@@ -261,6 +283,7 @@ function build (d) {
   if (d.ig) b3.push({ color: SOFT.ig, text: '追蹤 IG', link: d.ig })
   if (d.fb) b3.push({ color: SOFT.fb, text: '追蹤 FB', link: d.fb })
   cards.push({ key: 'card3', canvas: drawContact(d, t), link: d.tel ? 'tel:' + d.tel.replace(/[^0-9+]/g, '') : (d.line || shareUrl), btns: b3 })
+  cards.forEach(c => { c.auto = c.btns; if (state.custom[c.key]) c.btns = state.custom[c.key] })
   return { t, cards }
 }
 
@@ -273,7 +296,8 @@ function render () {
     const b = document.createElement('div'); b.className = 'bub'; b.style.width = w + 'px'
     b.appendChild(c.canvas)
     if (c.btns.length) {
-      const bar = document.createElement('div'); bar.className = 'bar' + (c.btns.length >= 3 ? ' three' : '')
+      const bar = document.createElement('div'); bar.className = 'bar' + (c.btns.length >= 3 && d.btnLayout !== 'vertical' ? ' three' : '') + (d.btnLayout === 'vertical' ? ' v' : '') + (d.btnStyle === 'pill' ? ' pill' : '')
+      if (d.btnStyle === 'pill') bar.style.background = THEMES[d.theme].bg
       c.btns.forEach(x => { const e = document.createElement('div'); e.style.background = x.color; e.textContent = x.text; bar.appendChild(e) })
       b.appendChild(bar)
     }
@@ -281,6 +305,47 @@ function render () {
   }
   save(d)
   updateLink()
+  if (!F('btnEditor').contains(document.activeElement)) renderEditor()
+}
+
+// ---------- 按鈕編輯 ----------
+function renderEditor () {
+  const { cards } = build(data())
+  const box = F('btnEditor'); box.innerHTML = ''
+  for (const c of cards) {
+    const wrap = document.createElement('div'); wrap.className = 'be'
+    const custom = !!state.custom[c.key]
+    wrap.innerHTML = `<h3>${CARD_NAMES[c.key]}<span>${custom ? '已自訂' : '自動（照上面資料）'}</span></h3>`
+    c.btns.forEach((b, i) => {
+      const r = document.createElement('div'); r.className = 'brow'
+      r.innerHTML = `<input type="text" placeholder="按鈕文字" value="">` +
+        `<input type="url" class="lk" placeholder="連結 https:// 或 tel:" value="">` +
+        `<input type="color" value="${b.color}">` +
+        `<button type="button" class="mini x" title="刪除">✕</button>`
+      const [tx, lk, co, del] = r.children
+      tx.value = b.text; lk.value = b.link
+      const edit = () => { const list = own(c); list[i] = { text: tx.value, link: lk.value, color: co.value }; render() }
+      tx.oninput = edit; lk.oninput = edit; co.oninput = edit
+      del.onclick = () => { const list = own(c); list.splice(i, 1); render(); renderEditor() }
+      wrap.appendChild(r)
+    })
+    const tools = document.createElement('div'); tools.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap'
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'mini'; add.textContent = '＋ 加按鈕'
+    add.disabled = c.btns.length >= 4
+    add.onclick = () => { own(c).push({ text: '新按鈕', link: 'https://', color: THEMES[state.theme].sub }); render(); renderEditor() }
+    tools.appendChild(add)
+    if (custom) {
+      const rs = document.createElement('button'); rs.type = 'button'; rs.className = 'mini'; rs.textContent = '恢復自動'
+      rs.onclick = () => { delete state.custom[c.key]; render(); renderEditor() }
+      tools.appendChild(rs)
+    }
+    wrap.appendChild(tools)
+    box.appendChild(wrap)
+  }
+}
+function own (c) {
+  if (!state.custom[c.key]) state.custom[c.key] = c.btns.map(b => ({ ...b }))
+  return state.custom[c.key]
 }
 
 // ---------- 分享連結 ----------
@@ -294,6 +359,7 @@ async function makeLink (d, cards) {
   const vcard = {
     altText: `${d.name}${d.nick ? ' ' + d.nick : ''}｜數位名片`,
     size: d.size, ratio: d.ratio,
+    btnLayout: d.btnLayout, btnStyle: d.btnStyle,
     cards: cards.map(c => ({ bgColor: THEMES[d.theme].bg, image: `${SITE}${d.slug}/${c.key}.png?v=${version}`, link: c.link, btns: c.btns })),
   }
   const tpl = btoa(TEMPLATE_URL).replace(/=+$/, '')
@@ -365,16 +431,21 @@ function load (d) {
   if (THEMES[d.theme]) state.theme = d.theme
   if (SIZES[d.size]) state.size = d.size
   if (RATIOS[d.ratio]) state.ratio = d.ratio
+  if (LAYOUTS[d.btnLayout]) state.btnLayout = d.btnLayout
+  if (STYLES[d.btnStyle]) state.btnStyle = d.btnStyle
+  state.custom = d.custom || {}
   init()
 }
 function init () {
   chips(F('themes'), THEMES, 'theme', (k, v) => `<span class="sw" style="background:${v.accent}"></span>${v.name}`)
   chips(F('sizes'), SIZES, 'size', (k, v) => v)
   chips(F('ratios'), RATIOS, 'ratio', (k, v) => v)
+  chips(F('layouts'), LAYOUTS, 'btnLayout', (k, v) => v)
+  chips(F('styles'), STYLES, 'btnStyle', (k, v) => v)
   render()
 }
 fields.forEach(f => F(f).addEventListener('input', () => render()))
-try { const s = JSON.parse(localStorage.getItem('card-maker-draft') || 'null'); if (s) fields.forEach(f => { if (s[f] != null) F(f).value = s[f] }), THEMES[s.theme] && (state.theme = s.theme), SIZES[s.size] && (state.size = s.size), RATIOS[s.ratio] && (state.ratio = s.ratio) } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('card-maker-draft') || 'null'); if (s) fields.forEach(f => { if (s[f] != null) F(f).value = s[f] }), THEMES[s.theme] && (state.theme = s.theme), SIZES[s.size] && (state.size = s.size), RATIOS[s.ratio] && (state.ratio = s.ratio), LAYOUTS[s.btnLayout] && (state.btnLayout = s.btnLayout), STYLES[s.btnStyle] && (state.btnStyle = s.btnStyle), s.custom && (state.custom = s.custom) } catch (e) {}
 init()
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render)
 </script>
