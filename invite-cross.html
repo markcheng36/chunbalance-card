@@ -36,6 +36,8 @@
   input[type=text], input[type=date], input[type=url], textarea { width:100%; font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--text); }
   textarea { resize:vertical; min-height:62px; }
   .row { display:flex; gap:10px; } .row > div { flex:1; min-width:0; }
+  input[type=date] { min-width:0; max-width:100%; -webkit-appearance:none; appearance:none; min-height:42px; box-sizing:border-box; display:block; }
+  .sess { border-top:1px dashed var(--line); padding-top:8px; margin-top:8px; }
   .seg { display:flex; gap:6px; flex-wrap:wrap; }
   .seg button, .btn { font:inherit; font-weight:700; padding:9px 14px; border-radius:999px; border:1px solid var(--line); background:var(--bg); color:var(--text); cursor:pointer;
           -webkit-user-select:none; user-select:none; touch-action:manipulation; }
@@ -255,8 +257,9 @@ $('mode').addEventListener('click', () => setTimeout(syncMode, 0)); syncMode();
 function buildSessions(){
   const box = $('sessions'); box.innerHTML = '';
   [1, 2, 3].forEach(k => {
-    const d = document.createElement('div'); d.className = 'row'; d.style.marginBottom = '6px';
-    d.innerHTML = `<div><label>第 ${k} 場日期</label><input type="date" data-s="d"></div><div><label>名稱（留空自動寫「○月場次」）</label><input type="text" data-s="l"></div>`;
+    const d = document.createElement('div'); d.className = 'sess';
+    d.innerHTML = `<label>第 ${k} 場日期</label><input type="date" data-s="d">
+      <label>第 ${k} 場名稱（選填，留空會寫「○ 月場次」）</label><input type="text" data-s="l">`;
     const q = document.createElement('div'); q.innerHTML = `<label>第 ${k} 場報名連結</label><input type="url" data-s="q" placeholder="https://forms.gle/...">`;
     box.appendChild(d); box.appendChild(q);
     [d, q].forEach(el => el.querySelectorAll('[data-s]').forEach(inp => { const f = 's' + k + inp.dataset.s; inp.value = S[f] || ''; inp.addEventListener('input', () => { S[f] = inp.value; save(); render(); recheck && recheck(); }); }));
