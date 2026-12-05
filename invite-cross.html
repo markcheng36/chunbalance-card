@@ -504,12 +504,17 @@ function drawInvite(c, T, SS, top, avail, H, only){
   }
   if (SS.length) {
     const n = SS.length, gx = 24, cw = n === 1 ? 560 : (940 - gx*(n-1)) / n, x0 = n === 1 ? 540 - cw/2 : 70;
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0); const cur = SS.findIndex(x => x.d >= t0);
     SS.forEach((ss, i) => {
       const x = x0 + i*(cw + gx), h = sesH;
       c.save(); c.shadowColor = 'rgba(40,30,10,.2)'; c.shadowBlur = 24; c.shadowOffsetY = 10;
       const g = c.createLinearGradient(x, y, x + cw, y + h); g.addColorStop(0, M().hi); g.addColorStop(.5, M().mid); g.addColorStop(1, M().hi);
       c.fillStyle = g; rr(c, x, y, cw, h, 22); c.fill(); c.restore();
       c.fillStyle = '#FFFCF5'; rr(c, x + 5, y + 5, cw - 10, h - 10, 18); c.fill();
+      if (cur >= 0 && i >= cur && n > 1) { const now = i === cur, bt = now ? '本場' : '即將登場', bf = big ? 34 : 28; c.font = `900 ${bf}px ${SANS}`; sp(c, 3);
+        const bw = c.measureText(bt).width + 40, bh = bf + 18, bx = x + 22, by = y - bh/2;
+        c.fillStyle = now ? S.accent : '#FFFCF5'; rr(c, bx, by, bw, bh, bh/2); c.fill(); if (!now) { c.strokeStyle = M().mid; c.lineWidth = 2; rr(c, bx, by, bw, bh, bh/2); c.stroke(); }
+        c.fillStyle = now ? '#fff' : goldTxt(T); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(bt, bx + bw/2 + 1, by + bh/2 + 1); }
       const hasQ = ss.q && typeof qrcode === 'function';
       const qsz = hasQ ? Math.min(h - (big ? 80 : 64), n === 3 ? cw*0.5 : cw*0.42, big ? 200 : 160) : 0;
       const side = n === 1 || cw - qsz > 180;
