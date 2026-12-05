@@ -28,6 +28,13 @@
   .view { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px; text-align:center;
           -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
   #out { width:100%; max-width:420px; height:auto; display:block; margin:0 auto; border-radius:6px; box-shadow:0 4px 18px rgba(0,0,0,.12); }
+  body.wide main { max-width:1700px; } body.wide #out { max-width:100%; }
+  @media (min-width:860px) { body.wide .layout { grid-template-columns: minmax(0,1fr) 420px; } }
+  #zoom { display:none; } @media (max-width:859px) { body.wide #zoom { display:inline-block; } body.wide .view { padding:6px; } }
+  #zov { position:fixed; inset:0; background:rgba(0,0,0,.92); z-index:20; display:flex; align-items:center; justify-content:center; }
+  #zov img { max-width:100vw; max-height:100vh; }
+  @media (orientation:portrait) { #zov img.rot { max-width:none; max-height:none; width:100vh; height:auto; transform:rotate(90deg); } }
+  #zov p { position:fixed; bottom:14px; left:0; right:0; text-align:center; color:#ddd; font-size:14px; margin:0; }
   .acts { display:flex; gap:8px; justify-content:center; margin-top:12px; flex-wrap:wrap; }
   .panel { display:grid; gap:14px; }
   section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
@@ -79,6 +86,7 @@
     <div class="view">
       <canvas id="out" width="1080" height="1350" aria-label="邀請函預覽"></canvas>
       <div class="acts">
+        <button class="btn" id="zoom">放大預覽</button>
         <button class="btn main" id="dl">下載圖片</button>
         <button class="btn" id="share" hidden>分享</button>
       </div>
@@ -107,6 +115,7 @@
         <label for="tag">最上面的小標語</label><input type="text" id="tag">
         <label for="title">活動名稱（大標題，按 Enter 分成兩行）</label><textarea id="title" rows="2"></textarea>
         <label for="sub">副標</label><input type="text" id="sub">
+        <label for="free">醒目標語（顯示在日期下方，留空就不顯示）</label><input type="text" id="free" placeholder="例：區域分會免費參加">
         <label for="place">地點（顯示在日期旁邊）</label><input type="text" id="place">
         <div id="invbox">
           <label for="pts">交流重點（用「、」分開，最多 4 個）</label><input type="text" id="pts">
@@ -194,19 +203,19 @@ const DEF = {
   chapter:'', code:'', time:'6:30–8:40 A.M.',
   addr:'', fee:'',
   qr:'', qrt:'掃碼報名', size:1920, wl:'split', theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:4, event:'',
-  sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', h1n:'', h1c:'', h1q:'', h1t:'', h2n:'', h2c:'', h2q:'', h2t:'', pts:'拓展人脈、產業合作、資源整合、共創商機', mode:'invite', rules:'報名專講需邀請一位非BNI會員 三位區域會員\n問答獎品\n需在報名後備妥簡報 形象照 slogan（橫式16：9 PPT或Canva ppt連結）\n配合工作團隊線上確認簡報內容\n以上報名者需在報名後三天內備好 逾時未達成者會被取消資格喔！', s1l:'', s1d:'', s1q:'', s2l:'', s2d:'', s2q:'', s3l:'', s3d:'', s3q:'', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', place:'禾秝會館'
+  sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', h1n:'', h1c:'', h1q:'', h1t:'', h2n:'', h2c:'', h2q:'', h2t:'', pts:'拓展人脈、產業合作、資源整合、共創商機', mode:'invite', rules:'報名專講需邀請一位非BNI會員 三位區域會員\n問答獎品\n需在報名後備妥簡報 形象照 slogan（橫式16：9 PPT或Canva ppt連結）\n配合工作團隊線上確認簡報內容\n以上報名者需在報名後三天內備好 逾時未達成者會被取消資格喔！', s1l:'', s1d:'', s1q:'', s2l:'', s2d:'', s2q:'', s3l:'', s3d:'', s3q:'', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', free:'', place:'禾秝會館'
 };
 const PRE = {
-  thu:{ title:'區域\n2027 交流會', time:'10:00～12:00', addr:'', fee:'', spDate:'2027-01-07', qr:'https://forms.gle/TQWU8UKHMwDUaYN57', count:5,
+  thu:{ free:'區域分會免費參加', title:'區域\n2027 交流會', time:'10:00～12:00', addr:'', fee:'', spDate:'2027-01-07', qr:'https://forms.gle/TQWU8UKHMwDUaYN57', count:5,
     s1d:'2027-01-07', s1q:'https://forms.gle/TQWU8UKHMwDUaYN57', s2d:'2027-02-11', s2q:'https://forms.gle/J8KzewJnQVRLjrRY9',
-    h1n:'盧澤廣', h1c:'大賀分會', h1q:'https://line.me/ti/p/DCZwLj5jx6', h1p:'assets/cross/thu_h1.jpg',
-    h2n:'李家卉', h2c:'大祐分會', h2q:'https://line.me/ti/p/WwecaybCnh', h2p:'assets/cross/thu_h2.jpg',
+    h1n:'盧澤廣', h1c:'大賀分會', h1q:'', h1p:'assets/cross/thu_h1.jpg',
+    h2n:'李家卉', h2c:'大祐分會', h2q:'', h2p:'assets/cross/thu_h2.jpg',
     sp:['大賀分會','大祐分會','大榕分會','區域分會一','區域分會二','','',''].map(c => ({n:'',c,j:'',t:'',g:''})) }
 };
 Object.assign(DEF, PRE[G] || {});
 function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
-const URLK = {mode:'md', rules:'ru', s1l:'l1', s1d:'t1', s1q:'u1', s2l:'l2', s2d:'t2', s2q:'u2', s3l:'l3', s3d:'t3', s3q:'u3', h1n:'a1', h1c:'b1', h1q:'d1', h1t:'e1', h2n:'a2', h2c:'b2', h2q:'d2', h2t:'e2', code:'k', title:'ti', pts:'pt', tag:'tg', sub:'sb', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', wl:'wl', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
+const URLK = {mode:'md', rules:'ru', s1l:'l1', s1d:'t1', s1q:'u1', s2l:'l2', s2d:'t2', s2q:'u2', s3l:'l3', s3d:'t3', s3q:'u3', h1n:'a1', h1c:'b1', h1q:'d1', h1t:'e1', h2n:'a2', h2c:'b2', h2q:'d2', h2t:'e2', code:'k', title:'ti', pts:'pt', tag:'tg', sub:'sb', free:'fr', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', wl:'wl', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
 const THEMES = {
   cream:{ bg(c,H){ const g=c.createRadialGradient(540,0,0,540,0,H*1.05); g.addColorStop(0,'#FFFDF7'); g.addColorStop(.5,'#F8F1E4'); g.addColorStop(1,'#EFE3CF'); return g; },
           ink:'#3A2A1E', gold:'#A87A2C', script:'#8A6A3E', line:'#C9A25E', pillBg:'#3A2A1E', pillFg:'#fff', ring:'#F8F1E4', foot:'#3A2A1E', bni:'#CF2030' },
@@ -231,6 +240,7 @@ const out = $('out'), ctx = out.getContext('2d');
 // ---------- state ----------
 let S = JSON.parse(JSON.stringify(DEF));
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) Object.assign(S, s, {sp: (s.sp||DEF.sp).concat(DEF.sp).slice(0,8)}); } catch(e) {}
+if (G === 'thu' && !S.m2) { S.h1q = ''; S.h2q = ''; if (!S.free) S.free = DEF.free; S.m2 = 1; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} }
 try {
   const q = new URLSearchParams(location.search);
   if (q.has('s')) { const o = unpack(q.get('s')); for (const k in URLK) if (o && o[URLK[k]] != null) q.set(URLK[k], o[URLK[k]]); }
@@ -246,7 +256,7 @@ function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0
 { const dow = {tue:2, wed:3, thu:4}[G], d = new Date(); d.setDate(d.getDate() + (dow - d.getDay() + 7) % 7); const t0 = ymd(new Date()); $('date').value = DEF.spDate && DEF.spDate >= t0 ? DEF.spDate : ymd(d); }
 
 // ---------- form ----------
-['title','tag','sub','place','pts','rules','chapter','time','addr','fee','qr','qrt','event'].forEach(k => { $(k).value = S[k] || ''; $(k).addEventListener('input', () => { S[k] = $(k).value; save(); render(); }); });
+['title','tag','sub','free','place','pts','rules','chapter','time','addr','fee','qr','qrt','event'].forEach(k => { $(k).value = S[k] || ''; $(k).addEventListener('input', () => { S[k] = $(k).value; save(); render(); }); });
 $('date').addEventListener('input', render);
 $('code').value = S.code || S.codeKeep || '';
 $('nowm').checked = !!S.code; $('wmbox').hidden = !S.code;
@@ -502,7 +512,7 @@ function drawInvite(c, T, SS, top, avail, H, only){
   rlh *= rk; RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : []; rulH = RL.length ? 70 + RL.length*rlh : 0; rlh /= rk;
   const bdg = SS.length > 1 ? (big ? 28 : 24) : 0;
   const need = bdg + ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0);
-  const k = need > avail ? Math.max(.6, avail / need) : 1; ptsH *= k; sesH *= k; rlh *= k * rk; RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : []; rulH = RL.length ? (70*k + RL.length*rlh) : 0;
+  const k = need > avail ? Math.max(.42, avail / need) : 1; ptsH *= k; sesH *= k; rlh *= k * rk; RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : []; rulH = RL.length ? (70*k + RL.length*rlh) : 0;
   const gapY = (avail - bdg*k - (ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0))) / ((pts.length ? 1 : 0) + (SS.length ? 1 : 0) + (rules.length ? 1 : 0) + 1);
   let y = top + Math.max(0, gapY) * 0.6;
   if (pts.length) {
@@ -600,10 +610,10 @@ function drawTeaser(c, T, top, avail, H){
   c.fillStyle = S.accent; c.font = `900 ${f2}px ${SERIF}`; sp(c, 6); c.fillText('即將公布・敬請期待', tx + 3, by2 + bh/2 + f2 + 14);
   if (hasQR) { const qx = bx + bw - 60 - qs, qy = by2 + (bh - qs - 30) / 2; if (drawQR(c, S.qr.trim(), qx, qy, qs)) { c.fillStyle = goldTxt(T); c.font = `700 24px ${SANS}`; sp(c, 1); c.fillText(S.qrt || '', qx + qs/2, qy + qs + 30); } }
 }
-function drawPhotoRect(c, p, x, y, w, h, r){
+function drawPhotoRect(c, p, x, y, w, h, r, topB){
   const iw = p.img.width, ih = p.img.height, k = Math.max(w/iw, h/ih) * p.z, d = Math.max(w, h);
   c.save(); rr(c, x, y, w, h, r); c.clip();
-  c.drawImage(p.img, x + w/2 - iw*k/2 + p.ox*d, y + h/2 - ih*k/2 + p.oy*d, iw*k, ih*k);
+  c.drawImage(p.img, x + w/2 - iw*k/2 + p.ox*d, (topB ? y + (h - ih*k)*0.12 : y + h/2 - ih*k/2) + p.oy*d, iw*k, ih*k);
   c.restore();
 }
 function drawHosts(c, T, hosts, y, hb, H){
@@ -616,15 +626,15 @@ function drawHosts(c, T, hosts, y, hb, H){
     c.fillStyle = g; rr(c, x, y, cw, hb, 22); c.fill(); c.restore();
     c.fillStyle = '#FFFCF5'; rr(c, x + 5, y + 5, cw - 10, hb - 10, 18); c.fill();
     const pw = Math.round(cw * 0.44), px = rev ? x + cw - 5 - pw : x + 5;
-    if (h.p) drawPhotoRect(c, h.p, px, y + 5, pw, hb - 10, 18);
+    if (h.p) drawPhotoRect(c, h.p, px, y + 5, pw, hb - 10, 18, true);
     else { c.fillStyle = '#EFE3CF'; rr(c, px, y + 5, pw, hb - 10, 18); c.fill(); c.fillStyle = M().dark; c.font = `900 ${Math.round(pw*.4)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 0); c.fillText(h.n.slice(0, 1), px + pw/2, y + hb/2); }
     const tx0 = rev ? x + 14 : px + pw + 14, tw = cw - pw - 33, tcx = tx0 + tw/2;
     const big = H === 1920;
     const pad = big ? 24 : 16;
     c.font = `900 ${big ? 24 : 20}px ${SANS}`; sp(c, 4); const lw = c.measureText('主辦人').width + 36, lh = big ? 38 : 32;
-    let nf = big ? 50 : 40; c.font = `900 ${nf}px ${SANS}`; sp(c, 4); while (c.measureText(h.n).width > tw && nf > 22) { nf--; c.font = `900 ${nf}px ${SANS}`; }
+    let nf = h.q ? (big ? 50 : 40) : (big ? 62 : 52); c.font = `900 ${nf}px ${SANS}`; sp(c, 4); while (c.measureText(h.n).width > tw && nf > 22) { nf--; c.font = `900 ${nf}px ${SANS}`; }
     let cf = 0; const ct = h.c ? '（' + h.c + '）' : '';
-    if (ct) { cf = big ? 30 : 24; c.font = `900 ${cf}px ${SANS}`; sp(c, 2); while (c.measureText(ct).width > tw && cf > 14) { cf--; c.font = `900 ${cf}px ${SANS}`; } }
+    if (ct) { cf = h.q ? (big ? 30 : 24) : (big ? 36 : 30); c.font = `900 ${cf}px ${SANS}`; sp(c, 2); while (c.measureText(ct).width > tw && cf > 14) { cf--; c.font = `900 ${cf}px ${SANS}`; } }
     const cap = h.q ? (h.t || ('掃描 QR Code 聯絡' + ([...h.n].length === 3 ? h.n.slice(1) : h.n))) : '';
     let ff = big ? 22 : 18; if (cap) { c.font = `700 ${ff}px ${SANS}`; sp(c, 0); while (c.measureText(cap).width > tw - 20 && ff > 11) { ff--; c.font = `700 ${ff}px ${SANS}`; } }
     const bh = cap ? ff + 14 : 0, nameH = nf + (ct ? 8 + cf : 0), inner = hb - 2*pad;
@@ -676,7 +686,7 @@ let tok = 0, pending = false;
 function render(){ if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; doRender(); }); }
 async function doRender(){
   const my = ++tok;
-  const all = [S.rules, S.s1l, S.s2l, S.s3l, '月場次專講報名須知掃碼報名', S.h1n, S.h1c, S.h1t, S.h2n, S.h2c, S.h2t, '主辦人掃描 QR Code 聯絡', S.title, S.pts, '交流重點即將公布敬請期待？', S.tag, S.sub, S.place, S.chapter, S.time, S.addr, S.fee, S.qrt, S.event, '會議邀請函本週專講地址入席費週日一二三四五六講者姓名產業別代表專講題目0123456789/×（）'].concat(S.sp.flatMap(s => [s.n, s.j, s.t, s.g, s.c])).join('');
+  const all = [S.rules, S.s1l, S.s2l, S.s3l, '月場次專講報名須知掃碼報名', S.h1n, S.h1c, S.h1t, S.h2n, S.h2c, S.h2t, '主辦人掃描 QR Code 聯絡', S.title, S.pts, '交流重點即將公布敬請期待？', S.tag, S.sub, S.free, '★', S.place, S.chapter, S.time, S.addr, S.fee, S.qrt, S.event, '會議邀請函本週專講地址入席費週日一二三四五六講者姓名產業別代表專講題目0123456789/×（）'].concat(S.sp.flatMap(s => [s.n, s.j, s.t, s.g, s.c])).join('');
   try { await Promise.all([
     document.fonts.load(`900 60px "Noto Serif TC"`, all), document.fonts.load(`700 34px "Noto Serif TC"`, all),
     document.fonts.load(`900 40px "Noto Sans TC"`, all), document.fonts.load(`700 26px "Noto Sans TC"`, all),
@@ -686,7 +696,7 @@ async function doRender(){
 }
 const LC = document.createElement('canvas'), RC = document.createElement('canvas');
 function draw(){
-  const T = THEMES[S.theme];
+  const T = THEMES[S.theme]; document.body.classList.toggle('wide', S.size === 1080);
   if (S.size === 1080) {
     W = 1920; if (out.width !== 1920) out.width = 1920; if (out.height !== 1080) out.height = 1080;
     const c = ctx; c.clearRect(0, 0, 1920, 1080);
@@ -793,6 +803,13 @@ function drawCore(c, H, part){
   });
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   yy += ih + 46;
+  const fr = (S.free || '').trim();
+  if (fr) { let f = 44; c.font = `900 ${f}px ${SANS}`; sp(c, 6); const ft = '★ ' + fr + ' ★'; while (c.measureText(ft).width > 860 && f > 24) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
+    const fw = c.measureText(ft).width + 80, fh = f + 34, fx0 = 540 - fw/2, fy0 = yy - 22;
+    c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 14; c.shadowOffsetY = 5; c.fillStyle = S.accent; rr(c, fx0, fy0, fw, fh, fh/2); c.fill(); c.restore();
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; rr(c, fx0 + 6, fy0 + 6, fw - 12, fh - 12, (fh - 12)/2); c.stroke();
+    c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ft, 543, fy0 + fh/2 + 2); c.textBaseline = 'alphabetic';
+    yy = fy0 + fh + 40; }
   if (part === 'head') return yy - 46;
   if (part === 'right') { c.clearRect(0, 0, 1080, H); yy = 70; }
 
@@ -838,7 +855,7 @@ function drawCore(c, H, part){
   if (!footH) bottom = H - (H === 1920 ? 100 : 46);
   if (part === 'left') { if (hosts.length) { const hb2 = Math.min(440, bottom - yy + 26); drawHosts(c, T, hosts, yy - 26 + (bottom - yy + 26 - hb2)/2, hb2, H); } return; }
   let hb = H === 1920 ? 380 : 290;
-  if (INV && hosts.length && part === 'all') { const need = inviteH(c, SS, H) + hb + 26; const room = bottom - cardsTop; if (need > room) hb = Math.max(H === 1920 ? 320 : 240, hb - (need - room)); }
+  if (INV && hosts.length && part === 'all') { const need = inviteH(c, SS, H) + hb + 26; const room = bottom - cardsTop; if (need > room) hb = Math.max(hosts.some(h => h.q) ? (H === 1920 ? 320 : 240) : (H === 1920 ? 240 : 180), hb - (need - room)); }
   if (hosts.length && part === 'all') { drawHosts(c, T, hosts, bottom - hb, hb, H); bottom -= hb + 26; }
 
   // cards
@@ -925,6 +942,7 @@ try {
 $('grp').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === G); b.addEventListener('click', () => { if (b.dataset.v === G) return; save(); try { localStorage.setItem('chun-invite-cross-grp', b.dataset.v); } catch(e) {} location.href = location.pathname + '?g=' + b.dataset.v; }); });
 $('grpnote').textContent = GRPS[G] + '的內容會各自記住，切換不會互相蓋掉。' + (PRE[G] ? '' : '這一場還沒有預設內容，填好後下次打開就會在。');
 try { localStorage.setItem('chun-invite-cross-grp', G); } catch(e) {}
+$('zoom').addEventListener('click', () => { const o = document.createElement('div'); o.id = 'zov'; const im = new Image(); im.src = out.toDataURL('image/jpeg', .85); if (S.size === 1080) im.className = 'rot'; o.appendChild(im); const t = document.createElement('p'); t.textContent = '點一下關閉'; o.appendChild(t); o.addEventListener('click', () => o.remove()); document.body.appendChild(o); });
 $('mklink').addEventListener('click', async () => {
   const o = {}; for (const k in URLK) if (S[k] !== '' && S[k] != null && String(S[k]) !== String(DEF[k])) o[URLK[k]] = S[k];
   const u = location.origin + location.pathname + '?g=' + G + (Object.keys(o).length ? '&s=' + pack(o) : '');
