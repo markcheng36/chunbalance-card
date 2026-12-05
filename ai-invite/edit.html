@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>編輯邀約內容</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root {
+  --paper: #fbf7f2; --card: #ffffff; --ink: #2b2a3d; --soft: #6d6a80; --line: #e3d6c6;
+  --rose: #d9534f; --mint: #7fb8a4;
+  --hand: "LXGW WenKai TC", "Kaiti TC", "DFKai-SB", serif;
+  --body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 15px/1.6 var(--body);
+  padding-top: env(safe-area-inset-top, 0px); }
+.wrap { max-width: 640px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 140px; }
+h1 { font: 700 26px/1.3 var(--hand); margin: 4px 0 2px; }
+.back { color: var(--soft); text-decoration: none; font-size: 14px; }
+.hint { color: var(--soft); font-size: 13px; margin: 4px 0 14px; }
+.hint code { background: #f1e9df; border-radius: 4px; padding: 0 4px; color: var(--ink); }
+details { background: var(--card); border: 1.5px solid var(--line); border-radius: 12px; margin-bottom: 10px; }
+summary { cursor: pointer; padding: 12px 14px; font-weight: 700; list-style: none; display: flex; justify-content: space-between; }
+summary::after { content: "＋"; color: var(--soft); }
+details[open] summary::after { content: "－"; }
+.sec { padding: 0 14px 14px; display: grid; gap: 10px; }
+label { display: grid; gap: 4px; font-size: 13px; color: var(--soft); }
+input, textarea { font: 15px/1.5 var(--body); color: var(--ink); background: #fffdf9; border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 10px; width: 100%; }
+textarea { min-height: 64px; resize: vertical; }
+input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1px; border-color: transparent; }
+.opt { border: 1px dashed var(--line); border-radius: 10px; padding: 10px; display: grid; gap: 8px; }
+.opt b { font-size: 13px; color: var(--ink); }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 1.5px dashed var(--line);
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.bar-in { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.btn { font: 500 15px/1 var(--body); color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 12px 6px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); text-align: center; text-decoration: none; }
+.btn.primary { background: var(--rose); color: #fff; }
+.btn:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+.link { font-size: 12px; color: var(--soft); word-break: break-all; margin-top: 8px; max-height: 3.2em; overflow: hidden; }
+.status { font-size: 13px; color: var(--mint); min-height: 1.4em; }
+</style>
+</head>
+<body data-editor="1">
+<div class="wrap">
+  <a class="back" href="./">← 回到全部邀約</a>
+  <h1 id="h">編輯邀約內容</h1>
+  <p class="hint">改好後按「複製連結」，傳出去的就是你改過的版本。原本的網址不會變。<br>
+  可以用的代號：<code>{who}</code> 邀請人名字、<code>{a}</code><code>{b}</code><code>{c}</code> 第一、二、三題的答案、<code>{n}</code> 按「不要」的次數。多行的欄位，一行就是一句。</p>
+  <div id="form"></div>
+  <p class="status" id="status"></p>
+</div>
+<div class="bar"><div class="bar-in">
+  <a class="btn" id="preview" href="#" target="_blank" rel="noopener">預覽</a>
+  <button class="btn primary" id="copy" type="button">複製連結</button>
+  <button class="btn" id="reset" type="button">恢復預設</button>
+</div><div class="link" id="link"></div></div>
+
+<script src="scenarios.js?v=1"></script>
+<script src="engine.js?v=1"></script>
+<script>
+(function () {
+  const FILES = { date: "date", body: "body", bni: "bni", volunteer: "volunteer", market: "market", one21: "121" };
+  const params = new URLSearchParams(location.search);
+  const key = FILES[params.get("k")] ? params.get("k") : "date";
+  const BASE = window.AI_INVITE_DEFAULTS[key];
+  const STORE = "ai-invite-draft-" + key;
+  let S = AIInvite.clone(BASE);
+  let resetArmed = false;
+
+  function loadDraft() {
+    try { const d = JSON.parse(localStorage.getItem(STORE) || "null"); if (d) S = AIInvite.apply(BASE, d); } catch (e) {}
+  }
+  function saveDraft(d) { try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (e) {} }
+
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  let uid = 0;
+  function field(label, path, multi, lines) {
+    const id = "f" + (uid++);
+    const v = path.split(".").reduce((x, k) => x[k], S);
+    const val = lines ? (v || []).join("\n") : (v || "");
+    return '<label for="' + id + '">' + label +
+      (multi || lines
+        ? '<textarea id="' + id + '" data-path="' + path + '"' + (lines ? ' data-lines="1"' : "") + ">" + esc(val) + "</textarea>"
+        : '<input id="' + id + '" data-path="' + path + '" value="' + esc(val) + '">') + "</label>";
+  }
+  function sec(title, body, open) { return "<details" + (open ? " open" : "") + "><summary>" + title + '</summary><div class="sec">' + body + "</div></details>"; }
+
+  function render() {
+    uid = 0;
+    document.getElementById("h").textContent = "編輯：" + BASE.label;
+    let h = "";
+    h += sec("基本設定", field("邀請人名字（填進 {who}）", "who") + field("左上角名稱", "brand"), true);
+    h += sec("開場對話", field("開場的幾句話", "intro", false, true) + field("主要問題", "ask", true) + field("問題下方的小字", "sub0"));
+    h += sec("按不到的「不要」", field("「不要」按鈕依序變成（6 行）", "noText", false, true) +
+      field("每閃一次下方的吐槽（6 行，第 6 行是按鈕消失時）", "noSub", false, true) + field("按鈕消失後的字", "goneNote"));
+    h += sec("答應後的慶祝", field("大標題", "yay.0") + field("小字", "yay.1") + field("開始問三題前的話", "planIntro", false, true));
+    const names = ["第一題（答案 = {a}）", "第二題（答案 = {b}）", "第三題（答案 = {c}）"];
+    S.questions.forEach((q, i) => {
+      let b = field("題目", "questions." + i + ".q");
+      q.opts.forEach((o, j) => {
+        const p = "questions." + i + ".opts." + j + ".";
+        b += '<div class="opt"><b>選項 ' + (j + 1) + "</b>" + field("按鈕上的字", p + "btn") + field("AI 的回覆", p + "reply", true) + field("寫進信裡的字", p + "word") + "</div>";
+      });
+      h += sec(names[i], b);
+    });
+    h += sec("最後的信", field("打開信之前 AI 說的話", "letter.intro") + field("信的標題", "letter.title") +
+      field("信的內容（一行一句，{a}{b}{c} 會自動變粗體）", "letter.lines", false, true) +
+      field("PS（有按過「不要」時）", "letter.ps", true) + field("PS（一次就按好啊時，可留空）", "letter.psZero", true) +
+      field("署名", "letter.sign") + field("印章上的字（可換行）", "letter.stamp", true) +
+      field("額外按鈕的字（可留空）", "letter.cta.text") + field("額外按鈕的網址（https 開頭）", "letter.cta.href") +
+      field("分享按鈕的字", "letter.shareBtn") + field("分享出去的文字", "letter.shareText", true));
+    document.getElementById("form").innerHTML = h;
+  }
+
+  function setPath(path, v) {
+    const ks = path.split("."); let x = S;
+    for (let i = 0; i < ks.length - 1; i++) x = x[ks[i]];
+    x[ks[ks.length - 1]] = v;
+  }
+  let link = "";
+  async function update() {
+    const d = AIInvite.diff(BASE, S);
+    saveDraft(d);
+    const url = new URL(FILES[key] + ".html", location.href);
+    if (Object.keys(d).length) url.searchParams.set("d", await AIInvite.pack(d));
+    link = url.toString();
+    document.getElementById("preview").href = link;
+    document.getElementById("link").textContent = link;
+  }
+  document.getElementById("form").addEventListener("input", e => {
+    const el = e.target; if (!el.dataset.path) return;
+    setPath(el.dataset.path, el.dataset.lines ? el.value.split("\n") : el.value);
+    if (el.dataset.lines) { // 去掉結尾空行
+      const arr = el.value.split("\n"); while (arr.length > 1 && !arr[arr.length - 1].trim()) arr.pop();
+      setPath(el.dataset.path, arr);
+    }
+    update();
+  });
+  const status = document.getElementById("status");
+  document.getElementById("copy").addEventListener("click", async () => {
+    await update();
+    try { await navigator.clipboard.writeText(link); status.textContent = "已複製連結，可以直接貼給對方。"; }
+    catch (e) { status.textContent = "請長按下方網址複製。"; }
+  });
+  const resetBtn = document.getElementById("reset");
+  resetBtn.addEventListener("click", () => {
+    if (!resetArmed) { resetArmed = true; resetBtn.textContent = "再按一次確認"; setTimeout(() => { resetArmed = false; resetBtn.textContent = "恢復預設"; }, 3000); return; }
+    resetArmed = false; resetBtn.textContent = "恢復預設";
+    S = AIInvite.clone(BASE); render(); update(); status.textContent = "已恢復成預設內容。";
+  });
+
+  loadDraft(); render(); update();
+})();
+</script>
+</body>
+</html>

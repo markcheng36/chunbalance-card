@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI 代邀小幫手</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root {
+  --paper: #fbf7f2; --dot: #e6dccf; --card: #ffffff; --ink: #2b2a3d; --soft: #6d6a80; --line: #e3d6c6;
+  --rose: #d9534f; --mint: #7fb8a4;
+  --hand: "LXGW WenKai TC", "Kaiti TC", "DFKai-SB", serif;
+  --body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); background-image: radial-gradient(var(--dot) 1.2px, transparent 1.3px); background-size: 18px 18px;
+  color: var(--ink); font: 15px/1.6 var(--body); padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.wrap { max-width: 720px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 22px 40px; }
+h1 { font: 700 30px/1.3 var(--hand); margin: 0; }
+.lead { color: var(--soft); margin: 6px 0 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.card { background: var(--card); border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.card h2 { font: 700 20px/1.3 var(--hand); margin: 0; }
+.card p { margin: 0; color: var(--soft); font-size: 14px; flex: 1; }
+.url { font-size: 12px; color: var(--soft); word-break: break-all; }
+.row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.btn { font: 500 14px/1 var(--body); color: var(--ink); background: #fff; border: 2px solid var(--ink); border-radius: 10px; padding: 10px 4px; cursor: pointer; box-shadow: 2px 2px 0 var(--ink); text-align: center; text-decoration: none; }
+.btn.primary { background: var(--rose); color: #fff; }
+.btn:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
+.btn:focus-visible { outline: 3px solid var(--mint); outline-offset: 2px; }
+.note { color: var(--soft); font-size: 13px; margin-top: 18px; }
+.toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 8px 14px; border-radius: 99px; font-size: 14px; opacity: 0; transition: .25s; pointer-events: none; }
+.toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>AI 代邀小幫手</h1>
+  <p class="lead">不好意思開口的邀請，交給 AI 小幫手來問。每個邀約都是獨立的網頁，直接把連結傳給對方就好。</p>
+  <div class="grid" id="grid"></div>
+  <p class="note">按「編輯」可以改題目、選項、AI 的回覆和信的內容，改完會產生新的連結，原本的預設內容不會被改掉。</p>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const ITEMS = [
+  ["date", "date", "約會邀請", "派 AI 幫你約喜歡的人吃飯。"],
+  ["body", "body", "邀朋友來調身體", "邀常喊腰痠的朋友來鈞衡舍，最後可以直接預約。"],
+  ["bni", "bni", "邀來賓參加 BNI 早餐會", "邀想拓展人脈的朋友來分會看看。"],
+  ["one21", "121", "邀約 BNI 一對一（121）", "跟分會夥伴約一次 121，互相認識生意。"],
+  ["volunteer", "volunteer", "邀志工來守護日", "找一起做公益的夥伴。"],
+  ["market", "market", "邀朋友來逛市集", "擺攤時揪朋友來攤位找你。"]
+];
+const grid = document.getElementById("grid");
+grid.innerHTML = ITEMS.map(([k, f, t, d]) => {
+  const url = new URL(f + ".html", location.href).toString();
+  return '<article class="card"><h2>' + t + "</h2><p>" + d + '</p><div class="url">' + url + '</div><div class="row">' +
+    '<a class="btn primary" href="' + f + '.html" target="_blank" rel="noopener">開啟</a>' +
+    '<a class="btn" href="edit.html?k=' + k + '">編輯</a>' +
+    '<button class="btn" type="button" data-url="' + url + '">複製連結</button></div></article>';
+}).join("");
+let tt;
+grid.addEventListener("click", async e => {
+  const b = e.target.closest("button[data-url]"); if (!b) return;
+  const t = document.getElementById("toast");
+  try { await navigator.clipboard.writeText(b.dataset.url); t.textContent = "已複製連結"; }
+  catch (err) { t.textContent = "請長按網址複製"; }
+  t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 1800);
+});
+</script>
+</body>
+</html>
