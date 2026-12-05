@@ -47,45 +47,45 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
 .btn:active { transform: translate(1px,1px); box-shadow: 1px 1px 0 var(--ink); }
 .link { font-size: 12px; color: var(--soft); word-break: break-all; margin-top: 8px; max-height: 3.2em; overflow: hidden; }
 .status { font-size: 13px; color: var(--mint); min-height: 1.4em; }
+.pw { max-width: 640px; margin: 0 auto 8px; }
+.link.warn { color: var(--rose); }
 </style>
 </head>
 <body data-editor="1">
 <div class="wrap">
   <a class="back" href="./">← 回到全部邀約</a>
   <h1 id="h">編輯邀約內容</h1>
-  <p class="hint">改好後按「複製連結」，傳出去的就是你改過的版本。原本的網址不會變。<br>
+  <p class="hint">改好後按「儲存」。之後任何人打開這個邀約的網址，看到的都是你存好的版本，下次回來也會接著改。<br>
   可以用的代號：<code>{who}</code> 邀請人名字、<code>{a}</code><code>{b}</code><code>{c}</code> 第一、二、三題的答案、<code>{n}</code> 按「不要」的次數。多行的欄位，一行就是一句。</p>
   <div id="form"></div>
   <p class="status" id="status"></p>
 </div>
-<div class="bar"><div class="bar-in">
-  <a class="btn" id="preview" href="#" target="_blank" rel="noopener">預覽</a>
-  <button class="btn primary" id="copy" type="button">複製連結</button>
+<div class="bar">
+  <div class="pw" id="pwRow" hidden><label for="pw">儲存密碼（只要輸入一次，這支手機會記住）<input id="pw" type="password" autocomplete="current-password"></label></div>
+  <div class="bar-in">
+  <button class="btn primary" id="save" type="button">儲存</button>
+  <a class="btn" id="preview" href="#" target="_blank" rel="noopener">看網頁</a>
   <button class="btn" id="reset" type="button">恢復預設</button>
 </div><div class="link" id="link"></div></div>
 
-<script src="scenarios.js?v=1"></script>
-<script src="engine.js?v=1"></script>
+<script src="scenarios.js?v=3"></script>
+<script src="engine.js?v=3"></script>
 <script>
 (function () {
   const FILES = { date: "date", body: "body", bni: "bni", volunteer: "volunteer", market: "market", one21: "121" };
   const params = new URLSearchParams(location.search);
   const key = FILES[params.get("k")] ? params.get("k") : "date";
   const BASE = window.AI_INVITE_DEFAULTS[key];
-  const STORE = "ai-invite-draft-" + key;
+  const PW = "ai-invite-pw";
   let S = AIInvite.clone(BASE);
-  let resetArmed = false;
-
-  function loadDraft() {
-    try { const d = JSON.parse(localStorage.getItem(STORE) || "null"); if (d) S = AIInvite.apply(BASE, d); } catch (e) {}
-  }
-  function saveDraft(d) { try { localStorage.setItem(STORE, JSON.stringify(d)); } catch (e) {} }
+  let resetArmed = false, dirty = false, saving = false;
+  const pageUrl = new URL(FILES[key] + ".html", location.href).toString();
 
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let uid = 0;
   function field(label, path, multi, lines) {
     const id = "f" + (uid++);
-    const v = path.split(".").reduce((x, k) => x[k], S);
+    const v = path.split(".").reduce((x, k) => (x == null ? x : x[k]), S);
     const val = lines ? (v || []).join("\n") : (v || "");
     return '<label for="' + id + '">' + label +
       (multi || lines
@@ -93,7 +93,6 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
         : '<input id="' + id + '" data-path="' + path + '" value="' + esc(val) + '">') + "</label>";
   }
   function sec(title, body, open) { return "<details" + (open ? " open" : "") + "><summary>" + title + '</summary><div class="sec">' + body + "</div></details>"; }
-
   function render() {
     uid = 0;
     document.getElementById("h").textContent = "編輯：" + BASE.label;
@@ -126,39 +125,62 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
     for (let i = 0; i < ks.length - 1; i++) x = x[ks[i]];
     x[ks[ks.length - 1]] = v;
   }
-  let link = "";
-  async function update() {
-    const d = AIInvite.diff(BASE, S);
-    saveDraft(d);
-    const url = new URL(FILES[key] + ".html", location.href);
-    if (Object.keys(d).length) url.searchParams.set("d", await AIInvite.pack(d));
-    link = url.toString();
-    document.getElementById("preview").href = link;
-    document.getElementById("link").textContent = link;
-  }
+  const status = document.getElementById("status");
+  const linkEl = document.getElementById("link");
+  const pwRow = document.getElementById("pwRow");
+  const pwIn = document.getElementById("pw");
+  function getPw() { try { return localStorage.getItem(PW) || ""; } catch (e) { return ""; } }
+  function setPw(v) { try { if (v) localStorage.setItem(PW, v); else localStorage.removeItem(PW); } catch (e) {} }
+  function showState(text, warn) { linkEl.textContent = text; linkEl.classList.toggle("warn", !!warn); }
+  document.getElementById("preview").href = pageUrl;
+
   document.getElementById("form").addEventListener("input", e => {
     const el = e.target; if (!el.dataset.path) return;
-    setPath(el.dataset.path, el.dataset.lines ? el.value.split("\n") : el.value);
-    if (el.dataset.lines) { // 去掉結尾空行
+    if (el.dataset.lines) {
       const arr = el.value.split("\n"); while (arr.length > 1 && !arr[arr.length - 1].trim()) arr.pop();
       setPath(el.dataset.path, arr);
-    }
-    update();
+    } else setPath(el.dataset.path, el.value);
+    dirty = true; showState("有改動還沒儲存", true);
   });
-  const status = document.getElementById("status");
-  document.getElementById("copy").addEventListener("click", async () => {
-    await update();
-    try { await navigator.clipboard.writeText(link); status.textContent = "已複製連結，可以直接貼給對方。"; }
-    catch (e) { status.textContent = "請長按下方網址複製。"; }
+  window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  document.getElementById("save").addEventListener("click", async () => {
+    if (saving) return;
+    if (!AIInvite.hasApi) { status.textContent = "儲存功能還沒接上，請等馬克的設定完成。"; return; }
+    const pw = getPw() || pwIn.value.trim();
+    if (!pw) { pwRow.hidden = false; pwIn.focus(); status.textContent = "第一次儲存，請先輸入密碼。"; return; }
+    saving = true; status.textContent = "儲存中…";
+    try {
+      const j = await AIInvite.save(key, AIInvite.diff(BASE, S), pw);
+      if (j.ok) {
+        setPw(pw); pwRow.hidden = true; dirty = false;
+        status.textContent = "已儲存（" + j.time + "）。打開網址就是這個版本。";
+        showState(pageUrl);
+      } else {
+        if (/密碼/.test(j.msg || "")) { setPw(""); pwRow.hidden = false; pwIn.value = ""; }
+        status.textContent = "沒有存成功：" + (j.msg || "請再試一次");
+      }
+    } catch (e) {
+      status.textContent = "沒有存成功：網路有問題，請再按一次。";
+    } finally { saving = false; }
   });
+
   const resetBtn = document.getElementById("reset");
   resetBtn.addEventListener("click", () => {
     if (!resetArmed) { resetArmed = true; resetBtn.textContent = "再按一次確認"; setTimeout(() => { resetArmed = false; resetBtn.textContent = "恢復預設"; }, 3000); return; }
     resetArmed = false; resetBtn.textContent = "恢復預設";
-    S = AIInvite.clone(BASE); render(); update(); status.textContent = "已恢復成預設內容。";
+    S = AIInvite.clone(BASE); render(); dirty = true;
+    status.textContent = "已換回預設內容，按「儲存」才會生效。"; showState("有改動還沒儲存", true);
   });
 
-  loadDraft(); render(); update();
+  (async function init() {
+    status.textContent = "讀取已儲存的內容…";
+    const d = await AIInvite.loadSaved(key, 6000);
+    if (d) S = AIInvite.apply(BASE, d);
+    render();
+    status.textContent = d ? "這是你上次儲存的版本。" : "目前是預設內容。";
+    showState(pageUrl);
+  })();
 })();
 </script>
 </body>
