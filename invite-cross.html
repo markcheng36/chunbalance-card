@@ -94,7 +94,10 @@
 
     <div class="panel">
       <section>
-        <h2>要做哪一種</h2>
+        <h2>哪一場交流會</h2>
+        <div class="seg" id="grp"><button data-v="tue">週二</button><button data-v="wed">週三</button><button data-v="thu">週四</button></div>
+        <p class="note" id="grpnote"></p>
+        <h2 style="margin-top:14px">要做哪一種</h2>
         <div class="seg" id="mode"><button data-v="invite">場次邀約</button><button data-v="speakers">講者公布</button></div>
         <p class="note" id="modenote"></p>
       </section>
@@ -183,14 +186,24 @@
 <script>
 (function(){
 'use strict';
-const KEY = 'chun-invite-cross-v1';
+const GRPS = {tue:'週二', wed:'週三', thu:'週四'};
+let G = 'thu'; try { const g = new URLSearchParams(location.search).get('g') || localStorage.getItem('chun-invite-cross-grp'); if (GRPS[g]) G = g; } catch(e) {}
+const KEY = 'chun-invite-cross-v2-' + G;
 let W = 1080;
 const DEF = {
   chapter:'', code:'', time:'6:30–8:40 A.M.',
-  addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
+  addr:'', fee:'',
   qr:'', qrt:'掃碼報名', size:1920, wl:'split', theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:4, event:'',
   sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', h1n:'', h1c:'', h1q:'', h1t:'', h2n:'', h2c:'', h2q:'', h2t:'', pts:'拓展人脈、產業合作、資源整合、共創商機', mode:'invite', rules:'報名專講需邀請一位非BNI會員 三位區域會員\n問答獎品\n需在報名後備妥簡報 形象照 slogan（橫式16：9 PPT或Canva ppt連結）\n配合工作團隊線上確認簡報內容\n以上報名者需在報名後三天內備好 逾時未達成者會被取消資格喔！', s1l:'', s1d:'', s1q:'', s2l:'', s2d:'', s2q:'', s3l:'', s3d:'', s3q:'', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', place:'禾秝會館'
 };
+const PRE = {
+  thu:{ title:'區域\n2027 交流會', time:'10:00～12:00', addr:'', fee:'', spDate:'2027-01-07', qr:'https://forms.gle/TQWU8UKHMwDUaYN57', count:5,
+    s1d:'2027-01-07', s1q:'https://forms.gle/TQWU8UKHMwDUaYN57', s2d:'2027-02-11', s2q:'https://forms.gle/J8KzewJnQVRLjrRY9',
+    h1n:'盧澤廣', h1c:'大賀分會', h1q:'https://line.me/ti/p/DCZwLj5jx6', h1p:'assets/cross/thu_h1.jpg',
+    h2n:'李家卉', h2c:'大祐分會', h2q:'https://line.me/ti/p/WwecaybCnh', h2p:'assets/cross/thu_h2.jpg',
+    sp:['大賀分會','大祐分會','大榕分會','區域分會一','區域分會二','','',''].map(c => ({n:'',c,j:'',t:'',g:''})) }
+};
+Object.assign(DEF, PRE[G] || {});
 function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
 const URLK = {mode:'md', rules:'ru', s1l:'l1', s1d:'t1', s1q:'u1', s2l:'l2', s2d:'t2', s2q:'u2', s3l:'l3', s3d:'t3', s3q:'u3', h1n:'a1', h1c:'b1', h1q:'d1', h1t:'e1', h2n:'a2', h2c:'b2', h2q:'d2', h2t:'e2', code:'k', title:'ti', pts:'pt', tag:'tg', sub:'sb', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', wl:'wl', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
@@ -230,7 +243,7 @@ function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) 
 
 function nextWed(){ const d = new Date(); const add = (3 - d.getDay() + 7) % 7; d.setDate(d.getDate() + add); return d; }
 function ymd(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-$('date').value = ymd(nextWed());
+{ const dow = {tue:2, wed:3, thu:4}[G], d = new Date(); d.setDate(d.getDate() + (dow - d.getDay() + 7) % 7); const t0 = ymd(new Date()); $('date').value = DEF.spDate && DEF.spDate >= t0 ? DEF.spDate : ymd(d); }
 
 // ---------- form ----------
 ['title','tag','sub','place','pts','rules','chapter','time','addr','fee','qr','qrt','event'].forEach(k => { $(k).value = S[k] || ''; $(k).addEventListener('input', () => { S[k] = $(k).value; save(); render(); }); });
@@ -378,6 +391,8 @@ function loadHostPhoto(i, file, d){
   im.src = url;
 }
 buildHosts();
+[1, 2].forEach(k => { const u = DEF['h'+k+'p']; if (!u || hph[k-1] || (S['h'+k+'n']||'') !== DEF['h'+k+'n']) return;
+  const im = new Image(); im.onload = () => { if (hph[k-1]) return; hph[k-1] = {img:im, z:1, ox:0, oy:0}; const d = $('hosts').children[k-1]; if (d && d._mini) d._mini(); render(); }; im.src = u; });
 
 // ---------- drawing helpers ----------
 function sp(c, px){ if ('letterSpacing' in c) c.letterSpacing = px + 'px'; }
@@ -477,15 +492,18 @@ function drawIcon(c, kind, x, y, bg){
 function ptsList(){ return String(S.pts || '').split(/[、,，\s]+/).map(t => t.trim()).filter(Boolean).slice(0, 4); }
 function rulesList(){ return String(S.rules || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 6); }
 function ruleLines(c, rf){ c.font = `700 ${rf}px ${SANS}`; sp(c, 0); const out = []; rulesList().forEach(r => { let L = wrap(c, r, 940 - 100); const j = r.indexOf('（'); if (L.length > 1 && j > 0 && c.measureText(r.slice(0, j)).width <= 840) L = [r.slice(0, j)].concat(wrap(c, r.slice(j), 840)); else if (L.length > 1) { const k = r.lastIndexOf(' ', r.length - 2); if (k > 0 && c.measureText(r.slice(0, k)).width <= 840 && c.measureText(r.slice(k + 1)).width <= 840) L = [r.slice(0, k), r.slice(k + 1)]; } L.forEach((l, i) => out.push([l, i === 0])); }); return out; }
-function inviteH(c, SS, H){ const big = H === 1920; return (ptsList().length ? (big ? 220 : 180) : 0) + (SS.length ? (big ? 290 : 250) + 24 : 0) + (rulesList().length ? 70 + ruleLines(c, Math.round((big ? 60 : 46)*0.62)).length * (big ? 60 : 46) + 24 : 0); }
+function ruleFitK(c, rf){ c.font = `700 ${rf}px ${SANS}`; sp(c, 0); let W = 0; rulesList().forEach(r => { const j = r.indexOf('（'); const segs = j > 0 ? [r.slice(0, j), r.slice(j)] : [r]; segs.forEach(t => W = Math.max(W, c.measureText(t).width)); }); return W > 840 ? Math.max(.72, 840 / W) : 1; }
+function inviteH(c, SS, H){ const big = H === 1920; return (ptsList().length ? (big ? 220 : 180) : 0) + (SS.length ? (big ? 290 : 250) + 24 : 0) + (rulesList().length ? (() => { const l = (big ? 60 : 46) * ruleFitK(c, Math.round((big ? 60 : 46)*0.62)); return 70 + ruleLines(c, Math.round(l*0.62)).length * l + 24; })() : 0); }
 function drawInvite(c, T, SS, top, avail, H, only){
   const big = H === 1920, pts = (!only || only.includes('p')) ? ptsList() : [], rules = (!only || only.includes('r')) ? rulesList() : [];
   if (only && !only.includes('s')) SS = [];
   const cols = ['#1E3F8A', '#2F8F3A', '#E8742A', '#7A3FA8'];
-  let ptsH = pts.length ? (big ? 220 : 180) : 0, sesH = SS.length ? (big ? 290 : 250) : 0, rlh = big ? 60 : 46, RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : [], rulH = RL.length ? 70 + RL.length*rlh : 0;
-  const need = ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0);
-  const k = need > avail ? Math.max(.6, avail / need) : 1; ptsH *= k; sesH *= k; rlh *= k; RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : []; rulH = RL.length ? (70*k + RL.length*rlh) : 0;
-  const gapY = (avail - (ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0))) / ((pts.length ? 1 : 0) + (SS.length ? 1 : 0) + (rules.length ? 1 : 0) + 1);
+  let ptsH = pts.length ? (big ? 220 : 180) : 0, sesH = SS.length ? (big ? 290 : 250) : 0, rlh = big ? 60 : 46, rk = rules.length ? ruleFitK(c, Math.round(rlh*0.62)) : 1, RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : [], rulH = RL.length ? 70 + RL.length*rlh : 0;
+  rlh *= rk; RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : []; rulH = RL.length ? 70 + RL.length*rlh : 0; rlh /= rk;
+  const bdg = SS.length > 1 ? (big ? 28 : 24) : 0;
+  const need = bdg + ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0);
+  const k = need > avail ? Math.max(.6, avail / need) : 1; ptsH *= k; sesH *= k; rlh *= k * rk; RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : []; rulH = RL.length ? (70*k + RL.length*rlh) : 0;
+  const gapY = (avail - bdg*k - (ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0))) / ((pts.length ? 1 : 0) + (SS.length ? 1 : 0) + (rules.length ? 1 : 0) + 1);
   let y = top + Math.max(0, gapY) * 0.6;
   if (pts.length) {
     const dia = Math.min(ptsH - 70, big ? 150 : 112), slot = 940 / pts.length;
@@ -504,7 +522,7 @@ function drawInvite(c, T, SS, top, avail, H, only){
   }
   if (SS.length) {
     const n = SS.length, gx = 24, cw = n === 1 ? 560 : (940 - gx*(n-1)) / n, x0 = n === 1 ? 540 - cw/2 : 70;
-    const t0 = new Date(); t0.setHours(0, 0, 0, 0); const cur = SS.findIndex(x => x.d >= t0);
+    y += bdg*k; const t0 = new Date(); t0.setHours(0, 0, 0, 0); const cur = SS.findIndex(x => x.d >= t0);
     SS.forEach((ss, i) => {
       const x = x0 + i*(cw + gx), h = sesH;
       c.save(); c.shadowColor = 'rgba(40,30,10,.2)'; c.shadowBlur = 24; c.shadowOffsetY = 10;
@@ -893,9 +911,12 @@ try {
       try { await navigator.share({files:[new File([b], fname(), {type:'image/jpeg'})]}); } catch(e) {} });
   }
 } catch(e) {}
+$('grp').querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === G); b.addEventListener('click', () => { if (b.dataset.v === G) return; save(); try { localStorage.setItem('chun-invite-cross-grp', b.dataset.v); } catch(e) {} location.href = location.pathname + '?g=' + b.dataset.v; }); });
+$('grpnote').textContent = GRPS[G] + '的內容會各自記住，切換不會互相蓋掉。' + (PRE[G] ? '' : '這一場還沒有預設內容，填好後下次打開就會在。');
+try { localStorage.setItem('chun-invite-cross-grp', G); } catch(e) {}
 $('mklink').addEventListener('click', async () => {
   const o = {}; for (const k in URLK) if (S[k] !== '' && S[k] != null && String(S[k]) !== String(DEF[k])) o[URLK[k]] = S[k];
-  const u = location.origin + location.pathname + (Object.keys(o).length ? '?s=' + pack(o) : '');
+  const u = location.origin + location.pathname + '?g=' + G + (Object.keys(o).length ? '&s=' + pack(o) : '');
   const el = $('link'); el.value = u; el.style.display = 'block'; el.select();
   let ok = false; try { await navigator.clipboard.writeText(u); ok = true; } catch(e) {}
   $('linknote').hidden = false; $('linknote').textContent = ok ? '已複製。把網址傳給要用的人，打開就是同樣的活動設定，只要填講者。' : '長按上面的網址複製，傳給要用的人，打開就是同樣的活動設定。';
