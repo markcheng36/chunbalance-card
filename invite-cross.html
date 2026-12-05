@@ -504,7 +504,7 @@ function rulesList(){ return String(S.rules || '').split('\n').map(t => t.trim()
 function ruleLines(c, rf){ c.font = `700 ${rf}px ${SANS}`; sp(c, 0); const out = []; rulesList().forEach(r => { let L = wrap(c, r, 940 - 100); const j = r.indexOf('（'); if (L.length > 1 && j > 0 && c.measureText(r.slice(0, j)).width <= 840) L = [r.slice(0, j)].concat(wrap(c, r.slice(j), 840)); else if (L.length > 1) { const k = r.lastIndexOf(' ', r.length - 2); if (k > 0 && c.measureText(r.slice(0, k)).width <= 840 && c.measureText(r.slice(k + 1)).width <= 840) L = [r.slice(0, k), r.slice(k + 1)]; } L.forEach((l, i) => out.push([l, i === 0])); }); return out; }
 function ruleFitK(c, rf){ c.font = `700 ${rf}px ${SANS}`; sp(c, 0); let W = 0; rulesList().forEach(r => { const j = r.indexOf('（'); const segs = j > 0 ? [r.slice(0, j), r.slice(j)] : [r]; segs.forEach(t => W = Math.max(W, c.measureText(t).width)); }); return W > 840 ? Math.max(.72, 840 / W) : 1; }
 function inviteH(c, SS, H){ const big = H === 1920; return (ptsList().length ? (big ? 220 : 180) : 0) + (SS.length ? (big ? 290 : 250) + 24 : 0) + (rulesList().length ? (() => { const l = (big ? 60 : 46) * ruleFitK(c, Math.round((big ? 60 : 46)*0.62)); return 70 + ruleLines(c, Math.round(l*0.62)).length * l + 24; })() : 0); }
-function drawInvite(c, T, SS, top, avail, H, only){
+function drawInvite(c, T, SS, top, avail, H, only, up){
   const big = H === 1920, pts = (!only || only.includes('p')) ? ptsList() : [], rules = (!only || only.includes('r')) ? rulesList() : [];
   if (only && !only.includes('s')) SS = [];
   const cols = ['#1E3F8A', '#2F8F3A', '#E8742A', '#7A3FA8'];
@@ -512,7 +512,7 @@ function drawInvite(c, T, SS, top, avail, H, only){
   rlh *= rk; RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : []; rulH = RL.length ? 70 + RL.length*rlh : 0; rlh /= rk;
   const bdg = SS.length > 1 ? (big ? 28 : 24) : 0;
   const need = bdg + ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0);
-  const k = need > avail ? Math.max(.42, avail / need) : 1; ptsH *= k; sesH *= k; rlh *= k * rk; RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : []; rulH = RL.length ? (70*k + RL.length*rlh) : 0;
+  const k = need > avail ? Math.max(.42, avail / need) : (up ? Math.min(up, avail / need) : 1); ptsH *= k; sesH *= k; rlh *= k; { const r2 = rules.length ? ruleFitK(c, Math.round(rlh*0.62)) : 1; rlh *= k > 1 ? r2 : Math.min(rk, r2); } RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : []; rulH = RL.length ? (70*k + RL.length*rlh) : 0;
   const gapY = (avail - bdg*k - (ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0))) / ((pts.length ? 1 : 0) + (SS.length ? 1 : 0) + (rules.length ? 1 : 0) + 1);
   let y = top + Math.max(0, gapY) * 0.6;
   if (pts.length) {
@@ -702,9 +702,9 @@ function draw(){
     const c = ctx; c.clearRect(0, 0, 1920, 1080);
     c.save(); c.scale(1920/1080, 1); c.fillStyle = T.bg(c, 1080); c.fillRect(0, 0, 1080, 1080); c.restore();
     if (S.wl === 'band') { drawWide(c, T, S.wl); syncChapterLock(); if (!isClean()) drawWatermark(c, 1080); return; }
-    LC.width = 1080; LC.height = 1350; drawCore(LC.getContext('2d'), 1350, 'left');
+    LC.width = 1080; LC.height = 1350; const lEnd = drawCore(LC.getContext('2d'), 1350, 'left');
     RC.width = 1080; RC.height = 1104; drawCore(RC.getContext('2d'), 1104, 'right');
-    c.drawImage(LC, 0, 0, 864, 1080); c.drawImage(RC, 864, 0, 1056, 1104*1056/1080);
+    if (lEnd) { const used = lEnd + 30; c.drawImage(LC, 0, 0, 1080, used, 0, Math.max(0, (1080 - used*0.8)/2), 864, used*0.8); } else c.drawImage(LC, 0, 0, 864, 1080); c.drawImage(RC, 864, 0, 1056, 1104*1056/1080);
     c.strokeStyle = M().line; c.globalAlpha = .6; c.lineWidth = 2; c.beginPath(); c.moveTo(866, 60); c.lineTo(866, 1020); c.stroke(); c.globalAlpha = 1;
     syncChapterLock(); if (!isClean()) drawWatermark(c, 1080);
     return;
@@ -721,15 +721,15 @@ function drawWide(c, T, kind){
   const SS = INV ? sessions() : [], swap = INV && rulesList().length > 0;
   const hx = (hosts.length || swap) ? 30 : (1920 - hw)/2;
   c.drawImage(LC, 0, 0, 1080, hb, hx, 14, hw, hb*hk);
-  const pane = (x, y, w, h, only) => { const s = w / 940; c.save(); c.translate(x - 70*s, y); c.scale(s, s); drawInvite(c, T, SS, 0, h / s, 1920, only); c.restore(); };
+  const pane = (x, y, w, h, only) => { const s = w / 940; c.save(); c.translate(x - 70*s, y); c.scale(s, s); drawInvite(c, T, SS, 0, h / s, 1920, only, 1.15); c.restore(); };
   const bx0 = hx + hw + 20;
   if (swap) pane(bx0, 40, 1880 - bx0, bandH - 50, 'r');
-  else if (hosts.length) { const w = 1880 - bx0, s = w / 940, hh = bandH - 40;
-    c.save(); c.translate(bx0 - 70*s, 30); c.scale(s, s); drawHosts(c, T, hosts, 0, hh / s, 1350); c.restore(); }
+  else if (hosts.length) { const w = Math.min(1880 - bx0, 720), s = w / 940, hh = Math.min(bandH - 40, 340);
+    c.save(); c.translate(1880 - w - 70*s, 14 + (bandH - 14 - hh)/2); c.scale(s, s); drawHosts(c, T, hosts, 0, hh / s, 1350); c.restore(); }
   const top = bandH + 26, bot = 1040, ah = bot - top;
   c.strokeStyle = M().line; c.globalAlpha = .6; c.lineWidth = 2; c.beginPath(); c.moveTo(60, top - 14); c.lineTo(1860, top - 14); c.stroke(); c.globalAlpha = 1;
   if (INV) {
-    if (swap && hosts.length) { pane(40, top, 900, ah, 'ps'); const s = 900 / 940, hh = Math.min(ah - 20, 470);
+    if (swap && hosts.length) { pane(40, top, 900, ah, 'ps'); const s = 900 / 940, hh = Math.min(ah - 20, 340);
       c.save(); c.translate(980 - 70*s, top + (ah - hh)/2); c.scale(s, s); drawHosts(c, T, hosts, 0, hh / s, 1350); c.restore(); }
     else pane(380, top, 1160, ah, 'ps');
     return;
@@ -853,14 +853,15 @@ function drawCore(c, H, part){
 
   let bottom = fTop - 30;
   if (!footH) bottom = H - (H === 1920 ? 100 : 46);
-  if (part === 'left') { if (hosts.length) { const hb2 = Math.min(440, bottom - yy + 26); drawHosts(c, T, hosts, yy - 26 + (bottom - yy + 26 - hb2)/2, hb2, H); } return; }
+  if (part === 'left') { if (INV && !footH) { let end = yy - 46; if (hosts.length) { const hb2 = Math.min(320, bottom - yy); drawHosts(c, T, hosts, yy, hb2, H); end = yy + hb2; } return end; }
+    if (hosts.length) { const hb2 = Math.min(360, bottom - yy + 26); drawHosts(c, T, hosts, yy - 26 + (bottom - yy + 26 - hb2)/2, hb2, H); } return 0; }
   let hb = H === 1920 ? 380 : 290;
   if (INV && hosts.length && part === 'all') { const need = inviteH(c, SS, H) + hb + 26; const room = bottom - cardsTop; if (need > room) hb = Math.max(hosts.some(h => h.q) ? (H === 1920 ? 320 : 240) : (H === 1920 ? 240 : 180), hb - (need - room)); }
   if (hosts.length && part === 'all') { drawHosts(c, T, hosts, bottom - hb, hb, H); bottom -= hb + 26; }
 
   // cards
   const n = S.count, top = cardsTop, avail = bottom - top;
-  if (INV) { drawInvite(c, T, SS, top, avail, H); if (part === 'all') { syncChapterLock(); if (!isClean()) drawWatermark(c, H); } return; }
+  if (INV) { drawInvite(c, T, SS, top, avail, H, null, part === 'right' ? 1.15 : 0); if (part === 'all') { syncChapterLock(); if (!isClean()) drawWatermark(c, H); } return; }
   let cols = n <= 3 ? n : (n === 4 ? 2 : (H === 1920 ? (n <= 6 ? 3 : 2) : (n <= 6 ? 3 : 4)));
   if (H !== 1920 && avail < 560 && n >= 4) cols = n <= 5 ? n : 4;
   const nr = Math.ceil(n / cols), gx = 20, gy = 20;
