@@ -476,7 +476,7 @@ function drawIcon(c, kind, x, y, bg){
 }
 function ptsList(){ return String(S.pts || '').split(/[、,，\s]+/).map(t => t.trim()).filter(Boolean).slice(0, 4); }
 function rulesList(){ return String(S.rules || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 6); }
-function ruleLines(c, rf){ c.font = `700 ${rf}px ${SANS}`; sp(c, 0); const out = []; rulesList().forEach(r => { let L = wrap(c, r, 940 - 100); const j = r.indexOf('（'); if (L.length > 1 && j > 0 && c.measureText(r.slice(0, j)).width <= 840) L = [r.slice(0, j)].concat(wrap(c, r.slice(j), 840)); L.forEach((l, i) => out.push([l, i === 0])); }); return out; }
+function ruleLines(c, rf){ c.font = `700 ${rf}px ${SANS}`; sp(c, 0); const out = []; rulesList().forEach(r => { let L = wrap(c, r, 940 - 100); const j = r.indexOf('（'); if (L.length > 1 && j > 0 && c.measureText(r.slice(0, j)).width <= 840) L = [r.slice(0, j)].concat(wrap(c, r.slice(j), 840)); else if (L.length > 1) { const k = r.lastIndexOf(' ', r.length - 2); if (k > 0 && c.measureText(r.slice(0, k)).width <= 840 && c.measureText(r.slice(k + 1)).width <= 840) L = [r.slice(0, k), r.slice(k + 1)]; } L.forEach((l, i) => out.push([l, i === 0])); }); return out; }
 function inviteH(c, SS, H){ const big = H === 1920; return (ptsList().length ? (big ? 220 : 180) : 0) + (SS.length ? (big ? 290 : 250) + 24 : 0) + (rulesList().length ? 70 + ruleLines(c, Math.round((big ? 60 : 46)*0.62)).length * (big ? 60 : 46) + 24 : 0); }
 function drawInvite(c, T, SS, top, avail, H, only){
   const big = H === 1920, pts = (!only || only.includes('p')) ? ptsList() : [], rules = (!only || only.includes('r')) ? rulesList() : [];
@@ -674,16 +674,20 @@ function drawWide(c, T, kind){
   // band: 上方標題列 + 下方內容
   LC.width = 1080; LC.height = 620; const hb = drawCore(LC.getContext('2d'), 1350, 'head');
   const hk = Math.min(.92, 440 / hb), hw = 1080*hk, bandH = hb*hk + 30;
-  const hx = hosts.length ? 30 : (1920 - hw)/2;
+  const SS = INV ? sessions() : [], swap = INV && rulesList().length > 0;
+  const hx = (hosts.length || swap) ? 30 : (1920 - hw)/2;
   c.drawImage(LC, 0, 0, 1080, hb, hx, 14, hw, hb*hk);
-  if (hosts.length) { const x0 = hx + hw + 20, w = 1880 - x0, s = w / 940, hh = bandH - 40;
-    c.save(); c.translate(x0 - 70*s, 30); c.scale(s, s); drawHosts(c, T, hosts, 0, hh / s, 1350); c.restore(); }
+  const pane = (x, y, w, h, only) => { const s = w / 940; c.save(); c.translate(x - 70*s, y); c.scale(s, s); drawInvite(c, T, SS, 0, h / s, 1920, only); c.restore(); };
+  const bx0 = hx + hw + 20;
+  if (swap) pane(bx0, 40, 1880 - bx0, bandH - 50, 'r');
+  else if (hosts.length) { const w = 1880 - bx0, s = w / 940, hh = bandH - 40;
+    c.save(); c.translate(bx0 - 70*s, 30); c.scale(s, s); drawHosts(c, T, hosts, 0, hh / s, 1350); c.restore(); }
   const top = bandH + 26, bot = 1040, ah = bot - top;
   c.strokeStyle = M().line; c.globalAlpha = .6; c.lineWidth = 2; c.beginPath(); c.moveTo(60, top - 14); c.lineTo(1860, top - 14); c.stroke(); c.globalAlpha = 1;
   if (INV) {
-    const SS = sessions(), pane = (x, w, only) => { const s = w / 940; c.save(); c.translate(x - 70*s, top); c.scale(s, s); drawInvite(c, T, SS, 0, ah / s, 1920, only); c.restore(); };
-    const hasR = rulesList().length;
-    if (hasR) { pane(40, 900, 'ps'); pane(980, 900, 'r'); } else pane(380, 1160, 'ps');
+    if (swap && hosts.length) { pane(40, top, 900, ah, 'ps'); const s = 900 / 940, hh = Math.min(ah - 20, 470);
+      c.save(); c.translate(980 - 70*s, top + (ah - hh)/2); c.scale(s, s); drawHosts(c, T, hosts, 0, hh / s, 1350); c.restore(); }
+    else pane(380, top, 1160, ah, 'ps');
     return;
   }
   const n = S.count, hasQR = !!(S.qr && S.qr.trim()) && typeof qrcode === 'function', qs = 190;
