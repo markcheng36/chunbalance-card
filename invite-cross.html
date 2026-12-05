@@ -620,23 +620,34 @@ function drawHosts(c, T, hosts, y, hb, H){
     else { c.fillStyle = '#EFE3CF'; rr(c, px, y + 5, pw, hb - 10, 18); c.fill(); c.fillStyle = M().dark; c.font = `900 ${Math.round(pw*.4)}px ${SERIF}`; c.textAlign = 'center'; c.textBaseline = 'middle'; sp(c, 0); c.fillText(h.n.slice(0, 1), px + pw/2, y + hb/2); }
     const tx0 = rev ? x + 14 : px + pw + 14, tw = cw - pw - 33, tcx = tx0 + tw/2;
     const big = H === 1920;
-    let ty = y + (big ? 26 : 18);
-    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const pad = big ? 24 : 16;
     c.font = `900 ${big ? 24 : 20}px ${SANS}`; sp(c, 4); const lw = c.measureText('主辦人').width + 36, lh = big ? 38 : 32;
-    c.fillStyle = S.namec || '#3A2A1E'; rr(c, tcx - lw/2, ty, lw, lh, 8); c.fill(); c.fillStyle = '#fff'; c.fillText('主辦人', tcx + 2, ty + lh/2 + 1);
-    ty += lh + 8;
     let nf = big ? 50 : 40; c.font = `900 ${nf}px ${SANS}`; sp(c, 4); while (c.measureText(h.n).width > tw && nf > 22) { nf--; c.font = `900 ${nf}px ${SANS}`; }
-    c.fillStyle = S.namec || '#3A2A1E'; c.textBaseline = 'alphabetic'; c.fillText(h.n, tcx + 2, ty + nf);
-    ty += nf + 6;
-    if (h.c) { let cf = big ? 30 : 24; c.font = `900 ${cf}px ${SANS}`; sp(c, 2); const ct = '（' + h.c + '）'; while (c.measureText(ct).width > tw && cf > 14) { cf--; c.font = `900 ${cf}px ${SANS}`; } c.fillStyle = S.namec || '#3A2A1E'; c.fillText(ct, tcx, ty + cf); ty += cf + 12; }
-    if (h.q) {
-      const cap = h.t || ('掃描 QR Code 聯絡' + ([...h.n].length === 3 ? h.n.slice(1) : h.n));
-      const qs = Math.min(y + hb - (big ? 62 : 52) - ty, tw - 20, 170);
-      if (qs >= 70 && drawQR(c, h.q, tcx - qs/2, ty, qs)) {
-        let ff = big ? 22 : 18; c.font = `700 ${ff}px ${SANS}`; sp(c, 0); while (c.measureText(cap).width > tw - 20 && ff > 11) { ff--; c.font = `700 ${ff}px ${SANS}`; }
-        const bw = c.measureText(cap).width + 24, bh = ff + 14, by = y + hb - (big ? 20 : 14) - bh;
-        c.fillStyle = S.namec || '#3A2A1E'; rr(c, tcx - bw/2, by, bw, bh, bh/2); c.fill();
-        c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(cap, tcx, by + bh/2 + 1);
+    let cf = 0; const ct = h.c ? '（' + h.c + '）' : '';
+    if (ct) { cf = big ? 30 : 24; c.font = `900 ${cf}px ${SANS}`; sp(c, 2); while (c.measureText(ct).width > tw && cf > 14) { cf--; c.font = `900 ${cf}px ${SANS}`; } }
+    const cap = h.q ? (h.t || ('掃描 QR Code 聯絡' + ([...h.n].length === 3 ? h.n.slice(1) : h.n))) : '';
+    let ff = big ? 22 : 18; if (cap) { c.font = `700 ${ff}px ${SANS}`; sp(c, 0); while (c.measureText(cap).width > tw - 20 && ff > 11) { ff--; c.font = `700 ${ff}px ${SANS}`; } }
+    const bh = cap ? ff + 14 : 0, nameH = nf + (ct ? 8 + cf : 0), inner = hb - 2*pad;
+    const nG = h.q ? 3 : 1; let minG = big ? 22 : 16;
+    let qs = h.q ? Math.min(tw - 20, 180, inner - lh - nameH - bh - nG*minG) : 0;
+    if (h.q && qs < 90) { minG = 6; qs = Math.min(tw - 20, 180, inner - lh - nameH - bh - nG*minG); }
+    const hasQ = qs >= 56;
+    const used = lh + nameH + (hasQ ? qs + bh : 0), gaps = hasQ ? 3 : 1, gp = Math.max(minG, Math.min((inner - used) / gaps, big ? 60 : 48));
+    let ty = y + pad + (inner - used - gp*gaps) / 2;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `900 ${big ? 24 : 20}px ${SANS}`; sp(c, 4);
+    c.fillStyle = S.namec || '#3A2A1E'; rr(c, tcx - lw/2, ty, lw, lh, 8); c.fill(); c.fillStyle = '#fff'; c.fillText('主辦人', tcx + 2, ty + lh/2 + 1);
+    ty += lh + gp;
+    c.fillStyle = S.namec || '#3A2A1E'; c.textBaseline = 'alphabetic'; c.font = `900 ${nf}px ${SANS}`; sp(c, 4); c.fillText(h.n, tcx + 2, ty + nf*0.88);
+    ty += nf;
+    if (ct) { ty += 8; c.font = `900 ${cf}px ${SANS}`; sp(c, 2); c.fillText(ct, tcx, ty + cf*0.88); ty += cf; }
+    if (hasQ) {
+      ty += gp;
+      if (drawQR(c, h.q, tcx - qs/2, ty, qs)) {
+        ty += qs + gp; c.font = `700 ${ff}px ${SANS}`; sp(c, 0);
+        const bw = c.measureText(cap).width + 24;
+        c.fillStyle = S.namec || '#3A2A1E'; rr(c, tcx - bw/2, ty, bw, bh, bh/2); c.fill();
+        c.fillStyle = '#fff'; c.textBaseline = 'middle'; c.fillText(cap, tcx, ty + bh/2 + 1);
       }
     }
   });
