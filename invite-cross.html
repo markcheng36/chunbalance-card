@@ -147,7 +147,7 @@
       <section>
         <h2>版面</h2>
         <label>尺寸</label>
-        <div class="seg" id="size"><button data-v="1350" class="on">4:5 貼文</button><button data-v="1920">9:16 限動</button></div>
+        <div class="seg" id="size"><button data-v="1350" class="on">4:5 貼文</button><button data-v="1920">9:16 限動</button><button data-v="1080">16:9 橫式</button></div>
         <label>背景</label>
         <div class="seg" id="theme"><button data-v="cream" class="on">米白金</button><button data-v="navy">深藍金</button><button data-v="mist">霧藍灰</button></div>
         <label>框線・日期・× 的顏色</label>
@@ -182,7 +182,7 @@
 (function(){
 'use strict';
 const KEY = 'chun-invite-cross-v1';
-const W = 1080;
+let W = 1080;
 const DEF = {
   chapter:'', code:'', time:'6:30–8:40 A.M.',
   addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
@@ -219,7 +219,7 @@ try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) Object.a
 try {
   const q = new URLSearchParams(location.search);
   if (q.has('s')) { const o = unpack(q.get('s')); for (const k in URLK) if (o && o[URLK[k]] != null) q.set(URLK[k], o[URLK[k]]); }
-  for (const k in URLK) if (q.has(URLK[k])) S[k] = k === 'size' ? (+q.get(URLK[k]) === 1920 ? 1920 : 1350) : q.get(URLK[k]);
+  for (const k in URLK) if (q.has(URLK[k])) S[k] = k === 'size' ? ([1920, 1080].includes(+q.get(URLK[k])) ? +q.get(URLK[k]) : 1350) : q.get(URLK[k]);
   if (!THEMES[S.theme]) S.theme = 'cream';
   if (!METALS[S.metal]) S.metal = 'gold';
 } catch(e) {}
@@ -647,10 +647,27 @@ async function doRender(){
   if (my !== tok) return;
   draw();
 }
+const LC = document.createElement('canvas'), RC = document.createElement('canvas');
 function draw(){
-  const H = S.size, T = THEMES[S.theme], c = ctx;
-  if (out.height !== H) out.height = H;
-  c.clearRect(0,0,W,H); c.fillStyle = T.bg(c, H); c.fillRect(0,0,W,H);
+  const T = THEMES[S.theme];
+  if (S.size === 1080) {
+    W = 1920; if (out.width !== 1920) out.width = 1920; if (out.height !== 1080) out.height = 1080;
+    const c = ctx; c.clearRect(0, 0, 1920, 1080);
+    c.save(); c.scale(1920/1080, 1); c.fillStyle = T.bg(c, 1080); c.fillRect(0, 0, 1080, 1080); c.restore();
+    LC.width = 1080; LC.height = 1350; drawCore(LC.getContext('2d'), 1350, 'left');
+    RC.width = 1080; RC.height = 1104; drawCore(RC.getContext('2d'), 1104, 'right');
+    c.drawImage(LC, 0, 0, 864, 1080); c.drawImage(RC, 864, 0, 1056, 1104*1056/1080);
+    c.strokeStyle = M().line; c.globalAlpha = .6; c.lineWidth = 2; c.beginPath(); c.moveTo(866, 60); c.lineTo(866, 1020); c.stroke(); c.globalAlpha = 1;
+    syncChapterLock(); if (!isClean()) drawWatermark(c, 1080);
+    return;
+  }
+  W = 1080; if (out.width !== 1080) out.width = 1080;
+  drawCore(ctx, S.size, 'all');
+}
+function drawCore(c, H, part){
+  const T = THEMES[S.theme], L = part !== 'right', R = part !== 'left';
+  if (part === 'all') { if (out.height !== H) out.height = H; c.clearRect(0,0,1080,H); c.fillStyle = T.bg(c, H); c.fillRect(0,0,1080,H); }
+  else c.clearRect(0, 0, 1080, H);
   const off = H === 1920 ? 110 : 0;
 
   // header (宣傳單版)
@@ -661,7 +678,7 @@ function draw(){
   if ((S.tag || '').trim()) { let f = 32; c.font = `900 ${f}px ${SANS}`; sp(c, 3); while (c.measureText(S.tag).width > 760 && f > 20) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
     c.fillStyle = inkC; c.fillText(S.tag.trim(), 560, yy); }
   const tl2 = String(S.title || '區域分會\n產業交流').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 2);
-  let tf = big ? 120 : 84; c.font = `900 ${tf}px ${SANS}`; sp(c, 6);
+  let tf = big ? 120 : (part === 'left' ? 116 : 84); c.font = `900 ${tf}px ${SANS}`; sp(c, 6);
   while (Math.max(...tl2.map(t => c.measureText(t).width)) > 940 && tf > 50) { tf -= 2; c.font = `900 ${tf}px ${SANS}`; }
   yy += 24;
   tl2.forEach((t, i) => {
@@ -707,9 +724,12 @@ function draw(){
   });
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   yy += ih + 46;
+  if (part === 'right') { c.clearRect(0, 0, 1080, H); yy = 70; }
 
   // pill (+ event ribbon beside it)
-  const ev = (S.event || '').trim(), py = yy;
+  const py = yy;
+  if (R) {
+  const ev = (S.event || '').trim();
   c.font = `900 26px ${SANS}`; sp(c, 8); const pl = INV ? '交流重點' : '講者陣容', pw = c.measureText(pl).width + 60;
   let ew = 0, ef = 26;
   if (ev) { c.font = `900 ${ef}px ${SANS}`; sp(c, 3); while (c.measureText(ev).width > 560 && ef > 18) { ef -= 1; c.font = `900 ${ef}px ${SANS}`; } ew = c.measureText(ev).width + 56; }
@@ -720,14 +740,15 @@ function draw(){
   c.fillStyle = T.pillFg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(pl, px0 + pw/2 + 4, py + 1);
   if (ev) { const ex = px0 + pw + 16; c.fillStyle = S.accent; rr(c, ex, py-24, ew, 48, 24); c.fill();
     c.fillStyle = '#fff'; c.font = `900 ${ef}px ${SANS}`; sp(c, 3); c.fillText(ev, ex + ew/2 + 1, py + 1); }
+  }
   const cardsTop = py + 44;
 
   // footer
-  const hasQR = !INV && !!(S.qr && S.qr.trim()) && typeof qrcode === 'function', qs = 150, fx = 70, fw = 940;
+  const hasQR = L && !INV && !!(S.qr && S.qr.trim()) && typeof qrcode === 'function', qs = 150, fx = 70, fw = 940;
   const ff = 32, lab = 124, textW = fw - lab - (hasQR ? qs + 30 : 0);
   c.textBaseline = 'alphabetic'; c.textAlign = 'left'; sp(c, 0); c.font = `700 ${ff}px ${SANS}`;
   const wrapP = t => { const L = wrap(c, t, textW); const i = t.indexOf('（'); if (L.length > 1 && i > 0 && c.measureText(t.slice(0, i)).width <= textW) return [t.slice(0, i)].concat(wrap(c, t.slice(i), textW)); return L; };
-  const rows = [['主辦', S.chapter], ['地址', S.addr], ['入席費', S.fee]].filter(r => r[1]).map(r => [r[0], wrapP(r[1])]);
+  const rows = [['主辦', S.chapter], ['地址', S.addr], ['入席費', S.fee]].filter(r => L && r[1]).map(r => [r[0], wrapP(r[1])]);
   const lh = Math.round(ff*1.65); const nLines = rows.reduce((a, r) => a + r[1].length, 0);
   const hosts = [1, 2].map(k => ({n:(S['h'+k+'n']||'').trim(), c:(S['h'+k+'c']||'').trim(), q:(S['h'+k+'q']||'').trim(), t:(S['h'+k+'t']||'').trim(), p:hph[k-1]})).filter(h => h.n);
   const midQR = false;
@@ -745,13 +766,14 @@ function draw(){
 
   let bottom = fTop - 30;
   if (!footH) bottom = H - (H === 1920 ? 100 : 46);
+  if (part === 'left') { if (hosts.length) { const hb2 = Math.min(440, bottom - yy + 26); drawHosts(c, T, hosts, yy - 26 + (bottom - yy + 26 - hb2)/2, hb2, H); } return; }
   let hb = H === 1920 ? 380 : 290;
-  if (INV && hosts.length) { const need = inviteH(c, SS, H) + hb + 26; const room = bottom - cardsTop; if (need > room) hb = Math.max(H === 1920 ? 320 : 240, hb - (need - room)); }
-  if (hosts.length) { drawHosts(c, T, hosts, bottom - hb, hb, H); bottom -= hb + 26; }
+  if (INV && hosts.length && part === 'all') { const need = inviteH(c, SS, H) + hb + 26; const room = bottom - cardsTop; if (need > room) hb = Math.max(H === 1920 ? 320 : 240, hb - (need - room)); }
+  if (hosts.length && part === 'all') { drawHosts(c, T, hosts, bottom - hb, hb, H); bottom -= hb + 26; }
 
   // cards
   const n = S.count, top = cardsTop, avail = bottom - top;
-  if (INV) { drawInvite(c, T, SS, top, avail, H); syncChapterLock(); if (!isClean()) drawWatermark(c, H); return; }
+  if (INV) { drawInvite(c, T, SS, top, avail, H); if (part === 'all') { syncChapterLock(); if (!isClean()) drawWatermark(c, H); } return; }
   let cols = n <= 3 ? n : (n === 4 ? 2 : (H === 1920 ? (n <= 6 ? 3 : 2) : (n <= 6 ? 3 : 4)));
   if (H !== 1920 && avail < 560 && n >= 4) cols = n <= 5 ? n : 4;
   const nr = Math.ceil(n / cols), gx = 20, gy = 20;
@@ -763,8 +785,7 @@ function draw(){
     const x0 = 70 + (940 - (cw*inRow + gx*(inRow-1)))/2 + (i % cols)*(cw + gx);
     drawCard(c, T, i, x0, y0 + r*(ch + gy), cw, ch, vert, false);
   }
-  syncChapterLock();
-  if (!isClean()) drawWatermark(c, H);
+  if (part === 'all') { syncChapterLock(); if (!isClean()) drawWatermark(c, H); }
 }
 
 // ---------- 啟用碼 ----------
