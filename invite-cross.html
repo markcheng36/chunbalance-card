@@ -148,6 +148,8 @@
         <h2>版面</h2>
         <label>尺寸</label>
         <div class="seg" id="size"><button data-v="1350" class="on">4:5 貼文</button><button data-v="1920">9:16 限動</button><button data-v="1080">16:9 橫式</button></div>
+        <div id="wlbox"><label>16:9 排法</label>
+        <div class="seg" id="wl"><button data-v="split" class="on">左右分欄</button><button data-v="band">上方標題</button></div></div>
         <label>背景</label>
         <div class="seg" id="theme"><button data-v="cream" class="on">米白金</button><button data-v="navy">深藍金</button><button data-v="mist">霧藍灰</button></div>
         <label>框線・日期・× 的顏色</label>
@@ -186,12 +188,12 @@ let W = 1080;
 const DEF = {
   chapter:'', code:'', time:'6:30–8:40 A.M.',
   addr:'台北市大安區信義路四段296號14樓之2（禾秝商務會館）', fee:'600 元（含場地・餐飲）',
-  qr:'', qrt:'掃碼報名', size:1920, theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:4, event:'',
+  qr:'', qrt:'掃碼報名', size:1920, wl:'split', theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:4, event:'',
   sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', h1n:'', h1c:'', h1q:'', h1t:'', h2n:'', h2c:'', h2q:'', h2t:'', pts:'拓展人脈、產業合作、資源整合、共創商機', mode:'invite', rules:'報名專講需邀請一位非BNI會員 三位區域會員\n問答獎品\n需在報名後備妥簡報 形象照 slogan（橫式16：9 PPT或Canva ppt連結）\n配合工作團隊線上確認簡報內容\n以上報名者需在報名後三天內備好 逾時未達成者會被取消資格喔！', s1l:'', s1d:'', s1q:'', s2l:'', s2d:'', s2q:'', s3l:'', s3d:'', s3q:'', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', place:'禾秝會館'
 };
 function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
-const URLK = {mode:'md', rules:'ru', s1l:'l1', s1d:'t1', s1q:'u1', s2l:'l2', s2d:'t2', s2q:'u2', s3l:'l3', s3d:'t3', s3q:'u3', h1n:'a1', h1c:'b1', h1q:'d1', h1t:'e1', h2n:'a2', h2c:'b2', h2q:'d2', h2t:'e2', code:'k', title:'ti', pts:'pt', tag:'tg', sub:'sb', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
+const URLK = {mode:'md', rules:'ru', s1l:'l1', s1d:'t1', s1q:'u1', s2l:'l2', s2d:'t2', s2q:'u2', s3l:'l3', s3d:'t3', s3q:'u3', h1n:'a1', h1c:'b1', h1q:'d1', h1t:'e1', h2n:'a2', h2c:'b2', h2q:'d2', h2t:'e2', code:'k', title:'ti', pts:'pt', tag:'tg', sub:'sb', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', wl:'wl', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
 const THEMES = {
   cream:{ bg(c,H){ const g=c.createRadialGradient(540,0,0,540,0,H*1.05); g.addColorStop(0,'#FFFDF7'); g.addColorStop(.5,'#F8F1E4'); g.addColorStop(1,'#EFE3CF'); return g; },
           ink:'#3A2A1E', gold:'#A87A2C', script:'#8A6A3E', line:'#C9A25E', pillBg:'#3A2A1E', pillFg:'#fff', ring:'#F8F1E4', foot:'#3A2A1E', bni:'#CF2030' },
@@ -269,7 +271,7 @@ function buildSessions(){
 }
 buildSessions();
 function sessions(){ return [1, 2, 3].map(k => { const v = S['s'+k+'d']; if (!v) return null; const [Y,Mo,D] = v.split('-').map(Number); const dt = new Date(Y, Mo-1, D); return { d:dt, md:Mo + '/' + D, wk:WEEK[dt.getDay()].slice(1), l:(S['s'+k+'l']||'').trim() || (Mo + ' 月場次'), q:(S['s'+k+'q']||'').trim(), v }; }).filter(Boolean); }
-seg('count','count',true); seg('size','size',true); seg('theme','theme',false); seg('metal','metal',false);
+seg('count','count',true); seg('size','size',true); seg('wl','wl',false); function syncWl(){ $('wlbox').style.display = S.size === 1080 ? '' : 'none'; } $('size').addEventListener('click', () => setTimeout(syncWl, 0)); syncWl(); seg('theme','theme',false); seg('metal','metal',false);
 const acc = $('accent');
 function syncAcc(){ acc.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v.toLowerCase() === String(S.accent).toLowerCase())); $('accentc').value = S.accent; }
 acc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.accent = b.dataset.v; syncAcc(); save(); render(); });
@@ -476,12 +478,13 @@ function ptsList(){ return String(S.pts || '').split(/[、,，\s]+/).map(t => t.
 function rulesList(){ return String(S.rules || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 6); }
 function ruleLines(c, rf){ c.font = `700 ${rf}px ${SANS}`; sp(c, 0); const out = []; rulesList().forEach(r => { let L = wrap(c, r, 940 - 100); const j = r.indexOf('（'); if (L.length > 1 && j > 0 && c.measureText(r.slice(0, j)).width <= 840) L = [r.slice(0, j)].concat(wrap(c, r.slice(j), 840)); L.forEach((l, i) => out.push([l, i === 0])); }); return out; }
 function inviteH(c, SS, H){ const big = H === 1920; return (ptsList().length ? (big ? 220 : 180) : 0) + (SS.length ? (big ? 290 : 250) + 24 : 0) + (rulesList().length ? 70 + ruleLines(c, Math.round((big ? 60 : 46)*0.62)).length * (big ? 60 : 46) + 24 : 0); }
-function drawInvite(c, T, SS, top, avail, H){
-  const big = H === 1920, pts = ptsList(), rules = rulesList();
+function drawInvite(c, T, SS, top, avail, H, only){
+  const big = H === 1920, pts = (!only || only.includes('p')) ? ptsList() : [], rules = (!only || only.includes('r')) ? rulesList() : [];
+  if (only && !only.includes('s')) SS = [];
   const cols = ['#1E3F8A', '#2F8F3A', '#E8742A', '#7A3FA8'];
-  let ptsH = pts.length ? (big ? 220 : 180) : 0, sesH = SS.length ? (big ? 290 : 250) : 0, rlh = big ? 60 : 46, RL = ruleLines(c, Math.round(rlh*0.62)), rulH = RL.length ? 70 + RL.length*rlh : 0;
+  let ptsH = pts.length ? (big ? 220 : 180) : 0, sesH = SS.length ? (big ? 290 : 250) : 0, rlh = big ? 60 : 46, RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : [], rulH = RL.length ? 70 + RL.length*rlh : 0;
   const need = ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0);
-  const k = need > avail ? Math.max(.6, avail / need) : 1; ptsH *= k; sesH *= k; rlh *= k; RL = ruleLines(c, Math.round(rlh*0.62)); rulH = RL.length ? (70*k + RL.length*rlh) : 0;
+  const k = need > avail ? Math.max(.6, avail / need) : 1; ptsH *= k; sesH *= k; rlh *= k; RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : []; rulH = RL.length ? (70*k + RL.length*rlh) : 0;
   const gapY = (avail - (ptsH + (sesH ? sesH + 24 : 0) + (rulH ? rulH + 24 : 0))) / ((pts.length ? 1 : 0) + (SS.length ? 1 : 0) + (rules.length ? 1 : 0) + 1);
   let y = top + Math.max(0, gapY) * 0.6;
   if (pts.length) {
@@ -654,6 +657,7 @@ function draw(){
     W = 1920; if (out.width !== 1920) out.width = 1920; if (out.height !== 1080) out.height = 1080;
     const c = ctx; c.clearRect(0, 0, 1920, 1080);
     c.save(); c.scale(1920/1080, 1); c.fillStyle = T.bg(c, 1080); c.fillRect(0, 0, 1080, 1080); c.restore();
+    if (S.wl === 'band') { drawWide(c, T, S.wl); syncChapterLock(); if (!isClean()) drawWatermark(c, 1080); return; }
     LC.width = 1080; LC.height = 1350; drawCore(LC.getContext('2d'), 1350, 'left');
     RC.width = 1080; RC.height = 1104; drawCore(RC.getContext('2d'), 1104, 'right');
     c.drawImage(LC, 0, 0, 864, 1080); c.drawImage(RC, 864, 0, 1056, 1104*1056/1080);
@@ -663,6 +667,32 @@ function draw(){
   }
   W = 1080; if (out.width !== 1080) out.width = 1080;
   drawCore(ctx, S.size, 'all');
+}
+function hostList(){ return [1, 2].map(k => ({n:(S['h'+k+'n']||'').trim(), c:(S['h'+k+'c']||'').trim(), q:(S['h'+k+'q']||'').trim(), t:(S['h'+k+'t']||'').trim(), p:hph[k-1]})).filter(h => h.n); }
+function drawWide(c, T, kind){
+  const hosts = hostList(), INV = S.mode !== 'speakers';
+  // band: 上方標題列 + 下方內容
+  LC.width = 1080; LC.height = 620; const hb = drawCore(LC.getContext('2d'), 1350, 'head');
+  const hk = Math.min(.92, 440 / hb), hw = 1080*hk, bandH = hb*hk + 30;
+  const hx = hosts.length ? 30 : (1920 - hw)/2;
+  c.drawImage(LC, 0, 0, 1080, hb, hx, 14, hw, hb*hk);
+  if (hosts.length) { const x0 = hx + hw + 20, w = 1880 - x0, s = w / 940, hh = bandH - 40;
+    c.save(); c.translate(x0 - 70*s, 30); c.scale(s, s); drawHosts(c, T, hosts, 0, hh / s, 1350); c.restore(); }
+  const top = bandH + 26, bot = 1040, ah = bot - top;
+  c.strokeStyle = M().line; c.globalAlpha = .6; c.lineWidth = 2; c.beginPath(); c.moveTo(60, top - 14); c.lineTo(1860, top - 14); c.stroke(); c.globalAlpha = 1;
+  if (INV) {
+    const SS = sessions(), pane = (x, w, only) => { const s = w / 940; c.save(); c.translate(x - 70*s, top); c.scale(s, s); drawInvite(c, T, SS, 0, ah / s, 1920, only); c.restore(); };
+    const hasR = rulesList().length;
+    if (hasR) { pane(40, 900, 'ps'); pane(980, 900, 'r'); } else pane(380, 1160, 'ps');
+    return;
+  }
+  const n = S.count, hasQR = !!(S.qr && S.qr.trim()) && typeof qrcode === 'function', qs = 190;
+  const x0 = 40, wAll = 1840 - (hasQR ? qs + 40 : 0);
+  const cols = n <= 6 ? n : Math.ceil(n/2), nr = Math.ceil(n/cols), gx = 20, gy = 20;
+  const cw = (wAll - gx*(cols-1)) / cols, ch = (ah - gy*(nr-1)) / nr;
+  for (let i = 0; i < n; i++) { const r = Math.floor(i/cols), inRow = Math.min(cols, n - r*cols);
+    drawCard(c, T, i, x0 + (wAll - (cw*inRow + gx*(inRow-1)))/2 + (i % cols)*(cw + gx), top + r*(ch + gy), cw, ch, ch >= 330 || cw < 300, false); }
+  if (hasQR) { const qx = 1880 - qs, qy = top + (ah - qs)/2 - 20; if (drawQR(c, S.qr.trim(), qx, qy, qs) && S.qrt) { c.fillStyle = goldTxt(T); c.font = `900 30px ${SANS}`; sp(c, 3); c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(S.qrt, qx + qs/2, qy + qs + 44); } }
 }
 function drawCore(c, H, part){
   const T = THEMES[S.theme], L = part !== 'right', R = part !== 'left';
@@ -678,7 +708,8 @@ function drawCore(c, H, part){
   if ((S.tag || '').trim()) { let f = 32; c.font = `900 ${f}px ${SANS}`; sp(c, 3); while (c.measureText(S.tag).width > 760 && f > 20) { f -= 1; c.font = `900 ${f}px ${SANS}`; }
     c.fillStyle = inkC; c.fillText(S.tag.trim(), 560, yy); }
   const tl2 = String(S.title || '區域分會\n產業交流').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 2);
-  let tf = big ? 120 : (part === 'left' ? 116 : 84); c.font = `900 ${tf}px ${SANS}`; sp(c, 6);
+  if (part === 'head' && tl2.length > 1) tl2.splice(0, 2, tl2.join(' '));
+  let tf = big ? 120 : (part === 'left' || part === 'head' ? 116 : 84); c.font = `900 ${tf}px ${SANS}`; sp(c, 6);
   while (Math.max(...tl2.map(t => c.measureText(t).width)) > 940 && tf > 50) { tf -= 2; c.font = `900 ${tf}px ${SANS}`; }
   yy += 24;
   tl2.forEach((t, i) => {
@@ -724,6 +755,7 @@ function drawCore(c, H, part){
   });
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
   yy += ih + 46;
+  if (part === 'head') return yy - 46;
   if (part === 'right') { c.clearRect(0, 0, 1080, H); yy = 70; }
 
   // pill (+ event ribbon beside it)
