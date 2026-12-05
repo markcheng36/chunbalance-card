@@ -37,7 +37,7 @@
     return JSON.parse(new TextDecoder().decode(raw));
   }
   /* 儲存後端（Google Apps Script 網址）；空白 = 只用預設內容 */
-  const API = "";
+  const API = "https://script.google.com/macros/s/AKfycbx_56N9SIkSwHRssfQOkgi_HKcTvHjMyGyZckW91BqpF4kGoDAR80EMSjaD0eQZmH9sRA/exec";
   async function loadSaved(k, ms) {
     if (!API) return null;
     const ctl = window.AbortController ? new AbortController() : null;
