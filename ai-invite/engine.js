@@ -36,6 +36,26 @@
     }
     return JSON.parse(new TextDecoder().decode(raw));
   }
+  /* 儲存後端（Google Apps Script 網址）；空白 = 只用預設內容 */
+  const API = "";
+  async function loadSaved(k, ms) {
+    if (!API) return null;
+    const ctl = window.AbortController ? new AbortController() : null;
+    const timer = setTimeout(() => ctl && ctl.abort(), ms || 4000);
+    try {
+      const r = await fetch(API + "?k=" + encodeURIComponent(k) + "&t=" + Date.now(), { signal: ctl && ctl.signal });
+      const j = await r.json();
+      try { localStorage.setItem("ai-invite-saved-" + k, JSON.stringify(j.data || null)); } catch (e) {}
+      return j.data || null;
+    } catch (e) {
+      try { return JSON.parse(localStorage.getItem("ai-invite-saved-" + k) || "null"); } catch (e2) { return null; }
+    } finally { clearTimeout(timer); }
+  }
+  async function save(k, d, password) {
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ key: password, k: k, d: d }) });
+    return r.json();
+  }
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   function flatten(obj, pre, out) {
     out = out || {};
@@ -72,7 +92,7 @@
     }
     x[ks[ks.length - 1]] = v;
   }
-  window.AIInvite = { pack, unpack, diff, apply, clone };
+  window.AIInvite = { pack, unpack, diff, apply, clone, loadSaved, save, hasApi: !!API };
 
   const key = document.body.dataset.scenario;
   if (!key) return; // 編輯頁只用上面的工具
@@ -333,6 +353,7 @@
     let d = null;
     const p = new URLSearchParams(location.search).get("d");
     if (p) { try { d = await unpack(p); } catch (e) { d = null; } }
+    if (!d) d = await loadSaved(key);
     S = d ? apply(base, d) : clone(base);
     WHO = S.who || "";
     document.title = fillPlain(S.brand);
