@@ -721,7 +721,7 @@ function drawWide(c, T, kind){
   const SS = INV ? sessions() : [], swap = INV && rulesList().length > 0;
   const hx = (hosts.length || swap) ? 30 : (1920 - hw)/2;
   c.drawImage(LC, 0, 0, 1080, hb, hx, 14, hw, hb*hk);
-  const pane = (x, y, w, h, only) => { const s = w / 940; c.save(); c.translate(x - 70*s, y); c.scale(s, s); drawInvite(c, T, SS, 0, h / s, 1920, only, 1.15); c.restore(); };
+  const pane = (x, y, w, h, only) => { const s = w / 940; c.save(); c.translate(x - 70*s, y); c.scale(s, s); drawInvite(c, T, SS, 0, h / s, 1920, only, only === 'r' ? 0 : 1.15); c.restore(); };
   const bx0 = hx + hw + 20;
   if (swap) pane(bx0, 40, 1880 - bx0, bandH - 50, 'r');
   else if (hosts.length) { const w = Math.min(1880 - bx0, 720), s = w / 940, hh = Math.min(bandH - 40, 340);
@@ -809,7 +809,7 @@ function drawCore(c, H, part){
     c.save(); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 14; c.shadowOffsetY = 5; c.fillStyle = S.accent; rr(c, fx0, fy0, fw, fh, fh/2); c.fill(); c.restore();
     c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2; rr(c, fx0 + 6, fy0 + 6, fw - 12, fh - 12, (fh - 12)/2); c.stroke();
     c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ft, 543, fy0 + fh/2 + 2); c.textBaseline = 'alphabetic';
-    yy = fy0 + fh + 40; }
+    yy = fy0 + fh + 54; }
   if (part === 'head') return yy - 46;
   if (part === 'right') { c.clearRect(0, 0, 1080, H); yy = 70; }
 
