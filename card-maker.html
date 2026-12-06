@@ -48,6 +48,7 @@ textarea{min-height:110px;resize:vertical}
 .cards{display:flex;flex-direction:column;gap:14px;align-items:center}
 .bub{border-radius:16px;overflow:hidden;background:#3a362f;max-width:100%}
 .bub canvas{display:block;width:100%;height:auto}
+.bub .credit{background:var(--cbg,#f3f2ee);color:#8b8478;font-size:10px;text-align:center;padding:7px 4px}
 .bub img.own{display:block;width:100%;object-fit:cover}
 .oi{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;margin-top:8px}
 .oi b{font-size:14px}.oi input{font-size:13px;padding:6px 0;border:0;background:none}
@@ -205,6 +206,7 @@ const LAYOUTS = { horizontal: '橫排（一列）', vertical: '直排（一顆�
 const STYLES = { strip: '貼邊色帶', pill: '圓角按鈕' }
 const CARD_NAMES = { card1: '開場卡', card2: '服務項目卡', card3: '聯絡方式卡', card4: '第 4 張卡', card5: '第 5 張卡', card6: '第 6 張卡' }
 const MAX_CARDS = 6
+const CREDIT = { text: '電子名片製作：鈞衡舍｜我也想做一張 ›', link: 'https://chunbalance.com/card-maker.html' }
 let state = { theme: 'warm', size: 'mega', ratio: '1:1', btnLayout: 'horizontal', btnStyle: 'strip', custom: {}, photo: null, extra: 0, hide: {} }
 let photoImg = null
 const ownImg = {} // 每張卡自己上傳的圖：{ file, url, ext, anim }
@@ -354,6 +356,7 @@ function render () {
       c.btns.forEach(x => { const e = document.createElement('div'); e.style.background = x.color; e.textContent = x.text; bar.appendChild(e) })
       b.appendChild(bar)
     }
+    if (c === cards[cards.length - 1]) { const cr = document.createElement('div'); cr.className = 'credit'; cr.style.setProperty('--cbg', THEMES[d.theme].bg); cr.textContent = CREDIT.text; b.appendChild(cr) }
     box.appendChild(b)
   }
   save(d)
@@ -413,6 +416,7 @@ function makeVcard (d, cards) {
     altText: `${d.name}${d.nick ? ' ' + d.nick : ''}｜數位名片`,
     size: d.size, ratio: d.ratio,
     btnLayout: d.btnLayout, btnStyle: d.btnStyle,
+    credit: CREDIT,
     cards: cards.map(c => ({ bgColor: THEMES[d.theme].bg, image: `${SITE}${d.slug}/${c.key}.${c.own ? c.own.ext : 'png'}?v=${version}`, ...(c.own && c.own.anim ? { animated: true } : {}), link: c.link, btns: c.btns })),
   }
 }
