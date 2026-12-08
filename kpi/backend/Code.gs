@@ -179,6 +179,7 @@ function doGet(e) {
 function doPost(e) {
   var req;
   try { req = JSON.parse(e.postData.contents); } catch (x) { return out_({ ok: false, error: '資料格式不對' }); }
+  if (req && req.events && req.destination != null) { try { lineWebhook_(req); } catch (x) {} return out_({ ok: true }); }   // LINE 小幫手
   return run_(req);
 }
 function run_(req) {
@@ -217,6 +218,114 @@ function setup() {
   imgSheet_();
   cacheClear_();
   Logger.log('完成！密碼在「設定」工作表。');
+}
+
+// ===== 自動上傳提醒（LINE 小幫手）=====
+// 設定頁要填：LINE權杖（Messaging API 的 Channel access token）。其他的會自動產生。
+// 提醒方式：群組＝發到分會 LINE 群組；組長＝私訊各組組長自己那組的名單
+var SITE_URL = 'https://chunbalance.com/kpi/';
+function settingsMap_() {
+  var sh = sheet_('設定', ['項目', '值', '說明']), v = sh.getDataRange().getDisplayValues(), o = {};
+  for (var i = 1; i < v.length; i++) if (v[i][0]) o[v[i][0]] = String(v[i][1]).trim();
+  return o;
+}
+function lineApi_(path, payload) {
+  var tok = settingsMap_()['LINE權杖'];
+  if (!tok) throw new Error('設定頁還沒填 LINE權杖');
+  var r = UrlFetchApp.fetch('https://api.line.me/v2/bot/message/' + path, {
+    method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + tok }, payload: JSON.stringify(payload) });
+  if (r.getResponseCode() !== 200) throw new Error('LINE 回應 ' + r.getResponseCode() + '：' + r.getContentText());
+}
+function lineReply_(token, text) { lineApi_('reply', { replyToken: token, messages: [{ type: 'text', text: text }] }); }
+function linePush_(to, text) { lineApi_('push', { to: to, messages: [{ type: 'text', text: text }] }); }
+
+// LINE 傳進來的訊息：
+//  在分會群組打「綁定 綁定碼」→ 記住這個群組
+//  組長私訊小幫手「自己那組的組長密碼」→ 記住這位組長
+function lineWebhook_(body) {
+  var cfg = settingsMap_(), db = readDb_();
+  (body.events || []).forEach(function (ev) {
+    if (ev.type !== 'message' || !ev.message || ev.message.type !== 'text') return;
+    var t = String(ev.message.text).replace(/\s+/g, ' ').trim(), src = ev.source || {};
+    var m = t.match(/^綁定\s*(\S+)$/);
+    if (m && src.type === 'group' && cfg['LINE綁定碼'] && m[1] === cfg['LINE綁定碼']) {
+      saveSetting_('LINE群組ID', src.groupId);
+      lineReply_(ev.replyToken, '✅ 已綁定！之後每週截止日會在這裡提醒還沒上傳 KPI 截圖的夥伴。\n（可以把剛剛那則綁定訊息收回）');
+      return;
+    }
+    if (src.type === 'user') {
+      var g = null;
+      db.groups.forEach(function (x) { if (x.pass && x.pass === t) g = x.name; });
+      if (g) {
+        saveSetting_('組長LINE:' + g, src.userId);
+        lineReply_(ev.replyToken, '✅ ' + g + '組長綁定完成！截止日會私訊你這組還沒交的名單。');
+      } else if (/^\d{6}$/.test(t)) {
+        lineReply_(ev.replyToken, '密碼不對喔，請傳後台給你的 6 位數組長密碼。');
+      }
+    }
+  });
+}
+
+// 誰還沒交（以目前這場例會為準）
+function missingNow_() {
+  var db = readDb_(), now = new Date(), mt = KPI.currentMeeting(db, now);
+  if (!mt) return null;
+  var deadline = mt.deadline || KPI.defaultDeadline(mt.date), byGroup = {}, total = 0;
+  db.members.forEach(function (m) {
+    if (m.active === false) return;
+    var sent = db.uploads.some(function (u) { return u.meeting === mt.date && u.name === m.name && u.status !== 'rejected'; });
+    if (sent) return;
+    (byGroup[m.group] = byGroup[m.group] || []).push(m.name); total++;
+  });
+  return { meeting: mt.date, deadline: deadline, byGroup: byGroup, total: total, groups: db.groups.map(function (g) { return g.name; }) };
+}
+function md_(d) { var w = '日一二三四五六'.charAt(new Date(d.slice(0, 10) + 'T00:00:00').getDay()); return (+d.slice(5, 7)) + '/' + (+d.slice(8, 10)) + '（' + w + '）'; }
+
+// 每小時跑一次：到了「提醒時間」就發
+function remindTick() {
+  var cfg = settingsMap_(), x = missingNow_();
+  if (!x || !x.total) return;
+  var now = new Date(), today = Utilities.formatDate(now, 'Asia/Taipei', 'yyyy-MM-dd'), hour = +Utilities.formatDate(now, 'Asia/Taipei', 'H');
+  var hours = String(cfg['提醒時間'] || '12,20').split(/[,，、\s]+/).map(Number);
+  if (x.deadline.slice(0, 10) !== today || hours.indexOf(hour) < 0) return;
+  var key = today + ' ' + hour;
+  if (cfg['上次提醒'] === key) return;                       // 同一個時段只發一次
+  sendReminder_(x, cfg);
+  saveSetting_('上次提醒', key);
+}
+function sendReminder_(x, cfg) {
+  var head = '⏰ ' + md_(x.meeting) + ' 例會的 KPI 截圖，' + (x.deadline.slice(0, 10) === Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd') ? '今天 ' : md_(x.deadline) + ' ') + x.deadline.slice(11) + ' 截止！';
+  var mode = cfg['提醒方式'] || '群組', sent = 0;
+  if (mode !== '組長' && cfg['LINE群組ID']) {
+    var lines = x.groups.filter(function (g) { return x.byGroup[g]; }).map(function (g) { return g + '：' + x.byGroup[g].join('、'); });
+    linePush_(cfg['LINE群組ID'], head + '\n\n還沒交（' + x.total + ' 人）\n' + lines.join('\n') + '\n\n👉 1 分鐘上傳：' + SITE_URL);
+    sent++;
+  }
+  if (mode !== '群組') x.groups.forEach(function (g) {
+    var uid = cfg['組長LINE:' + g], names = x.byGroup[g];
+    if (!uid || !names) return;
+    linePush_(uid, head + '\n\n' + g + '還沒交（' + names.length + ' 人）：' + names.join('、') + '\n\n提醒他們 👉 ' + SITE_URL + 'leader.html');
+    sent++;
+  });
+  return sent;
+}
+// 手動測試：現在馬上發一次（不管時間）
+function remindTest() {
+  var x = missingNow_();
+  if (!x || !x.total) { Logger.log('目前沒有人還沒交，不用發'); return; }
+  Logger.log('發出 ' + sendReminder_(x, settingsMap_()) + ' 則');
+}
+// 第一次：建立每小時的排程＋補齊設定欄位
+function setupReminder() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'remindTick') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('remindTick').timeBased().everyHours(1).create();
+  var cfg = settingsMap_();
+  if (!cfg['LINE權杖']) saveSetting_('LINE權杖', '');
+  if (!cfg['LINE綁定碼']) saveSetting_('LINE綁定碼', String(100000 + Math.floor(Math.random() * 900000)));
+  if (!cfg['提醒時間']) saveSetting_('提醒時間', '12,20');
+  if (!cfg['提醒方式']) saveSetting_('提醒方式', '群組');
+  Logger.log('排程建好了。綁定碼：' + settingsMap_()['LINE綁定碼']);
 }
 // ===== 共用核心（和網頁 kpi/core.js 同一份）=====
 // 大恆分會 KPI＋競賽＋抽獎：共用核心邏輯
