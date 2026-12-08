@@ -68,7 +68,6 @@ textarea{min-height:110px;resize:vertical}
 .mini.x{background:#f1e4e0;color:#a33;padding:7px 0}
 @media (max-width:520px){.brow{grid-template-columns:1fr 44px 36px}.brow .lk{grid-column:1/-1;grid-row:2}}
 .inapp{border:2px solid #c1553d;background:#fbeee9}
-.draft{padding:10px 14px}
 .modal{position:fixed;inset:0;background:rgba(20,22,28,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .sheet{background:var(--panel);border-radius:16px;max-width:420px;width:100%;padding:22px 18px;max-height:90vh;overflow:auto}
 .sheet h3{margin:0 0 6px;font-size:19px}
@@ -91,12 +90,6 @@ textarea{min-height:110px;resize:vertical}
     <b>請改用手機瀏覽器開啟</b>
     <p class="hint" style="margin:6px 0 0">你現在是在 LINE / Facebook / IG 裡面開這個網頁，這裡沒辦法下載檔案。請按右上角「⋯」或「分享」，選「用瀏覽器開啟」（Safari 或 Chrome）再繼續。填好的內容會自動暫存，換瀏覽器要重新填。</p>
   </div>
-  <div class="panel draft">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-      <button type="button" class="mini" id="saveNow">暫存</button>
-      <button type="button" class="mini" id="clearDraft">清除，重新開始</button>
-      <span class="hint" id="draftMsg" style="margin:0">填的內容和上傳的圖會自動暫存在這支手機／電腦，下次打開會接著填。</span>
-    </div>
   </div>
   <section class="panel">
     <h2>1. 客人資料</h2>
@@ -157,6 +150,15 @@ textarea{min-height:110px;resize:vertical}
     <label>樣式</label>
     <div class="chips" id="styles"></div>
     <div id="btnEditor"></div>
+  </section>
+
+  <section class="panel draft">
+    <h2>暫存 <small>還沒填完可以先存起來</small></h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="mini" id="saveNow">暫存</button>
+      <button type="button" class="mini" id="clearDraft">清除，重新開始</button>
+      <span class="hint" id="draftMsg" style="margin:0">填的內容和上傳的圖會自動暫存在這支手機／電腦，下次打開會接著填。</span>
+    </div>
   </section>
 
   <section class="panel">
