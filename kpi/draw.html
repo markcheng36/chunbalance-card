@@ -57,12 +57,18 @@ function entries() {
 }
 function tickets(list) { var t = []; list.forEach(function (e) { for (var i = 0; i < e.tickets; i++) t.push(e.name); }); return t; }
 function randInt(n) { var a = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n; do { crypto.getRandomValues(a); } while (a[0] >= lim); return a[0] % n; }
+// 禮物沒填、或還是預設的「專講人禮物 1、2」→ 自動改成「專講人名字 的禮物」
+function prizeNames(list, speakers) {
+  var plain = !list.length || list.every(function (p) { return /^(專講人禮物\s*\d*|.+ 的禮物)$/.test(p); });
+  if (plain && speakers && speakers.length) return speakers.map(function (s) { return s + ' 的禮物'; });
+  return list.length ? list : DEFAULT_PRIZES.slice();
+}
 function nextPrize() { var i = S.winners.length; return i < S.prizes.length ? S.prizes[i] : '加碼 ' + (i - S.prizes.length + 1); }
 
 function load() {
   api({ a: 'pool', meeting: S.meeting, excludeSpeakers: false, onePrize: false }).then(function (r) {
     S.base = r.entries; S.pending = r.pending; S.members = r.members;
-    S.speakers = r.speakers; S.prizes = r.prizes.length ? r.prizes : DEFAULT_PRIZES.slice();
+    S.speakers = r.speakers; S.prizes = prizeNames(r.prizes, r.speakers);
     S.winners = r.winners || []; S.shown = S.winners.length ? S.winners[S.winners.length - 1] : null;
     render();
   });
@@ -144,7 +150,7 @@ function settings() {
       var n = c.dataset.p, k = S.speakers.indexOf(n); if (k >= 0) S.speakers.splice(k, 1); else S.speakers.push(n); draw(); }; });
     wrap.querySelector('#sOk').onclick = function () {
       var p = wrap.querySelector('#pz').value.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
-      S.prizes = p.length ? p : DEFAULT_PRIZES.slice(); wrap.remove(); render();
+      S.prizes = prizeNames(p, S.speakers); wrap.remove(); render();
     };
   }
   wrap.onclick = function (e) { if (e.target === wrap) wrap.querySelector('#sOk').click(); };

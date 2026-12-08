@@ -189,14 +189,14 @@ function meetingSheet(date) {
   var m = date ? list.filter(function (x) { return x.date === date; })[0] : null;
   var nd = list.length ? KPI.addDays(list[list.length - 1].date, 7) : KPI.ymd(new Date());
   var st = m ? { date: m.date, deadline: m.deadline, speakers: m.speakers ? m.speakers.split(/[,，、]\s*/).filter(Boolean) : [], prizes: m.prizes }
-             : { date: nd, deadline: KPI.defaultDeadline(nd), speakers: [], prizes: '專講人禮物 1, 專講人禮物 2' };
+             : { date: nd, deadline: KPI.defaultDeadline(nd), speakers: [], prizes: '' };
   var names = []; S.d.members.forEach(function (x) { if (x.active !== false) names.push(x.name); });
   function html() {
     return '<div class="h">' + (m ? mdw(m.date) + ' 例會' : '新增例會') + '</div>' +
       '<div class="lab">例會日期</div><input class="field" type="date" id="dt" value="' + st.date + '">' +
       '<div class="lab">上傳截止</div><input class="field" type="datetime-local" id="dl" value="' + st.deadline.replace(' ', 'T') + '">' +
       '<div class="lab">本週專講人（點名字選取）</div><div class="chips">' + names.map(function (n) { return '<span class="chip' + (st.speakers.indexOf(n) >= 0 ? ' on' : '') + '" data-p="' + esc(n) + '">' + esc(n) + '</span>'; }).join('') + '</div>' +
-      '<div class="lab">禮物（用逗號隔開，照順序抽）</div><input class="field" id="pz" value="' + esc(st.prizes) + '">' +
+      '<div class="lab">禮物（用逗號隔開，照順序抽）</div><input class="field" id="pz" value="' + esc(st.prizes) + '" placeholder="空白＝自動用專講人名字，例如「王小明 的禮物」">' +
       '<button class="btn" id="ok">儲存</button>' + (m ? '<button class="btn ghost danger" id="del">刪除這場例會</button>' : '') + '<button class="btn ghost" id="no">取消</button>';
   }
   sheet(html(), function bindS(w, close) {
