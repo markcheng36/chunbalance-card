@@ -183,7 +183,8 @@ function run_(req) {
   var lock = LockService.getScriptLock();
   if (!readOnly[req.a]) { if (!lock.tryLock(20000)) return out_({ ok: false, error: '系統忙碌中，請再按一次' }); }
   try {
-    var db = readOnly[req.a] ? loadDb_() : readDb_();   // 要寫入時一律讀最新的，不用快取
+    var fresh = !readOnly[req.a] || req.a === 'adminGet';   // 要寫入、或後台管理畫面：一律讀最新的，不用快取
+    var db = fresh ? readDb_() : loadDb_();
     var before = readOnly[req.a] ? '' : JSON.stringify(db);
     var r = KPI.handle(db, req, new Date(), FX);
     if (r.dirty) saveDb_(db, before);

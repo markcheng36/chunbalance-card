@@ -19,8 +19,11 @@
 <script src="app.js"></script>
 <script>
 var S = { pass: '', tab: 'members', d: null, cur: '' };
-function saveAll(msg) {
-  return api({ a: 'adminSave', pass: S.pass, groups: S.d.groups, members: S.d.members, meetings: S.d.meetings, settings: S.d.settings }).then(function (r) {
+// 只送出這次有改的那一塊（parts），其他部分不碰，避免用舊畫面蓋掉別處改過的資料
+function saveAll(msg, parts) {
+  var req = { a: 'adminSave', pass: S.pass };
+  (parts || ['groups', 'members', 'meetings', 'settings']).forEach(function (k) { req[k] = S.d[k]; });
+  return api(req).then(function (r) {
     toast(r.ok ? (msg || '已儲存 ✓') : r.error);
     if (r.ok && r.groups) { S.d = r; render(); return; }   // 存完直接回傳最新資料
     return reload();
@@ -88,7 +91,7 @@ function bind() {
   if ($('bulk')) $('bulk').onclick = bulkSheet;
   if ($('addM')) $('addM').onclick = function () { meetingSheet(null); };
   if ($('sysOk')) $('sysOk').onclick = function () {
-    S.d.settings.chapter = $('chap').value.trim(); if ($('lp').value.trim()) S.d.settings.leaderPass = $('lp').value.trim(); saveAll();
+    S.d.settings.chapter = $('chap').value.trim(); if ($('lp').value.trim()) S.d.settings.leaderPass = $('lp').value.trim(); saveAll('', ['settings']);
   };
 }
 function memberSheet(name, group) {
@@ -107,7 +110,7 @@ function memberSheet(name, group) {
     w.querySelector('#ld').onclick = function () { st.leader = !st.leader; re(); };
     w.querySelector('#no').onclick = close;
     if (w.querySelector('#del')) twoTap(w.querySelector('#del'), '移除這位會員', function () {
-      S.d.members = S.d.members.filter(function (x) { return x.name !== name; }); close(); saveAll('已移除');
+      S.d.members = S.d.members.filter(function (x) { return x.name !== name; }); close(); saveAll('已移除', ['members']);
     });
     function save(more) {
       var nn = w.querySelector('#nm').value.trim();
@@ -117,11 +120,11 @@ function memberSheet(name, group) {
       if (st.leader) S.d.members.forEach(function (x) { if (x.group === st.group) x.leader = false; });  // 一組一位組長
       if (name) { m.name = nn; m.group = st.group; m.leader = st.leader; } else S.d.members.push({ name: nn, group: st.group, leader: st.leader, active: true });
       if (more) {   // 同一組連續加：視窗留著、名字清空
-        saveAll('已加入「' + nn + '」✓');
+        saveAll('已加入「' + nn + '」✓', ['members']);
         st.name = ''; st.leader = false; w.querySelector('.box').innerHTML = html(); bindS(w, close); w.querySelector('#nm').focus();
         return;
       }
-      close(); saveAll();
+      close(); saveAll('', ['members']);
     }
     w.querySelector('#ok').onclick = function () { save(false); };
     if (w.querySelector('#more')) w.querySelector('#more').onclick = function () { save(true); };
@@ -135,12 +138,12 @@ function groupSheet(i) {
     w.querySelector('#no').onclick = close;
     if (w.querySelector('#del')) twoTap(w.querySelector('#del'), '刪除這個小組', function () {
       if (S.d.members.some(function (m) { return m.group === g.name && m.active !== false; })) { toast('這組還有成員，先把他們換到別組'); return; }
-      S.d.groups.splice(i, 1); close(); saveAll('已刪除');
+      S.d.groups.splice(i, 1); close(); saveAll('已刪除', ['groups']);
     });
     w.querySelector('#ok').onclick = function () {
       var n = w.querySelector('#gn').value.trim(); if (!n) return;
       if (g) { S.d.members.forEach(function (m) { if (m.group === g.name) m.group = n; }); g.name = n; } else S.d.groups.push({ name: n });
-      close(); saveAll();
+      close(); saveAll('', ['groups', 'members']);
     };
   });
 }
@@ -165,7 +168,7 @@ function bulkSheet() {
         });
       });
       if (!groups.length) { toast('沒讀到名單，格式是「第 1 組：王小明、陳小美」'); return; }
-      S.d.groups = groups; S.d.members = members; close(); saveAll('已更新 ' + groups.length + ' 組・' + members.length + ' 人');
+      S.d.groups = groups; S.d.members = members; close(); saveAll('已更新 ' + groups.length + ' 組・' + members.length + ' 人', ['groups', 'members']);
     });
   });
 }
@@ -190,14 +193,14 @@ function meetingSheet(date) {
     w.querySelectorAll('[data-p]').forEach(function (c) { c.onclick = function () { grab(); var n = c.dataset.p, k = st.speakers.indexOf(n); if (k >= 0) st.speakers.splice(k, 1); else st.speakers.push(n);
       w.querySelector('.box').innerHTML = html(); bindS(w, close); }; });
     w.querySelector('#no').onclick = close;
-    if (w.querySelector('#del')) twoTap(w.querySelector('#del'), '刪除這場例會', function () { S.d.meetings = list.filter(function (x) { return x !== m; }); close(); saveAll('已刪除'); });
+    if (w.querySelector('#del')) twoTap(w.querySelector('#del'), '刪除這場例會', function () { S.d.meetings = list.filter(function (x) { return x !== m; }); close(); saveAll('已刪除', ['meetings']); });
     w.querySelector('#ok').onclick = function () {
       grab();
       if (!/^\d{4}-\d\d-\d\d$/.test(st.date)) return toast('請選日期');
       if ((!m || m.date !== st.date) && list.some(function (x) { return x.date === st.date; })) return toast('這天已經有例會了');
       var obj = { date: st.date, deadline: st.deadline || KPI.defaultDeadline(st.date), speakers: st.speakers.join(', '), prizes: st.prizes };
       if (m) Object.assign(m, obj); else list.push(obj);
-      close(); saveAll();
+      close(); saveAll('', ['meetings']);
     };
   });
 }
@@ -205,6 +208,8 @@ demoBar(); nav('admin.html');
 gate('維護後台', 'admin', function (role, pass) {
   S.pass = pass;
   reload();
+  // 切回這個分頁（例如剛去試算表改過）就重新讀一次，畫面不會停在舊資料
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !document.querySelector('.sheet')) reload(); });
 });
 </script>
 </body>
