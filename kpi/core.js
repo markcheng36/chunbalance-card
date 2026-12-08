@@ -17,7 +17,7 @@ var KPI = (function () {
   function pad(n) { return (n < 10 ? '0' : '') + n; }
   function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function addDays(s, n) { var d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); }
-  function defaultDeadline(meeting) { return addDays(meeting, -1) + ' 23:59'; }
+  function defaultDeadline(meeting) { return meeting + ' 07:00'; }   // 例會當天早上 7 點前
   function nowStr(now) { return ymd(now) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()); }
   function num(v) { v = parseInt(v, 10); return isNaN(v) || v < 0 ? 0 : v; }
   function clean(s) { return String(s == null ? '' : s).trim(); }
