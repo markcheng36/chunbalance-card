@@ -53,9 +53,11 @@ function cacheGet_() {
     return JSON.parse(txt);
   } catch (e) { return null; }
 }
-function cachePut_(db) {
+function cachePut_(db, st) {
   try {
+    db._stamp = st || stamp_();
     var txt = JSON.stringify(db), o = {}, n = 0;
+    delete db._stamp;
     for (var i = 0; i < txt.length; i += CACHE_PART) o[CACHE_KEY + ':' + (n++)] = txt.slice(i, i + CACHE_PART);
     if (n > 50) return cacheClear_();          // 太大就不快取
     o[CACHE_KEY + ':n'] = String(n);
@@ -66,11 +68,15 @@ function cacheClear_() { try { CacheService.getScriptCache().remove(CACHE_KEY + 
 // 直接在試算表上改東西時，清掉快取（簡易觸發，不用另外設定）
 function onEdit() { cacheClear_(); }
 
+// 工作表的列數指紋：直接在試算表刪整列／新增列（不會觸發 onEdit）也能發現，快取就作廢
+function stamp_() {
+  return ss_().getSheets().map(function (sh) { return sh.getName() + ':' + sh.getLastRow(); }).join('|');
+}
 function loadDb_() {
-  var hit = cacheGet_();
-  if (hit) return hit;
+  var hit = cacheGet_(), st = stamp_();
+  if (hit && hit._stamp === st) { delete hit._stamp; return hit; }
   var db = readDb_();
-  cachePut_(db);
+  cachePut_(db, st);
   return db;
 }
 function readDb_() {
