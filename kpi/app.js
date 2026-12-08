@@ -151,7 +151,7 @@ function cobrand() {
   var c = document.createElement('div');
   c.className = 'cobrand';
   c.innerHTML = '<div class="l"><span class="bni">BNI</span><span class="t">大恆白金分會</span></div>' +
-    '<div class="r"><img src="../images/logo.png" alt="鈞衡舍 logo"><span class="t2"><b>鈞衡舍 ChunBalance</b><small>CALIBRATE. BALANCE.</small></span></div>';
+    '<div class="r"><img src="../images/logo.png" alt="鈞衡舍 logo"><span class="t2">鈞衡舍 ChunBalance</span></div>';
   var d = document.querySelector('.demobar');
   document.body.insertBefore(c, d ? d.nextSibling : document.body.firstChild);
 }
