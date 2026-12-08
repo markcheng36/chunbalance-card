@@ -60,6 +60,11 @@ var demoFx = {
     m[req.meeting + '|' + req.name] = req.thumb;
     try { localStorage.setItem(IMG_KEY, JSON.stringify(m)); } catch (e) {}
   },
+  renameImage: function (from, to) {
+    var m = {}; try { m = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) {}
+    Object.keys(m).forEach(function (k) { var p = k.split('|'); if (p[1] === from) { m[p[0] + '|' + to] = m[k]; delete m[k]; } });
+    try { localStorage.setItem(IMG_KEY, JSON.stringify(m)); } catch (e) {}
+  },
   loadImage: function (meeting, name) {
     try { return (JSON.parse(localStorage.getItem(IMG_KEY) || '{}'))[meeting + '|' + name] || ''; } catch (e) { return ''; }
   }

@@ -18,11 +18,12 @@
 <script src="core.js"></script>
 <script src="app.js"></script>
 <script>
-var S = { pass: '', tab: 'members', d: null, cur: '' };
+var S = { pass: '', tab: 'members', d: null, cur: '', renames: [] };
 // 只送出這次有改的那一塊（parts），其他部分不碰，避免用舊畫面蓋掉別處改過的資料
 function saveAll(msg, parts) {
   var req = { a: 'adminSave', pass: S.pass };
   (parts || ['groups', 'members', 'meetings', 'settings']).forEach(function (k) { req[k] = S.d[k]; });
+  if (S.renames.length && req.members) { req.renames = S.renames; S.renames = []; }
   return api(req).then(function (r) {
     toast(r.ok ? (msg || '已儲存 ✓') : r.error);
     if (r.ok && r.groups) { S.d = r; render(); return; }   // 存完直接回傳最新資料
@@ -61,7 +62,7 @@ function render() {
     d.meetings.slice().reverse().forEach(function (m) {
       var cur = m.date === S.cur;
       h += '<div class="mt' + (cur ? ' cur' : '') + '" data-mt="' + m.date + '"><div class="top"><span>' + mdw(m.date) + '</span>' + (cur ? '<small>本週</small>' : '') + '</div>' +
-        '<div class="sub">截止 ' + mdw(m.deadline) + ' ' + m.deadline.slice(11) + '<br>專講人：' + (m.speakers ? '<b style="color:var(--red)">' + esc(m.speakers) + '</b>' : '未設定') + '</div></div>';
+        '<div class="sub">截止 ' + mdw(m.deadline) + ' ' + m.deadline.slice(11) + '<br>專講人：' + (m.speakers ? '<b style="color:var(--red)">' + esc(m.speakers.split(/[,，、]\s*/).filter(Boolean).map(dn).join('、')) + '</b>' : '未設定') + '</div></div>';
     });
     h += '<button class="btn ghost" id="addM">＋ 新增例會</button>';
   } else {
@@ -130,6 +131,7 @@ function memberSheet(name, group) {
       if (!st.group) return toast('請選小組');
       if (st.leader) S.d.members.forEach(function (x) { if (x.group === st.group) x.leader = false; });  // 一組一位組長
       var nk = w.querySelector('#nk').value.trim();
+      if (name && nn !== name) S.renames.push({ from: name, to: nn });   // 改名：之後存檔時同步所有紀錄
       if (name) { m.name = nn; m.nick = nk; m.group = st.group; m.leader = st.leader; } else S.d.members.push({ name: nn, nick: nk, group: st.group, leader: st.leader, active: true });
       if (more) {   // 同一組連續加：視窗留著、名字清空
         saveAll('已加入「' + nn + '」✓', ['members']);
@@ -198,12 +200,16 @@ function meetingSheet(date) {
     return '<div class="h">' + (m ? mdw(m.date) + ' 例會' : '新增例會') + '</div>' +
       '<div class="lab">例會日期</div><input class="field" type="date" id="dt" value="' + st.date + '">' +
       '<div class="lab">上傳截止</div><input class="field" type="datetime-local" id="dl" value="' + st.deadline.replace(' ', 'T') + '">' +
-      '<div class="lab">本週專講人（點名字選取）</div><div class="chips">' + names.map(function (n) { return '<span class="chip' + (st.speakers.indexOf(n) >= 0 ? ' on' : '') + '" data-p="' + esc(n) + '">' + esc(n) + '</span>'; }).join('') + '</div>' +
+      '<div class="lab">本週專講人（點名字選取）</div><div class="chips">' + names.map(function (n) { return '<span class="chip' + (st.speakers.indexOf(n) >= 0 ? ' on' : '') + '" data-p="' + esc(n) + '">' + esc(dn(n)) + '</span>'; }).join('') + '</div>' +
+      '<div class="lab">外分會講者（不在名單上的，用逗號隔開）</div><input class="field" id="ext" autocomplete="off" value="' + esc(st.speakers.filter(function (n) { return names.indexOf(n) < 0; }).join(', ')) + '" placeholder="例如 郭振綱">' +
       '<div class="lab">禮物（用逗號隔開，照順序抽）</div><input class="field" id="pz" value="' + esc(st.prizes) + '" placeholder="空白＝自動用專講人名字，例如「王小明 的禮物」">' +
       '<button class="btn" id="ok">儲存</button>' + (m ? '<button class="btn ghost danger" id="del">刪除這場例會</button>' : '') + '<button class="btn ghost" id="no">取消</button>';
   }
   sheet(html(), function bindS(w, close) {
-    var grab = function () { st.date = w.querySelector('#dt').value; st.deadline = w.querySelector('#dl').value.replace('T', ' '); st.prizes = w.querySelector('#pz').value; };
+    var grab = function () {
+      var ext = w.querySelector('#ext').value.split(/[,，、]\s*/).map(function (x) { return x.trim(); }).filter(Boolean);
+      st.speakers = st.speakers.filter(function (n) { return names.indexOf(n) >= 0; }).concat(ext);
+      st.date = w.querySelector('#dt').value; st.deadline = w.querySelector('#dl').value.replace('T', ' '); st.prizes = w.querySelector('#pz').value; };
     w.querySelector('#dt').onchange = function () { var old = st.date; grab(); if (!m || st.deadline === KPI.defaultDeadline(old)) { st.deadline = KPI.defaultDeadline(st.date); w.querySelector('#dl').value = st.deadline.replace(' ', 'T'); } };
     w.querySelectorAll('[data-p]').forEach(function (c) { c.onclick = function () { grab(); var n = c.dataset.p, k = st.speakers.indexOf(n); if (k >= 0) st.speakers.splice(k, 1); else st.speakers.push(n);
       w.querySelector('.box').innerHTML = html(); bindS(w, close); }; });

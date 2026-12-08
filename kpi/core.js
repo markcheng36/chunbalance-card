@@ -314,6 +314,16 @@ var KPI = (function () {
           return adminData();
         case 'adminSave': {
           if (r !== 'admin') return err('密碼不對');
+          // 改名：上傳、加分、專講人、中獎紀錄、截圖都跟著改
+          (req.renames || []).forEach(function (rn) {
+            var from = clean(rn.from), to = clean(rn.to);
+            if (!from || !to || from === to) return;
+            db.uploads.forEach(function (x) { if (x.name === from) x.name = to; });
+            db.bonus.forEach(function (x) { if (x.name === from) x.name = to; });
+            db.draws.forEach(function (x) { (x.winners || []).forEach(function (w) { if (w.name === from) w.name = to; }); });
+            db.meetings.forEach(function (x) { x.speakers = speakersOf(x).map(function (n) { return n === from ? to : n; }).join(', '); });
+            if (fx && fx.renameImage) fx.renameImage(from, to);
+          });
           if (req.groups) db.groups = req.groups.map(function (g) { return { name: clean(g.name), pass: clean(g.pass) }; }).filter(function (g) { return g.name; });
           if (req.members) {
             var seen = {};

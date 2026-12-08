@@ -163,6 +163,12 @@ var FX = {
     if (sh.getMaxColumns() < vals.length) sh.insertColumnsAfter(sh.getMaxColumns(), vals.length - sh.getMaxColumns());
     sh.getRange(row, 1, 1, vals.length).setNumberFormat('@').setValues([vals]);
   },
+  renameImage: function (from, to) {
+    var sh = imgSheet_(), n = sh.getLastRow();
+    if (n < 2) return;
+    var v = sh.getRange(2, 2, n - 1, 1).getDisplayValues();
+    for (var i = 0; i < v.length; i++) if (v[i][0] === from) sh.getRange(i + 2, 2).setValue(to);
+  },
   loadImage: function (meeting, name) {
     var sh = imgSheet_(), row = imgRow_(sh, meeting, name);
     if (!row) return '';
@@ -535,6 +541,16 @@ var KPI = (function () {
           return adminData();
         case 'adminSave': {
           if (r !== 'admin') return err('密碼不對');
+          // 改名：上傳、加分、專講人、中獎紀錄、截圖都跟著改
+          (req.renames || []).forEach(function (rn) {
+            var from = clean(rn.from), to = clean(rn.to);
+            if (!from || !to || from === to) return;
+            db.uploads.forEach(function (x) { if (x.name === from) x.name = to; });
+            db.bonus.forEach(function (x) { if (x.name === from) x.name = to; });
+            db.draws.forEach(function (x) { (x.winners || []).forEach(function (w) { if (w.name === from) w.name = to; }); });
+            db.meetings.forEach(function (x) { x.speakers = speakersOf(x).map(function (n) { return n === from ? to : n; }).join(', '); });
+            if (fx && fx.renameImage) fx.renameImage(from, to);
+          });
           if (req.groups) db.groups = req.groups.map(function (g) { return { name: clean(g.name), pass: clean(g.pass) }; }).filter(function (g) { return g.name; });
           if (req.members) {
             var seen = {};
