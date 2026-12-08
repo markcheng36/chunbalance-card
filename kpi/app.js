@@ -28,7 +28,7 @@ function demoSeed() {
   var members = [];
   names.forEach(function (list, gi) { list.forEach(function (n, i) { members.push({ name: n, group: groups[gi], leader: i === 0, active: true }); }); });
   var db = { settings: { chapter: '大恆白金分會', adminPass: 'admin', leaderPass: 'leader' },
-             groups: groups.map(function (g) { return { name: g }; }), members: members,
+             groups: groups.map(function (g, i) { var n = String(i + 1); return { name: g, pass: n + n + n + n + n + n }; }), members: members,
              meetings: dates.map(function (d, i) { return { date: d, deadline: KPI.defaultDeadline(d), speakers: i === 3 ? '王小明, 周怡君' : '', prizes: '專講人禮物 1, 專講人禮物 2' }; }),
              uploads: [], bonus: [], draws: [] };
   var seed = 7; function rnd(n) { seed = (seed * 9301 + 49297) % 233280; return Math.floor(seed / 233280 * n); }
@@ -145,7 +145,7 @@ function gate(title, need, cb0) {
   function ask(msg) {
     $('app').innerHTML = '<div class="pg"><div class="k">' + esc(title) + '</div><div class="h">請輸入密碼</div>' +
       '<input id="pw" class="field" type="password" autocomplete="current-password" placeholder="密碼">' +
-      '<button class="btn" id="pwGo">進入</button><p class="hint" id="pwMsg">' + esc(msg || (DEMO ? '示範密碼：管理者 admin，小組長 leader' : '')) + '</p></div>';
+      '<button class="btn" id="pwGo">進入</button><p class="hint" id="pwMsg">' + esc(msg || (DEMO ? '示範密碼：管理者 admin、主持人 leader、第 1 組組長 111111' : '')) + '</p></div>';
     $('pwGo').onclick = function () { tryPass($('pw').value.trim(), $('pwGo')); };
     $('pw').onkeydown = function (e) { if (e.key === 'Enter') tryPass($('pw').value.trim()); };
   }

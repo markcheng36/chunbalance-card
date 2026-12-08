@@ -4,7 +4,7 @@
 // 時區：專案設定選「台北」。
 
 var TABLES = {
-  groups:   { sheet: '小組', cols: [['name', '小組']] },
+  groups:   { sheet: '小組', cols: [['name', '小組'], ['pass', '組長密碼']] },
   members:  { sheet: '成員', cols: [['name', '名字'], ['group', '小組'], ['leader', '組長'], ['active', '啟用']] },
   meetings: { sheet: '例會', cols: [['date', '例會日期'], ['deadline', '上傳截止'], ['speakers', '專講人'], ['prizes', '禮物']] },
   uploads:  { sheet: '上傳', cols: [['meeting', '例會日期'], ['name', '名字'], ['group', '小組'], ['refs', '引薦'], ['oto', '一對一'],
@@ -125,6 +125,9 @@ function saveDb_(db, before) {
         return v == null ? '' : String(v);
       });
     });
+    var head = t.cols.map(function (c) { return c[1]; });   // 標題列補齊（新加的欄位）
+    var cur = sh.getRange(1, 1, 1, head.length).getDisplayValues()[0];
+    if (cur.join('|') !== head.join('|')) sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
     var last = sh.getLastRow();
     if (last > 1) sh.getRange(2, 1, last - 1, t.cols.length).clearContent();
     if (rows.length) sh.getRange(2, 1, rows.length, t.cols.length).setNumberFormat('@').setValues(rows);
@@ -179,7 +182,7 @@ function doPost(e) {
   return run_(req);
 }
 function run_(req) {
-  var readOnly = { init: 1, login: 1, my: 1, rank: 1, pool: 1, leader: 1, adminGet: 1, img: 1 };
+  var readOnly = { init: 1, login: 1, my: 1, rank: 1, pool: 1, leader: 1, img: 1 };   // adminGet 可能會補產生組長密碼，所以不算唯讀
   var lock = LockService.getScriptLock();
   if (!readOnly[req.a]) { if (!lock.tryLock(20000)) return out_({ ok: false, error: '系統忙碌中，請再按一次' }); }
   try {
@@ -379,11 +382,30 @@ var KPI = (function () {
   }
 
   // ===== API =====
+  // admin＝管理者；leader＝主持人（看全部小組、抽獎）；group＝某一組的組長（只看自己那組）
   function role(db, pass) {
     if (!pass) return '';
     if (pass === db.settings.adminPass) return 'admin';
     if (pass === db.settings.leaderPass) return 'leader';
+    if (groupByPass(db, pass)) return 'group';
     return '';
+  }
+  function groupByPass(db, pass) {
+    pass = clean(pass);
+    for (var i = 0; i < db.groups.length; i++) if (pass && clean(db.groups[i].pass) === pass) return db.groups[i].name;
+    return '';
+  }
+  // 每組都要有自己的密碼（6 位數字，不重複）
+  function ensureGroupPass(db) {
+    var used = {}, changed = false;
+    used[db.settings.adminPass] = used[db.settings.leaderPass] = 1;
+    db.groups.forEach(function (g) {
+      g.pass = clean(g.pass);
+      if (g.pass && !used[g.pass]) { used[g.pass] = 1; return; }
+      do { g.pass = String(100000 + Math.floor(Math.random() * 900000)); } while (used[g.pass]);
+      used[g.pass] = 1; changed = true;
+    });
+    return changed;
   }
   function publicMembers(db) {
     return activeMembers(db).map(function (m) { return { name: m.name, group: m.group, leader: !!m.leader }; });
@@ -394,6 +416,10 @@ var KPI = (function () {
   function handle(db, req, now, fx) {
     var a = req.a, r = role(db, req.pass), mt, u;
     var dirty = false;
+    var myG = r === 'group' ? groupByPass(db, req.pass) : '';   // 組長只能看、改自己那一組
+    if (myG) req.group = myG;
+    var who = myG ? myG + ' 組長' : r;
+    function mine(g) { return !myG || g === myG; }
     function initData() {
       var m0 = currentMeeting(db, now);
       return { ok: true, chapter: db.settings.chapter || '大恆白金分會', groups: db.groups.map(function (g) { return g.name; }),
@@ -415,7 +441,7 @@ var KPI = (function () {
                     status: uu ? uu.status : 'missing', refs: uu ? uu.refs : null, oto: uu ? uu.oto : null,
                     reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', hasImg: !!(uu && uu.hasImg) });
       });
-      return { ok: true, role: r, list: list, deadline: deadlineOf(meetingObj(db, req.meeting)),
+      return { ok: true, role: r, group: myG, list: list, deadline: deadlineOf(meetingObj(db, req.meeting)),
                bonus: db.bonus.filter(function (b) { return b.meeting === req.meeting && (!g || b.group === g); }) };
     }
     var res = (function () {
@@ -424,12 +450,13 @@ var KPI = (function () {
           return initData();
         case 'login':      // 登入時順便回傳 init 的資料，少跑一趟
           if (!r) return err('密碼不對');
-          var li = initData(); li.role = r; return li;
+          var li = initData(); li.role = r; li.group = myG; return li;
         case 'my':
           u = uploadOf(db, req.meeting || (currentMeeting(db, now) || {}).date, req.name);
           return { ok: true, upload: u ? { refs: u.refs, oto: u.oto, status: u.status, reasons: u.reasons || [], at: u.at } : null };
         case 'img':
           if (!r) return err('密碼不對');
+          if (myG && !mine((memberOf(db, req.name) || {}).group)) return err('這位不是你這組的');
           return { ok: true, image: fx && fx.loadImage ? fx.loadImage(req.meeting, req.name) : '' };
         case 'submit': {
           var m = memberOf(db, req.name);
@@ -457,7 +484,8 @@ var KPI = (function () {
           if (!r) return err('密碼不對');
           u = uploadOf(db, req.meeting, req.name);
           if (!u) return err('找不到這筆上傳');
-          u.status = req.decision === 'ok' ? 'ok' : 'rejected'; u.reviewer = r; dirty = true;
+          if (!mine(u.group)) return err('這位不是你這組的');
+          u.status = req.decision === 'ok' ? 'ok' : 'rejected'; u.reviewer = who; dirty = true;
           var lr = leaderData(); lr.status = u.status; return lr;   // 順便回傳最新名單
         }
         case 'bonusAdd': {
@@ -465,16 +493,17 @@ var KPI = (function () {
           var it = bonusItem(req.item);
           if (!it) return err('沒有這個項目');
           if (it.who === 'person' && !memberOf(db, req.name)) return err('請選會員');
-          var grp = it.who === 'person' ? memberOf(db, req.name).group : (req.addGroup || req.group);
+          var grp = it.who === 'person' ? memberOf(db, req.name).group : (myG || req.addGroup || req.group);
+          if (!mine(grp)) return err('只能幫自己這組加分');
           db.bonus.push({ id: 'b' + now.getTime() + Math.floor(Math.random() * 1000), meeting: req.meeting, group: grp,
-                          name: it.who === 'person' ? req.name : '', item: it.key, count: num(req.count) || 1, by: r, at: nowStr(now) });
+                          name: it.who === 'person' ? req.name : '', item: it.key, count: num(req.count) || 1, by: who, at: nowStr(now) });
           dirty = true;
           return leaderData();
         }
         case 'bonusDel': {
           if (!r) return err('密碼不對');
           var before = db.bonus.length;
-          db.bonus = db.bonus.filter(function (b) { return b.id !== req.id; });
+          db.bonus = db.bonus.filter(function (b) { return b.id !== req.id || !mine(b.group); });
           dirty = db.bonus.length !== before;
           return leaderData();
         }
@@ -489,7 +518,7 @@ var KPI = (function () {
                    winners: winners, members: publicMembers(db) };
         }
         case 'drawSave': {
-          if (r !== 'admin' && r !== 'leader') return err('密碼不對');
+          if (!r) return err('密碼不對');
           var found = null;
           db.draws.forEach(function (x) { if (x.meeting === req.meeting) found = x; });
           if (!found) { found = { meeting: req.meeting }; db.draws.push(found); }
@@ -499,10 +528,11 @@ var KPI = (function () {
         }
         case 'adminGet':
           if (r !== 'admin') return err('密碼不對');
+          if (ensureGroupPass(db)) dirty = true;
           return adminData();
         case 'adminSave': {
           if (r !== 'admin') return err('密碼不對');
-          if (req.groups) db.groups = req.groups.map(function (g) { return { name: clean(g.name) }; }).filter(function (g) { return g.name; });
+          if (req.groups) db.groups = req.groups.map(function (g) { return { name: clean(g.name), pass: clean(g.pass) }; }).filter(function (g) { return g.name; });
           if (req.members) {
             var seen = {};
             db.members = req.members.map(function (x) { return { name: clean(x.name), group: clean(x.group), leader: !!x.leader, active: x.active !== false }; })
@@ -515,6 +545,7 @@ var KPI = (function () {
             if (req.settings.chapter != null) db.settings.chapter = clean(req.settings.chapter);
             if (req.settings.leaderPass) db.settings.leaderPass = clean(req.settings.leaderPass);
           }
+          ensureGroupPass(db);
           dirty = true;
           return adminData();   // 存完直接回傳最新資料，不用再讀一次
         }

@@ -106,3 +106,7 @@ textarea.field{height:auto;min-height:120px;padding:12px 14px;line-height:1.6}
 #loadbar::before{content:"";position:absolute;top:0;bottom:0;width:40%;background:var(--red);animation:lb 1s ease-in-out infinite}
 @keyframes lb{0%{left:-40%}100%{left:100%}}
 button:disabled{opacity:.6}
+/* 每組的組長密碼 */
+.gpass{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:-2px 0 8px}
+.gpass b{color:var(--ink);letter-spacing:1px;font-size:15px}
+.gpass a{margin-left:auto;color:#06c755;font-weight:800;text-decoration:none}
