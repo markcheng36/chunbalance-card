@@ -166,6 +166,9 @@
         <div class="seg" id="wl"><button data-v="split" class="on">左右分欄</button><button data-v="band">上方標題</button></div></div>
         <label>背景</label>
         <div class="seg" id="theme"><button data-v="cream" class="on">米白金</button><button data-v="navy">深藍金</button><button data-v="mist">霧藍灰</button><button data-v="red">酒紅金</button></div>
+        <label>背景照片（放在上方，往下融進底色）</label>
+        <div class="seg" id="bgo"><button data-v="on">有</button><button data-v="off">無</button></div>
+        <input type="file" accept="image/*" id="bgfile"><p class="note">可換成自己的照片（只留在這台手機/電腦，不會上傳）</p>
         <label>框線・日期・× 的顏色</label>
         <div class="seg" id="metal"><button data-v="gold">金</button><button data-v="rose">玫瑰金</button><button data-v="silver">銀</button><button data-v="copper">古銅</button><button data-v="green">墨綠</button></div>
         <label>講者名字顏色</label>
@@ -205,11 +208,11 @@ const DEF = {
   chapter:'', code:'', time:'6:30–8:40 A.M.',
   addr:'', fee:'',
   qr:'', qrt:'掃碼報名', size:1920, wl:'split', theme:'cream', accent:'#7A2E2E', metal:'gold', namec:'#3A2A1E', count:4, event:'',
-  sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', hcount:2, h1r:'主辦', h2r:'主辦', h3r:'主辦', h4r:'主辦', h5r:'主辦', h6r:'主辦', h1n:'', h1c:'', h1q:'', h1t:'', h2n:'', h2c:'', h2q:'', h2t:'', h3n:'', h3c:'', h3q:'', h3t:'', h4n:'', h4c:'', h4q:'', h4t:'', h5n:'', h5c:'', h5q:'', h5t:'', h6n:'', h6c:'', h6q:'', h6t:'',  pts:'拓展人脈、產業合作、資源整合、共創商機', mode:'invite', rules:'報名專講需邀請一位非BNI會員 三位區域會員\n問答獎品\n需在報名後備妥簡報 形象照 slogan（橫式16：9 PPT或Canva ppt連結）\n配合工作團隊線上確認簡報內容\n以上報名者需在報名後三天內備好 逾時未達成者會被取消資格喔！', s1l:'', s1d:'', s1q:'', s2l:'', s2d:'', s2q:'', s3l:'', s3d:'', s3q:'', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', free:'', place:'禾秝會館'
+  sp:Array.from({length:8}, () => ({n:'',c:'',j:'',t:'',g:''})), title:'區域分會\n產業交流', hcount:2, h1r:'主辦', h2r:'主辦', h3r:'主辦', h4r:'主辦', h5r:'主辦', h6r:'主辦', h1n:'', h1c:'', h1q:'', h1t:'', h2n:'', h2c:'', h2q:'', h2t:'', h3n:'', h3c:'', h3q:'', h3t:'', h4n:'', h4c:'', h4q:'', h4t:'', h5n:'', h5c:'', h5q:'', h5t:'', h6n:'', h6c:'', h6q:'', h6t:'',  pts:'拓展人脈、產業合作、資源整合、共創商機', mode:'invite', rules:'報名專講需邀請一位非BNI會員 三位區域會員\n問答獎品\n需在報名後備妥簡報 形象照 slogan（橫式16：9 PPT或Canva ppt連結）\n配合工作團隊線上確認簡報內容\n以上報名者需在報名後三天內備好 逾時未達成者會被取消資格喔！', s1l:'', s1d:'', s1q:'', s2l:'', s2d:'', s2q:'', s3l:'', s3d:'', s3q:'', tag:'拓展人脈 × 整合資源 × 共創價值', sub:'攜手合作・共創未來', free:'', place:'禾秝會館', bgo:'off', bgp:''
 };
 const PRE = {
   wed:{ free:'區域分會免費參加', title:'週三\n跨分會交流', tag:'連結專業・共享資源・創造合作', sub:'', time:'10:30-12:30', place:'禾秝商務會館', addr:'台北市大安區信義路四段296號14樓之2', fee:'', spDate:'2026-12-09', count:5,
-    pts:'專業分享、深度交流、資源整合、拓展商機', s1d:'2026-12-09', s1q:'', hcount:5, rules:'', theme:'red',
+    pts:'專業分享、深度交流、資源整合、拓展商機', s1d:'2026-12-09', s1q:'', hcount:5, rules:'', theme:'red', bgo:'on', bgp:'assets/cross/wed_bg.jpg',
     h1c:'大越分會', h1n:'Nico+顏哥', h2c:'大恩分會', h2n:'欣妍', h3c:'大恒分會', h3n:'妤婕', h4c:'大翌分會', h4n:'凰琦', h5c:'大賀分會', h5n:'澤廣', h5r:'協辦' },
   thu:{ free:'區域分會免費參加', title:'區域\n2027 交流會', time:'10:00～12:00', addr:'', fee:'', spDate:'2027-01-07', qr:'https://forms.gle/TQWU8UKHMwDUaYN57', count:5,
     s1d:'2027-01-07', s1q:'https://forms.gle/TQWU8UKHMwDUaYN57', s2d:'2027-02-11', s2q:'https://forms.gle/J8KzewJnQVRLjrRY9',
@@ -220,16 +223,16 @@ const PRE = {
 Object.assign(DEF, PRE[G] || {});
 function pack(o){ const b = new TextEncoder().encode(JSON.stringify(o)); let t = ''; b.forEach(x => t += String.fromCharCode(x)); return btoa(t).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
 function unpack(v){ try { const t = atob(v.replace(/-/g,'+').replace(/_/g,'/')); return JSON.parse(new TextDecoder().decode(Uint8Array.from(t, c => c.charCodeAt(0)))); } catch(e) { return null; } }
-const URLK = {mode:'md', rules:'ru', s1l:'l1', s1d:'t1', s1q:'u1', s2l:'l2', s2d:'t2', s2q:'u2', s3l:'l3', s3d:'t3', s3q:'u3', h1n:'a1', h1c:'b1', h1q:'d1', h1t:'e1', h2n:'a2', h2c:'b2', h2q:'d2', h2t:'e2', hcount:'hn', h1r:'f1', h2r:'f2', h3r:'f3', h4r:'f4', h5r:'f5', h6r:'f6', h3n:'a3', h3c:'b3', h3q:'d3', h3t:'e3', h4n:'a4', h4c:'b4', h4q:'d4', h4t:'e4', h5n:'a5', h5c:'b5', h5q:'d5', h5t:'e5', h6n:'a6', h6c:'b6', h6q:'d6', h6t:'e6',  code:'k', title:'ti', pts:'pt', tag:'tg', sub:'sb', free:'fr', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', wl:'wl', theme:'th', accent:'ac', metal:'mt', namec:'nc'};
+const URLK = {mode:'md', rules:'ru', s1l:'l1', s1d:'t1', s1q:'u1', s2l:'l2', s2d:'t2', s2q:'u2', s3l:'l3', s3d:'t3', s3q:'u3', h1n:'a1', h1c:'b1', h1q:'d1', h1t:'e1', h2n:'a2', h2c:'b2', h2q:'d2', h2t:'e2', hcount:'hn', h1r:'f1', h2r:'f2', h3r:'f3', h4r:'f4', h5r:'f5', h6r:'f6', h3n:'a3', h3c:'b3', h3q:'d3', h3t:'e3', h4n:'a4', h4c:'b4', h4q:'d4', h4t:'e4', h5n:'a5', h5c:'b5', h5q:'d5', h5t:'e5', h6n:'a6', h6c:'b6', h6q:'d6', h6t:'e6',  code:'k', title:'ti', pts:'pt', tag:'tg', sub:'sb', free:'fr', place:'pl', chapter:'c', time:'tm', addr:'ad', fee:'fe', qr:'q', qrt:'qt', size:'sz', wl:'wl', theme:'th', accent:'ac', metal:'mt', namec:'nc', bgo:'bo'};
 const THEMES = {
   cream:{ bg(c,H){ const g=c.createRadialGradient(540,0,0,540,0,H*1.05); g.addColorStop(0,'#FFFDF7'); g.addColorStop(.5,'#F8F1E4'); g.addColorStop(1,'#EFE3CF'); return g; },
-          ink:'#3A2A1E', gold:'#A87A2C', script:'#8A6A3E', line:'#C9A25E', pillBg:'#3A2A1E', pillFg:'#fff', ring:'#F8F1E4', foot:'#3A2A1E', bni:'#CF2030' },
+          base:'#F8F1E4', ink:'#3A2A1E', gold:'#A87A2C', script:'#8A6A3E', line:'#C9A25E', pillBg:'#3A2A1E', pillFg:'#fff', ring:'#F8F1E4', foot:'#3A2A1E', bni:'#CF2030' },
   navy: { bg(c,H){ const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#1E3156'); g.addColorStop(1,'#0F1B33'); return g; },
-          ink:'#FFFFFF', gold:'#E2BD6A', script:'#E2BD6A', line:'#C9A25E', pillBg:'#E2BD6A', pillFg:'#14223F', ring:'#14223F', foot:'#F3E9D2', bni:'#FF4B57', dark:true, iconBg:'#1E3156' },
+          base:'#1A2B4C', ink:'#FFFFFF', gold:'#E2BD6A', script:'#E2BD6A', line:'#C9A25E', pillBg:'#E2BD6A', pillFg:'#14223F', ring:'#14223F', foot:'#F3E9D2', bni:'#FF4B57', dark:true, iconBg:'#1E3156' },
   red:  { bg(c,H){ const g=c.createRadialGradient(540,H*0.25,0,540,H*0.25,H*1.1); g.addColorStop(0,'#A3202A'); g.addColorStop(.55,'#7A1219'); g.addColorStop(1,'#4A080D'); return g; },
-          ink:'#FFFFFF', gold:'#E8C67A', script:'#E8C67A', line:'#D9B36A', pillBg:'#E8C67A', pillFg:'#5A0D13', ring:'#5A0D13', foot:'#F6E7CC', bni:'#FFFFFF', dark:true, iconBg:'#5A0D13' },
+          base:'#7A1219', ink:'#FFFFFF', gold:'#E8C67A', script:'#E8C67A', line:'#D9B36A', pillBg:'#E8C67A', pillFg:'#5A0D13', ring:'#5A0D13', foot:'#F6E7CC', bni:'#FFFFFF', dark:true, iconBg:'#5A0D13' },
   mist: { bg(c,H){ const g=c.createLinearGradient(0,0,0,H); g.addColorStop(0,'#EEF2F6'); g.addColorStop(1,'#C9D3DD'); return g; },
-          ink:'#23324A', gold:'#A87A2C', script:'#6B7F99', line:'#B9A06A', pillBg:'#23324A', pillFg:'#fff', ring:'#DDE4EB', foot:'#23324A', bni:'#CF2030' }
+          base:'#EEF2F6', ink:'#23324A', gold:'#A87A2C', script:'#6B7F99', line:'#B9A06A', pillBg:'#23324A', pillFg:'#fff', ring:'#DDE4EB', foot:'#23324A', bni:'#CF2030' }
 };
 const METALS = {
   gold:   {hi:'#F3DDA2', mid:'#B98A3E', dark:'#A87A2C', light:'#D9B36A', ring:'#E8CF95', soft:'#F1E6CF', line:'#C9A25E', glow:'#FFF6DA', onDark:'#E2BD6A'},
@@ -301,7 +304,7 @@ function buildSessions(){
 }
 buildSessions();
 function sessions(){ return [1, 2, 3].map(k => { const v = S['s'+k+'d']; if (!v) return null; const [Y,Mo,D] = v.split('-').map(Number); const dt = new Date(Y, Mo-1, D); return { d:dt, md:Mo + '/' + D, wk:WEEK[dt.getDay()].slice(1), l:(S['s'+k+'l']||'').trim() || (Mo + ' 月場次'), q:(S['s'+k+'q']||'').trim(), v }; }).filter(Boolean); }
-seg('count','count',true); seg('size','size',true); seg('wl','wl',false); function syncWl(){ $('wlbox').style.display = S.size === 1080 ? '' : 'none'; } $('size').addEventListener('click', () => setTimeout(syncWl, 0)); syncWl(); seg('theme','theme',false); seg('metal','metal',false);
+seg('count','count',true); seg('size','size',true); seg('wl','wl',false); function syncWl(){ $('wlbox').style.display = S.size === 1080 ? '' : 'none'; } $('size').addEventListener('click', () => setTimeout(syncWl, 0)); syncWl(); seg('theme','theme',false); seg('bgo','bgo',false); seg('metal','metal',false);
 const acc = $('accent');
 function syncAcc(){ acc.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v.toLowerCase() === String(S.accent).toLowerCase())); $('accentc').value = S.accent; }
 acc.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.accent = b.dataset.v; syncAcc(); save(); render(); });
@@ -415,6 +418,25 @@ seg('hcount','hcount',true); $('hcount').addEventListener('click', () => setTime
 HK.forEach(k => { const u = DEF['h'+k+'p']; if (!u || hph[k-1] || (S['h'+k+'n']||'') !== DEF['h'+k+'n']) return;
   const im = new Image(); im.onload = () => { if (hph[k-1]) return; hph[k-1] = {img:im, z:1, ox:0, oy:0}; const d = $('hosts').children[k-1]; if (d && d._mini) d._mini(); render(); }; im.src = u; });
 
+let bgImg = null;
+if (DEF.bgp) { const im = new Image(); im.onload = () => { if (!bgImg) { bgImg = im; render(); } }; im.src = DEF.bgp; }
+$('bgfile').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
+  im.onload = () => { const m = 2000, k = Math.min(1, m / Math.max(im.naturalWidth, im.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth*k); cv.height = Math.round(im.naturalHeight*k);
+    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); bgImg = cv; S.bgo = 'on'; document.querySelectorAll('#bgo button').forEach(b => b.classList.toggle('on', b.dataset.v === 'on')); render(); };
+  im.onerror = () => { URL.revokeObjectURL(u); alertBox('這張照片讀不到，換一張試試'); }; im.src = u; });
+// 背景照片: cover-fit across the top, tinted, fading into the theme colour
+const BGC = document.createElement('canvas');
+function drawBgPhoto(c, T, w, ph){
+  if (S.bgo !== 'on' || !bgImg) return;
+  const iw = bgImg.naturalWidth || bgImg.width, ih = bgImg.naturalHeight || bgImg.height, k = Math.max(w / iw, ph / ih), dw = iw*k, dh = ih*k;
+  BGC.width = w; BGC.height = ph; const x = BGC.getContext('2d');
+  x.drawImage(bgImg, (w - dw)/2, (ph - dh)*.4, dw, dh);
+  x.globalAlpha = T.dark ? .58 : .68; x.fillStyle = T.base; x.fillRect(0, 0, w, ph); x.globalAlpha = 1;
+  // soft fade at the bottom so the photo melts into the background (no hard edge)
+  const g = x.createLinearGradient(0, 0, 0, ph); g.addColorStop(0, '#000'); g.addColorStop(.5, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.globalCompositeOperation = 'destination-in'; x.fillStyle = g; x.fillRect(0, 0, w, ph); x.globalCompositeOperation = 'source-over';
+  c.drawImage(BGC, 0, 0);
+}
 // ---------- drawing helpers ----------
 function sp(c, px){ if ('letterSpacing' in c) c.letterSpacing = px + 'px'; }
 function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
@@ -514,10 +536,11 @@ function ptsList(){ return String(S.pts || '').split(/[、,，\s]+/).map(t => t.
 function rulesList(){ return String(S.rules || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 6); }
 function ruleLines(c, rf){ c.font = `700 ${rf}px ${SANS}`; sp(c, 0); const out = []; rulesList().forEach(r => { let L = wrap(c, r, 940 - 100); const j = r.indexOf('（'); if (L.length > 1 && j > 0 && c.measureText(r.slice(0, j)).width <= 840) L = [r.slice(0, j)].concat(wrap(c, r.slice(j), 840)); else if (L.length > 1) { const k = r.lastIndexOf(' ', r.length - 2); if (k > 0 && c.measureText(r.slice(0, k)).width <= 840 && c.measureText(r.slice(k + 1)).width <= 840) L = [r.slice(0, k), r.slice(k + 1)]; } L.forEach((l, i) => out.push([l, i === 0])); }); return out; }
 function ruleFitK(c, rf){ c.font = `700 ${rf}px ${SANS}`; sp(c, 0); let W = 0; rulesList().forEach(r => { const j = r.indexOf('（'); const segs = j > 0 ? [r.slice(0, j), r.slice(j)] : [r]; segs.forEach(t => W = Math.max(W, c.measureText(t).width)); }); return W > 840 ? Math.max(.72, 840 / W) : 1; }
-function inviteH(c, SS, H){ const big = H === 1920; return (ptsList().length ? (big ? 220 : 180) : 0) + (SS.length ? (big ? 290 : 250) + 24 : 0) + (rulesList().length ? (() => { const l = (big ? 60 : 46) * ruleFitK(c, Math.round((big ? 60 : 46)*0.62)); return 70 + ruleLines(c, Math.round(l*0.62)).length * l + 24; })() : 0); }
+function cardSS(SS){ return SS.length === 1 && !SS[0].q ? [] : SS; }
+function inviteH(c, SS, H){ SS = cardSS(SS); const big = H === 1920; return (ptsList().length ? (big ? 220 : 180) : 0) + (SS.length ? (big ? 290 : 250) + 24 : 0) + (rulesList().length ? (() => { const l = (big ? 60 : 46) * ruleFitK(c, Math.round((big ? 60 : 46)*0.62)); return 70 + ruleLines(c, Math.round(l*0.62)).length * l + 24; })() : 0); }
 function drawInvite(c, T, SS, top, avail, H, only, up){
   const big = H === 1920, pts = (!only || only.includes('p')) ? ptsList() : [], rules = (!only || only.includes('r')) ? rulesList() : [];
-  if (only && !only.includes('s')) SS = [];
+  if (only && !only.includes('s')) SS = []; SS = cardSS(SS);
   const cols = ['#1E3F8A', '#2F8F3A', '#E8742A', '#7A3FA8'];
   let ptsH = pts.length ? (big ? 220 : 180) : 0, sesH = SS.length ? (big ? 290 : 250) : 0, rlh = big ? 60 : 46, rk = rules.length ? ruleFitK(c, Math.round(rlh*0.62)) : 1, RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : [], rulH = RL.length ? 70 + RL.length*rlh : 0;
   rlh *= rk; RL = rules.length ? ruleLines(c, Math.round(rlh*0.62)) : []; rulH = RL.length ? 70 + RL.length*rlh : 0; rlh /= rk;
@@ -767,7 +790,7 @@ function draw(){
   if (S.size === 1080) {
     W = 1920; if (out.width !== 1920) out.width = 1920; if (out.height !== 1080) out.height = 1080;
     const c = ctx; c.clearRect(0, 0, 1920, 1080);
-    c.save(); c.scale(1920/1080, 1); c.fillStyle = T.bg(c, 1080); c.fillRect(0, 0, 1080, 1080); c.restore();
+    c.save(); c.scale(1920/1080, 1); c.fillStyle = T.bg(c, 1080); c.fillRect(0, 0, 1080, 1080); c.restore(); drawBgPhoto(c, T, 1920, S.wl === 'band' ? 640 : 700);
     if (S.wl === 'band') { drawWide(c, T, S.wl); syncChapterLock(); if (!isClean()) drawWatermark(c, 1080); return; }
     LC.width = 1080; LC.height = 1350; const lEnd = drawCore(LC.getContext('2d'), 1350, 'left');
     RC.width = 1080; RC.height = 1104; drawCore(RC.getContext('2d'), 1104, 'right');
@@ -811,7 +834,7 @@ function drawWide(c, T, kind){
 }
 function drawCore(c, H, part){
   const T = THEMES[S.theme], L = part !== 'right', R = part !== 'left';
-  if (part === 'all') { if (out.height !== H) out.height = H; c.clearRect(0,0,1080,H); c.fillStyle = T.bg(c, H); c.fillRect(0,0,1080,H); }
+  if (part === 'all') { if (out.height !== H) out.height = H; c.clearRect(0,0,1080,H); c.fillStyle = T.bg(c, H); c.fillRect(0,0,1080,H); drawBgPhoto(c, T, 1080, Math.round(H*(H > 1500 ? .42 : .5))); }
   else c.clearRect(0, 0, 1080, H);
   const off = H === 1920 ? 110 : 0;
 
@@ -920,15 +943,16 @@ function drawCore(c, H, part){
 
   let bottom = fTop - 30;
   if (!footH) bottom = H - (H === 1920 ? 100 : 46);
-  if (part === 'left') { if (INV && !footH) { let end = yy - 46; if (hosts.length) { const hb2 = Math.min(listH(hosts, 1350) || (hosts.length > 2 ? (hosts.length > 4 ? 560 : 440) : 320), bottom - yy); drawHosts(c, T, hosts, yy, hb2, H); end = yy + hb2; } return end; }
-    if (hosts.length) { const hb2 = Math.min(hosts.length > 2 ? 560 : 360, bottom - yy + 26); drawHosts(c, T, hosts, yy - 26 + (bottom - yy + 26 - hb2)/2, hb2, H); } return 0; }
+  const listR = INV && part !== 'all' && listH(hosts, H) > 0;
+  if (part === 'left') { if (INV && !footH) { let end = yy - 46; if (hosts.length && !listR) { const hb2 = Math.min(listH(hosts, 1350) || (hosts.length > 2 ? (hosts.length > 4 ? 560 : 440) : 320), bottom - yy); drawHosts(c, T, hosts, yy, hb2, H); end = yy + hb2; } return end; }
+    if (hosts.length && !listR) { const hb2 = Math.min(hosts.length > 2 ? 560 : 360, bottom - yy + 26); drawHosts(c, T, hosts, yy - 26 + (bottom - yy + 26 - hb2)/2, hb2, H); } return 0; }
   let hb = listH(hosts, H) || (H === 1920 ? 380 : 290) * (hosts.length > 4 ? 1.7 : hosts.length > 2 ? 1.25 : 1);
   if (INV && hosts.length && part === 'all') { const need = inviteH(c, SS, H) + hb + 26; const room = bottom - cardsTop; if (need > room && !listH(hosts, H)) hb = Math.max((hosts.some(h => h.q) ? (H === 1920 ? 320 : 240) : (H === 1920 ? 240 : 180)) * (hosts.length > 4 ? 1.5 : hosts.length > 2 ? 1.2 : 1), hb - (need - room)); }
-  if (hosts.length && part === 'all') { drawHosts(c, T, hosts, bottom - hb, hb, H); bottom -= hb + 26; }
+  if (hosts.length && (part === 'all' || (part === 'right' && listR))) { drawHosts(c, T, hosts, bottom - hb, hb, H); bottom -= hb + 26; }
 
   // cards
   const n = S.count, top = cardsTop, avail = bottom - top;
-  if (INV) { drawInvite(c, T, SS, top, avail, H, null, part === 'right' ? 1.15 : 0); if (part === 'all') { syncChapterLock(); if (!isClean()) drawWatermark(c, H); } return; }
+  if (INV) { drawInvite(c, T, SS, top, avail, H, null, part === 'right' ? 1.15 : 1.3); if (part === 'all') { syncChapterLock(); if (!isClean()) drawWatermark(c, H); } return; }
   let cols = n <= 3 ? n : (n === 4 ? 2 : (H === 1920 ? (n <= 6 ? 3 : 2) : (n <= 6 ? 3 : 4)));
   if (H !== 1920 && avail < 560 && n >= 4) cols = n <= 5 ? n : 4;
   const nr = Math.ceil(n / cols), gx = 20, gy = 20;
