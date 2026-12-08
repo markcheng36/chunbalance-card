@@ -194,7 +194,7 @@ function submit() {
   });
 }
 
-demoBar();
+demoBar(); cobrand();
 (function () {   // 記得名字的人：init 和「我的上傳」同時問，少等一趟
   var n = ''; try { n = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
   if (n) S.pre = { name: n, p: api({ a: 'my', name: n }) };
