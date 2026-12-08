@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>大恆分會 專講抽獎</title>
+<link rel="icon" href="../favicon-32.png">
+<link rel="stylesheet" href="style.css">
+<style>
+body.dk{background:#141416;color:#fff}
+.dk .k{color:#8e8e93}
+.dk .tabbar{background:rgba(20,20,22,.94);border-color:#2a2a2e}.dk .tabbar a.on{background:#2a1418}
+.stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;text-align:center;padding:10px 0 4px}
+.prize{color:#ff6b7f;font-weight:800;font-size:16px;letter-spacing:1px}
+.win{font-size:clamp(56px,16vw,120px);font-weight:900;margin:10px 0 2px;min-height:1.25em;line-height:1.25}
+.win.idle{color:#3a3a3e}
+.win.pop{animation:pop .5s ease}
+@keyframes pop{0%{transform:scale(.7);opacity:.3}60%{transform:scale(1.08)}100%{transform:scale(1)}}
+.odds{color:#8e8e93;font-size:14px;min-height:1.4em}
+.slots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:20px auto 6px;max-width:440px}
+.slots i{width:16px;height:16px;border-radius:4px;background:#2c2c30;transition:background .15s}
+.slots i.w{background:var(--red)}.slots i.h{background:#5a5a60}
+.chips2{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 4px}
+.chips2 span{font-size:12px;padding:6px 11px;border-radius:20px;background:#2a2a2e;color:#d1d1d6}
+.log{background:#1f1f22;border-radius:16px;padding:12px 16px;font-size:15px;color:#d1d1d6;margin-top:16px}
+.log div{display:flex;justify-content:space-between;padding:5px 0}.log .w8{color:#6e6e73}
+.links{display:flex;justify-content:center;gap:18px;margin-top:14px;font-size:13px}
+.links button{color:#8e8e93;text-decoration:underline}
+.dk .sheet .box{background:#1f1f22;color:#fff}
+.dk .chip{background:#2a2a2e;border-color:#3a3a3e;color:#d1d1d6}.dk .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.dk .field{background:#141416;border-color:#3a3a3e;color:#fff}
+.dk .btn.ghost{background:transparent;color:#fff;border-color:#3a3a3e}
+.dk .warnbox{background:#2e2410;color:#ffb84d}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #2a2a2e;font-size:15px}
+.sw{width:50px;height:30px;border-radius:15px;background:#3a3a3e;position:relative;flex-shrink:0}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on{background:var(--red)}.sw.on::after{left:23px}
+</style>
+</head>
+<body class="dk">
+<div id="app"><div class="pg"><div class="empty"><div class="spin"></div>載入中…</div></div></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script>
+var S = { init: null, pass: '', meeting: '', base: [], pending: 0, speakers: [], members: [], prizes: [], winners: [],
+          ex: true, one: true, rolling: false, shown: null };
+var DEFAULT_PRIZES = ['專講人禮物 1', '專講人禮物 2'];
+
+function entries() {
+  var won = S.winners.map(function (w) { return w.name; });
+  return S.base.filter(function (e) {
+    if (S.ex && S.speakers.indexOf(e.name) >= 0) return false;
+    if (S.one && won.indexOf(e.name) >= 0) return false;
+    return true;
+  });
+}
+function tickets(list) { var t = []; list.forEach(function (e) { for (var i = 0; i < e.tickets; i++) t.push(e.name); }); return t; }
+function randInt(n) { var a = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n; do { crypto.getRandomValues(a); } while (a[0] >= lim); return a[0] % n; }
+function nextPrize() { var i = S.winners.length; return i < S.prizes.length ? S.prizes[i] : '加碼 ' + (i - S.prizes.length + 1); }
+
+function load() {
+  api({ a: 'pool', meeting: S.meeting, excludeSpeakers: false, onePrize: false }).then(function (r) {
+    S.base = r.entries; S.pending = r.pending; S.members = r.members;
+    S.speakers = r.speakers; S.prizes = r.prizes.length ? r.prizes : DEFAULT_PRIZES.slice();
+    S.winners = r.winners || []; S.shown = S.winners.length ? S.winners[S.winners.length - 1] : null;
+    render();
+  });
+}
+function render() {
+  var list = entries(), t = tickets(list), done = S.winners.length >= S.prizes.length;
+  var i = S.init.meetings.indexOf(S.meeting);
+  var h = '<div class="pg"><div style="display:flex;align-items:center;justify-content:space-between">' +
+    '<button id="prev" style="font-size:22px;padding:4px 10px;color:' + (i > 0 ? '#fff' : '#3a3a3e') + '">‹</button>' +
+    '<div class="k" style="text-align:center">' + mdw(S.meeting) + ' 專講抽獎<br>已自動帶入本週上傳名單</div>' +
+    '<button id="next" style="font-size:22px;padding:4px 10px;color:' + (i < S.init.meetings.length - 1 ? '#fff' : '#3a3a3e') + '">›</button></div>';
+  h += '<div class="chips2"><span>引薦 1 張＝1 籤</span>' + (S.ex ? '<span>排除專講人' + (S.speakers.length ? '（' + esc(S.speakers.join('、')) + '）' : '（未設定）') + '</span>' : '') +
+    (S.one ? '<span>一人一獎</span>' : '') + '</div>';
+  var sw = S.shown;
+  h += '<div class="stage"><div class="prize" id="prize">' + esc(sw ? sw.prize : (done ? '全部抽完了' : nextPrize())) + '</div>' +
+    '<div class="win' + (sw ? '' : ' idle') + '" id="win">' + esc(sw ? sw.name : '？') + '</div>' +
+    '<div class="odds" id="odds">' + (sw ? sw.tickets + ' 籤・從 ' + sw.pool + ' 籤中抽出' : list.length + ' 人・共 ' + t.length + ' 籤') + '</div>';
+  // 籤格：每一格是一張引薦
+  var showList = sw ? S.base.filter(function (e) { return list.indexOf(e) >= 0 || e.name === sw.name; }) : list;
+  h += '<div class="slots" id="slots">' + showList.map(function (e) {
+    var cls = sw && e.name === sw.name ? ' class="w"' : '';
+    return new Array(e.tickets + 1).join('<i' + cls + ' data-n="' + esc(e.name) + '"></i>');
+  }).join('') + '</div></div>';
+  if (!t.length && !done) h += '<div class="warnbox" style="margin-top:10px">獎池是空的：這週還沒有人上傳引薦，或都被排除了。</div>';
+  if (S.pending) h += '<p class="hint" style="color:#ffb84d">還有 ' + S.pending + ' 筆上傳等小組長確認，確認前不在獎池裡。</p>';
+  h += '<button class="btn" id="go"' + (!t.length || done ? ' disabled' : '') + '>' + (done ? '禮物都抽完了' : '抽' + esc(nextPrize())) + '</button>';
+  h += '<div class="log">' + S.prizes.map(function (p, k) {
+    var w = S.winners[k];
+    return '<div' + (w ? '' : ' class="w8"') + '><span>🎁 ' + esc(p) + '</span><span>' + (w ? esc(w.name) + '（' + w.tickets + ' 籤）' : '待抽') + '</span></div>';
+  }).join('') + S.winners.slice(S.prizes.length).map(function (w) { return '<div><span>🎁 ' + esc(w.prize) + '</span><span>' + esc(w.name) + '</span></div>'; }).join('') + '</div>';
+  h += '<div class="links">' + (S.winners.length ? '<button id="undo">收回上一個</button>' : '') + '<button id="set">設定（專講人、禮物）</button>' +
+    (S.winners.length ? '<button id="reset">全部重抽</button>' : '') + '</div></div>';
+  $('app').innerHTML = h;
+  $('prev').onclick = function () { if (i > 0 && !S.rolling) { S.meeting = S.init.meetings[i - 1]; load(); } };
+  $('next').onclick = function () { if (i < S.init.meetings.length - 1 && !S.rolling) { S.meeting = S.init.meetings[i + 1]; load(); } };
+  $('go').onclick = go;
+  $('set').onclick = settings;
+  if ($('undo')) twoTap($('undo'), '收回上一個', function () { S.winners.pop(); S.shown = null; save(); render(); });
+  if ($('reset')) twoTap($('reset'), '全部重抽', function () { S.winners = []; S.shown = null; save(); render(); });
+}
+function go() {
+  if (S.rolling) return;
+  if (S.shown) { S.shown = null; render(); }      // 先回到下一個獎項的畫面
+  var list = entries(), t = tickets(list);
+  if (!t.length) return;
+  S.rolling = true; $('go').disabled = true;
+  var pick = t[randInt(t.length)], prize = nextPrize(), el = $('win'), slots = document.querySelectorAll('#slots i');
+  el.classList.remove('idle');
+  var tm = 0, delay = 45;
+  (function spin() {
+    var n = t[randInt(t.length)];
+    el.textContent = n;
+    slots.forEach(function (s) { s.className = s.dataset.n === n ? 'h' : ''; });
+    tm += delay;
+    if (tm < 3000) { if (tm > 1800) delay *= 1.17; setTimeout(spin, delay); return; }
+    var e = list.filter(function (x) { return x.name === pick; })[0];
+    var w = { name: pick, prize: prize, tickets: e.tickets, pool: t.length };
+    S.winners.push(w); S.shown = w; S.rolling = false;
+    save(); render();
+    $('win').classList.add('pop');
+  })();
+}
+function save() {
+  api({ a: 'drawSave', pass: S.pass, meeting: S.meeting, winners: S.winners }).then(function (r) { if (!r.ok) toast('中獎紀錄沒存到：' + r.error); });
+}
+function settings() {
+  var wrap = document.createElement('div'); wrap.className = 'sheet';
+  function draw() {
+    wrap.innerHTML = '<div class="box"><div class="h">抽獎設定</div><div class="k">只影響這台裝置這場抽獎；專講人的預設值在後台設定</div>' +
+      '<div class="tog"><span>排除專講人</span><div class="sw' + (S.ex ? ' on' : '') + '" id="tEx"></div></div>' +
+      '<div class="tog"><span>一人只能中一個禮物</span><div class="sw' + (S.one ? ' on' : '') + '" id="tOne"></div></div>' +
+      '<div class="lab">本週專講人（點名字選取）</div><div class="chips">' + S.members.map(function (m) {
+        return '<span class="chip' + (S.speakers.indexOf(m.name) >= 0 ? ' on' : '') + '" data-p="' + esc(m.name) + '">' + esc(m.name) + '</span>'; }).join('') + '</div>' +
+      '<div class="lab">禮物（一行一個，照順序抽）</div><textarea class="field" id="pz">' + esc(S.prizes.join('\n')) + '</textarea>' +
+      '<button class="btn" id="sOk">完成</button></div>';
+    wrap.querySelector('#tEx').onclick = function () { S.ex = !S.ex; draw(); };
+    wrap.querySelector('#tOne').onclick = function () { S.one = !S.one; draw(); };
+    wrap.querySelectorAll('[data-p]').forEach(function (c) { c.onclick = function () {
+      var n = c.dataset.p, k = S.speakers.indexOf(n); if (k >= 0) S.speakers.splice(k, 1); else S.speakers.push(n); draw(); }; });
+    wrap.querySelector('#sOk').onclick = function () {
+      var p = wrap.querySelector('#pz').value.split(/\n+/).map(function (s) { return s.trim(); }).filter(Boolean);
+      S.prizes = p.length ? p : DEFAULT_PRIZES.slice(); wrap.remove(); render();
+    };
+  }
+  wrap.onclick = function (e) { if (e.target === wrap) wrap.querySelector('#sOk').click(); };
+  draw(); document.body.appendChild(wrap);
+}
+demoBar(); nav('draw.html');
+api({ a: 'init' }).then(function (r) {
+  S.init = r; S.meeting = r.meeting ? r.meeting.date : r.meetings[r.meetings.length - 1];
+  gate('專講抽獎（主持人）', 'leader', function (role, pass) { S.pass = pass; load(); });
+});
+</script>
+</body>
+</html>

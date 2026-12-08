@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>大恆分會 小組長收件</title>
+<link rel="icon" href="../favicon-32.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"><div class="pg"><div class="empty"><div class="spin"></div>載入中…</div></div></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script>
+var S = { init: null, pass: '', role: '', group: '', meeting: '' };
+var G_KEY = 'daheng-kpi-leader-group';
+var ITEMS = KPI.BONUS_ITEMS;
+function upUrl() { return location.href.replace(/leader\.html.*$/, 'index.html'); }
+function remindText(names) {
+  var mt = S.meeting, dl = S.deadline || '';
+  return (names.length === 1 ? names[0] + ' 你好，' : '各位夥伴好，') + mdw(mt) + ' 例會的 KPI 截圖還沒上傳喔！\n截止：' + mdw(dl) + ' ' + dl.slice(11) +
+    '\n上傳這裡（1 分鐘完成）👉 ' + upUrl() + (names.length > 1 ? '\n還沒交：' + names.join('、') : '');
+}
+function lineLink(t) { return 'https://line.me/R/share?text=' + encodeURIComponent(t); }
+
+function render() {
+  api({ a: 'leader', pass: S.pass, group: S.group, meeting: S.meeting }).then(function (r) {
+    if (!r.ok) { toast(r.error); return; }
+    S.deadline = r.deadline;
+    var list = r.list, pend = list.filter(function (x) { return x.status === 'pending'; }),
+        miss = list.filter(function (x) { return x.status === 'missing'; }),
+        rej = list.filter(function (x) { return x.status === 'rejected'; }),
+        ok = list.filter(function (x) { return x.status === 'ok'; });
+    var done = list.length - miss.length - rej.length, pct = list.length ? Math.round(done / list.length * 100) : 0;
+    var i = S.init.meetings.indexOf(S.meeting);
+    var h = '<div class="pg"><div class="k">' + (S.role === 'admin' ? '管理者' : '小組長') + '</div><div class="h">收件狀況</div>';
+    h += '<div class="chips" style="margin-bottom:10px">' + (S.role === 'admin' ? '<span class="chip' + (S.group ? '' : ' on') + '" data-g="">全部</span>' : '') +
+      S.init.groups.map(function (g) { return '<span class="chip' + (S.group === g ? ' on' : '') + '" data-g="' + esc(g) + '">' + esc(g) + '</span>'; }).join('') + '</div>';
+    h += '<div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px">' +
+      '<button id="prev" style="font-size:22px;padding:4px 12px;color:' + (i > 0 ? 'var(--ink)' : '#ddd') + '">‹</button><b style="font-size:16px">' + mdw(S.meeting) + ' 例會</b>' +
+      '<button id="next" style="font-size:22px;padding:4px 12px;color:' + (i < S.init.meetings.length - 1 ? 'var(--ink)' : '#ddd') + '">›</button></div>';
+    h += '<div class="ring"><div class="c" style="background:conic-gradient(var(--red) 0 ' + pct + '%,#f1e3e5 0)"><div>' + done + '/' + list.length + '</div></div>' +
+      '<p><b>' + done + ' 人已交</b><br>' + (pend.length ? pend.length + ' 筆要你確認' : '沒有要確認的') + '<br>' + (miss.length ? miss.length + ' 人還沒交' : '全部都交了 🎉') + '</p></div>';
+    if (pend.length) {
+      h += '<div class="sec">要確認（確認後才計分）</div>';
+      pend.forEach(function (x) {
+        h += '<div class="it"><div class="av">' + esc(x.name.slice(-1)) + '</div><div style="min-width:0">' + esc(x.name) +
+          '<div class="nums">引薦 ' + x.refs + '・一對一 ' + x.oto + '</div><div class="why">' + esc(x.reasons.join('、')) + '</div></div><div class="a">' +
+          (x.hasImg ? '<button data-img="' + esc(x.name) + '">看圖</button>' : '') +
+          '<button data-rv="no" data-n="' + esc(x.name) + '">不算</button><button class="y" data-rv="ok" data-n="' + esc(x.name) + '">算</button></div></div>';
+      });
+    }
+    if (miss.length) {
+      h += '<div class="sec">還沒交（以 0 分計）</div>';
+      miss.forEach(function (x) {
+        h += '<div class="it"><div class="av">' + esc(x.name.slice(-1)) + '</div><div>' + esc(x.name) + (S.group ? '' : '<div class="nums">' + esc(x.group) + '</div>') +
+          '</div><div class="a"><a class="y" href="' + lineLink(remindText([x.name])) + '" target="_blank" rel="noopener">LINE 提醒</a></div></div>';
+      });
+      if (miss.length > 1) h += '<a class="btn ghost" style="text-decoration:none;margin-top:4px" href="' + lineLink(remindText(miss.map(function (x) { return x.name; }))) + '" target="_blank" rel="noopener">一次提醒全部（' + miss.length + ' 人）</a>';
+    }
+    if (rej.length) {
+      h += '<div class="sec">退回了（要重傳）</div>';
+      rej.forEach(function (x) { h += '<div class="it"><div class="av">' + esc(x.name.slice(-1)) + '</div><div>' + esc(x.name) + '<div class="why r">已退回</div></div><div class="a"><button data-rv="ok" data-n="' + esc(x.name) + '">改成算</button></div></div>'; });
+    }
+    if (ok.length) h += '<div class="sec">已完成</div><div class="done">' + ok.map(function (x) { return esc(x.name) + '<span style="color:#b0b0b5">（' + x.refs + '／' + x.oto + '）</span>'; }).join('、') + '</div>';
+    // 加分
+    h += '<div class="sec">本週加分</div>';
+    if (r.bonus.length) r.bonus.forEach(function (b) {
+      var it = ITEMS.filter(function (t) { return t.key === b.item; })[0] || { label: b.item, pts: 0 };
+      h += '<div class="bl"><span>' + esc(b.name || b.group) + '・' + esc(it.label) + (b.count > 1 ? ' ×' + b.count : '') + '　<b>+' + it.pts * (b.count || 1) + '</b></span><button data-del="' + esc(b.id) + '">刪除</button></div>';
+    });
+    else h += '<div class="done">還沒有</div>';
+    h += '<button class="btn ghost" id="addB">＋ 補登 邀約／綠燈／轉換／拍照／組聚</button></div>';
+    $('app').innerHTML = h;
+    bind();
+  });
+}
+function bind() {
+  document.querySelectorAll('.chips .chip').forEach(function (c) { c.onclick = function () { S.group = c.dataset.g; try { localStorage.setItem(G_KEY, S.group); } catch (e) {} render(); }; });
+  var i = S.init.meetings.indexOf(S.meeting);
+  $('prev').onclick = function () { if (i > 0) { S.meeting = S.init.meetings[i - 1]; render(); } };
+  $('next').onclick = function () { if (i < S.init.meetings.length - 1) { S.meeting = S.init.meetings[i + 1]; render(); } };
+  document.querySelectorAll('[data-rv]').forEach(function (b) {
+    b.onclick = function () {
+      api({ a: 'review', pass: S.pass, meeting: S.meeting, name: b.dataset.n, decision: b.dataset.rv }).then(function (r) {
+        toast(r.ok ? (r.status === 'ok' ? b.dataset.n + ' 已計分 ✓' : b.dataset.n + ' 已退回') : r.error); render();
+      });
+    };
+  });
+  document.querySelectorAll('[data-del]').forEach(function (b) {
+    twoTap(b, '刪除', function () { api({ a: 'bonusDel', pass: S.pass, id: b.dataset.del }).then(function () { toast('已刪除'); render(); }); });
+  });
+  $('addB').onclick = bonusSheet;
+  document.querySelectorAll('[data-img]').forEach(function (b) {
+    b.onclick = function () {
+      var w = document.createElement('div'); w.className = 'sheet';
+      w.innerHTML = '<div class="box" style="text-align:center"><div class="h">' + esc(b.dataset.img) + ' 的截圖</div><div class="spin"></div></div>';
+      w.onclick = function () { w.remove(); };
+      document.body.appendChild(w);
+      api({ a: 'img', pass: S.pass, meeting: S.meeting, name: b.dataset.img }).then(function (r) {
+        w.querySelector('.box').innerHTML = '<div class="h">' + esc(b.dataset.img) + ' 的截圖</div>' +
+          (r.image ? '<img src="data:image/jpeg;base64,' + r.image + '" style="width:100%;border-radius:12px">' : '<div class="empty">沒有圖</div>') +
+          '<button class="btn ghost">關閉</button>';
+      });
+    };
+  });
+}
+function bonusSheet() {
+  var st = { item: 'guest', name: '', group: S.group || S.init.groups[0], count: 1 };
+  var wrap = document.createElement('div'); wrap.className = 'sheet';
+  function draw() {
+    var it = ITEMS.filter(function (t) { return t.key === st.item; })[0];
+    var people = S.init.members.filter(function (m) { return !S.group || m.group === S.group; });
+    wrap.innerHTML = '<div class="box"><div class="h">補登加分</div><div class="k">' + mdw(S.meeting) + ' 例會</div>' +
+      '<div class="lab">項目</div><div class="chips">' + ITEMS.map(function (t) { return '<span class="chip' + (t.key === st.item ? ' on' : '') + '" data-i="' + t.key + '">' + esc(t.label) + ' +' + t.pts + '</span>'; }).join('') + '</div>' +
+      (it.who === 'person'
+        ? '<div class="lab">哪一位？</div><div class="chips">' + people.map(function (m) { return '<span class="chip' + (st.name === m.name ? ' on' : '') + '" data-p="' + esc(m.name) + '">' + esc(m.name) + '</span>'; }).join('') + '</div>' +
+          '<div class="lab">人數</div><div class="row2"><button class="btn ghost" style="margin:0" id="minus">－</button><div style="display:grid;place-items:center;font-size:24px;font-weight:900">' + st.count + '</div><button class="btn ghost" style="margin:0" id="plus">＋</button></div>'
+        : '<div class="lab">小組</div><div class="chips">' + S.init.groups.filter(function (g) { return !S.group || g === S.group; }).map(function (g) { return '<span class="chip' + (st.group === g ? ' on' : '') + '" data-g="' + esc(g) + '">' + esc(g) + '</span>'; }).join('') + '</div>' +
+          '<p class="hint" style="text-align:left">' + (it.key === 'photo' ? '每週一次，每月最多加到 50 分。' : '每月只算一次（30 分）。') + '</p>') +
+      '<button class="btn" id="bOk"' + (it.who === 'person' && !st.name ? ' disabled' : '') + '>加分</button><button class="btn ghost" id="bNo">取消</button></div>';
+    wrap.querySelectorAll('[data-i]').forEach(function (c) { c.onclick = function () { st.item = c.dataset.i; draw(); }; });
+    wrap.querySelectorAll('[data-p]').forEach(function (c) { c.onclick = function () { st.name = c.dataset.p; draw(); }; });
+    wrap.querySelectorAll('[data-g]').forEach(function (c) { c.onclick = function () { st.group = c.dataset.g; draw(); }; });
+    if (wrap.querySelector('#minus')) { wrap.querySelector('#minus').onclick = function () { st.count = Math.max(1, st.count - 1); draw(); }; wrap.querySelector('#plus').onclick = function () { st.count++; draw(); }; }
+    wrap.querySelector('#bNo').onclick = function () { wrap.remove(); };
+    wrap.querySelector('#bOk').onclick = function () {
+      api({ a: 'bonusAdd', pass: S.pass, meeting: S.meeting, item: st.item, name: st.name, group: st.group, count: st.count }).then(function (r) {
+        if (!r.ok) return toast(r.error);
+        wrap.remove(); toast('已加分 ✓'); render();
+      });
+    };
+  }
+  wrap.onclick = function (e) { if (e.target === wrap) wrap.remove(); };
+  draw(); document.body.appendChild(wrap);
+}
+demoBar(); nav('leader.html');
+api({ a: 'init' }).then(function (r) {
+  S.init = r; S.meeting = r.meeting ? r.meeting.date : r.meetings[r.meetings.length - 1];
+  gate('小組長／管理者', 'leader', function (role, pass) {
+    S.role = role; S.pass = pass;
+    try { S.group = localStorage.getItem(G_KEY); } catch (e) {}
+    if (S.group == null || (S.group && r.groups.indexOf(S.group) < 0)) {
+      var me = ''; try { me = localStorage.getItem('daheng-kpi-me') || ''; } catch (e) {}
+      var m = r.members.filter(function (x) { return x.name === me; })[0];
+      S.group = m ? m.group : (role === 'admin' ? '' : r.groups[0]);
+    }
+    if (role !== 'admin' && !S.group) S.group = r.groups[0];
+    render();
+  });
+});
+</script>
+</body>
+</html>
