@@ -42,6 +42,23 @@ body.dk{background:#141416;color:#fff}
 .fx label{font-size:10px;color:#8e8e93;display:flex;flex-direction:column;gap:2px}
 .fx input{width:100%;background:#141416;border:1px solid #3a3a3e;color:#fff;border-radius:8px;padding:6px;font-size:16px;text-align:center}
 .fx button{font-size:13px;border:1px solid #3a3a3e;border-radius:8px;padding:6px 0;color:#d1d1d6}.fx button.on{background:var(--red);border-color:var(--red);color:#fff}
+/* 大螢幕／投影：整頁放大，手機維持原樣 */
+@media (min-width:700px){
+  body.dk #app{max-width:min(1200px,94vw)}
+  .dk .pg{padding:28px 32px 40px}
+  .dk .pg>div>.k,.dk .pg .k{font-size:clamp(15px,1.6vw,22px)}
+  .prize{font-size:clamp(22px,2.6vw,38px)}
+  .win{font-size:clamp(90px,min(12vw,19vh),220px);margin:4px 0 0}
+  .odds{font-size:clamp(17px,1.8vw,26px)}
+  .chips2 span{font-size:clamp(14px,1.4vw,20px);padding:8px 16px}
+  .slots{max-width:min(1000px,90vw);gap:7px;margin-top:28px}
+  .slots i{width:clamp(20px,2vw,30px);height:clamp(20px,2vw,30px);border-radius:6px}
+  .dk .btn{height:clamp(64px,7vh,84px);font-size:clamp(20px,2.2vw,30px);border-radius:20px;max-width:720px;margin-left:auto;margin-right:auto}
+  .log{font-size:clamp(17px,1.8vw,26px);padding:16px 26px;max-width:900px;margin-left:auto;margin-right:auto;width:100%;box-sizing:border-box}
+  .links{font-size:clamp(14px,1.3vw,18px)}
+  .hint{font-size:clamp(14px,1.4vw,19px)}
+  #prev,#next{font-size:34px!important}
+}
 </style>
 </head>
 <body class="dk">
