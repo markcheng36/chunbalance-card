@@ -29,7 +29,7 @@ function demoSeed() {
   names.forEach(function (list, gi) { list.forEach(function (n, i) { members.push({ name: n, group: groups[gi], leader: i === 0, active: true }); }); });
   var db = { settings: { chapter: '大恆白金分會', adminPass: 'admin', leaderPass: 'leader' },
              groups: groups.map(function (g, i) { var n = String(i + 1); return { name: g, pass: n + n + n + n + n + n }; }), members: members,
-             meetings: dates.map(function (d, i) { return { date: d, deadline: KPI.defaultDeadline(d), speakers: i === 3 ? '王小明, 周怡君' : '', prizes: '專講人禮物 1, 專講人禮物 2' }; }),
+             meetings: dates.map(function (d, i) { return { date: d, deadline: KPI.defaultDeadline(d), speakers: i === 3 ? '王小明, 周怡君' : '', prizes: '' }; }),
              uploads: [], bonus: [], draws: [] };
   var seed = 7; function rnd(n) { seed = (seed * 9301 + 49297) % 233280; return Math.floor(seed / 233280 * n); }
   // 前三週全部交了；本週有幾個人還沒交、幾筆待確認
