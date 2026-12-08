@@ -110,3 +110,17 @@ button:disabled{opacity:.6}
 .gpass{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:-2px 0 8px}
 .gpass b{color:var(--ink);letter-spacing:1px;font-size:15px}
 .gpass a{margin-left:auto;color:#06c755;font-weight:800;text-decoration:none}
+/* 排名頁：每組的個人明細 */
+.det .pt{width:100%;border-collapse:collapse;font-size:14px}
+.det .pt th{font-size:12px;color:var(--mute);font-weight:600;text-align:right;padding:4px 4px 6px}
+.det .pt th:first-child,.det .pt td:first-child{text-align:left}
+.det .pt td{text-align:right;padding:6px 4px;border-top:1px solid var(--line);white-space:nowrap}
+.det .pt td b{font-size:15px}
+.det .pt tr.no td{color:#b0b0b5}
+.det .pt tr.no td[colspan]{text-align:center;font-size:12px}
+.det .pt small.w{display:block;font-size:11px;color:var(--warn)}
+.det .sum{margin-top:8px;font-size:12px;color:var(--mute);text-align:right}
+.det .sum b{color:var(--ink)}
+.det{padding:2px 2px 16px;color:var(--ink)}
+.mem span:active{transform:scale(.94);background:var(--red-soft)}
+.mem span{transition:transform .08s,background .15s}

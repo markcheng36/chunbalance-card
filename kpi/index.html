@@ -31,10 +31,18 @@ function pickName() {
     g.map(function (gn) {
       return '<div class="grp"><div class="gh">' + esc(gn) + '</div><div class="mem">' +
         S.init.members.filter(function (m) { return m.group === gn; }).map(function (m) {
-          return '<span data-n="' + esc(m.name) + '">' + esc(m.name) + '</span>'; }).join('') + '</div></div>';
+          return '<span data-n="' + esc(m.name) + '">' + esc(dn(m.name)) + '</span>'; }).join('') + '</div></div>';
     }).join('') + '</div>';
   document.querySelectorAll('.mem span').forEach(function (el) {
-    el.onclick = function () { S.me = el.dataset.n; try { localStorage.setItem(NAME_KEY, S.me); } catch (e) {} main(); };
+    el.onclick = function () {
+      if (S.picking) return; S.picking = true;
+      el.classList.add('sel');   // 點了馬上變紅，再顯示「讀取中」，不會像卡住
+      S.me = el.dataset.n; try { localStorage.setItem(NAME_KEY, S.me); } catch (e) {}
+      setTimeout(function () {
+        $('app').innerHTML = '<div class="pg"><div class="empty"><div class="spin"></div>嗨，' + esc(dn(S.me)) + '<br>正在打開你的上傳頁…</div></div>';
+        main(); S.picking = false;
+      }, 180);
+    };
   });
 }
 
@@ -46,7 +54,7 @@ function main() {
   (pre && pre.name === S.me ? pre.p : api({ a: 'my', name: S.me, meeting: mt.date })).then(function (r) {
     var u = r.ok ? r.upload : null;
     var lf = left(mt.deadline);
-    var h = '<div class="pg"><div class="k">嗨，' + esc(S.me) + '・' + esc(me.group) + '　<a href="#" id="chg" style="color:var(--mute)">不是我</a></div>' +
+    var h = '<div class="pg"><div class="k">嗨，' + esc(dn(S.me)) + '・' + esc(me.group) + '　<a href="#" id="chg" style="color:var(--mute)">不是我</a></div>' +
       '<div class="h">' + mdw(mt.date) + ' 例會的 KPI</div>' +
       '<div class="dead' + (lf ? '' : ' over') + '"><span>⏰ 截止 ' + mdw(mt.deadline) + ' ' + mt.deadline.slice(11) + '</span><span>' + (lf || '已截止') + '</span></div>';
     if (u && !S.img) h += doneBox(u) + '<button class="btn ghost" id="again">重新上傳</button>';
@@ -140,7 +148,7 @@ demoBar();
 })();
 api({ a: 'init' }).then(function (r) {
   if (!r.ok) { $('app').innerHTML = '<div class="pg"><div class="empty">' + esc(r.error) + '</div></div>'; return; }
-  S.init = r;
+  S.init = r; setNicks(r.members);
   try { S.me = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
   if (S.me && meObj()) main(); else pickName();
 });

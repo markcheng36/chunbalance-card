@@ -114,19 +114,21 @@ var KPI = (function () {
     var inScope = function (d) { return dates.indexOf(d) >= 0 || (!scope.meeting && d && d.slice(0, 7) === scope.month); };
     var rows = db.groups.map(function (g) {
       var members = activeMembers(db).filter(function (m) { return m.group === g.name; });
-      var personal = 0, refs = 0, oto = 0, submitted = 0, bonusP = 0, bonusG = 0, gb = {};
+      var personal = 0, refs = 0, oto = 0, submitted = 0, bonusP = 0, bonusG = 0, gb = {}, people = {};
       members.forEach(function (m) {
+        var pp = people[m.name] = { name: m.name, nick: m.nick || '', leader: !!m.leader, refs: 0, oto: 0, extra: 0, pts: 0, sent: 0, pending: 0 };
         dates.forEach(function (d) {
           var u = uploadOf(db, d, m.name);
-          if (u && u.status !== 'rejected') submitted++;
-          if (counted(u)) { personal += personalPts(u); refs += num(u.refs); oto += num(u.oto); }
+          if (u && u.status !== 'rejected') { submitted++; pp.sent++; }
+          if (u && u.status === 'pending') pp.pending++;
+          if (counted(u)) { personal += personalPts(u); refs += num(u.refs); oto += num(u.oto); pp.refs += num(u.refs); pp.oto += num(u.oto); pp.pts += personalPts(u); }
         });
       });
       db.bonus.forEach(function (b) {
         if (b.group !== g.name || !inScope(b.meeting)) return;
         var it = bonusItem(b.item); if (!it) return;
         var pts = it.pts * (num(b.count) || 1);
-        if (it.who === 'person') bonusP += pts;
+        if (it.who === 'person') { bonusP += pts; if (people[b.name]) { people[b.name].extra += pts; people[b.name].pts += pts; } }
         else gb[it.key] = (gb[it.key] || 0) + pts;
       });
       Object.keys(gb).forEach(function (k) {
@@ -137,7 +139,8 @@ var KPI = (function () {
       var avg = size ? (personal + bonusP) / size : 0;
       return { group: g.name, size: size, personal: personal + bonusP, refs: refs, oto: oto, submitted: submitted,
                expected: size * dates.length, avg: Math.round(avg * 10) / 10, bonus: bonusG,
-               total: Math.round((avg + bonusG) * 10) / 10 };
+               total: Math.round((avg + bonusG) * 10) / 10,
+               people: Object.keys(people).map(function (k) { return people[k]; }).sort(function (a, b) { return b.pts - a.pts; }) };
     });
     rows.sort(function (a, b) { return b.total - a.total; });
     return rows;
@@ -187,7 +190,7 @@ var KPI = (function () {
     return changed;
   }
   function publicMembers(db) {
-    return activeMembers(db).map(function (m) { return { name: m.name, group: m.group, leader: !!m.leader }; });
+    return activeMembers(db).map(function (m) { return { name: m.name, nick: m.nick || '', group: m.group, leader: !!m.leader }; });
   }
   function err(msg) { return { ok: false, error: msg }; }
 
@@ -314,7 +317,7 @@ var KPI = (function () {
           if (req.groups) db.groups = req.groups.map(function (g) { return { name: clean(g.name), pass: clean(g.pass) }; }).filter(function (g) { return g.name; });
           if (req.members) {
             var seen = {};
-            db.members = req.members.map(function (x) { return { name: clean(x.name), group: clean(x.group), leader: !!x.leader, active: x.active !== false }; })
+            db.members = req.members.map(function (x) { return { name: clean(x.name), nick: clean(x.nick), group: clean(x.group), leader: !!x.leader, active: x.active !== false }; })
               .filter(function (x) { if (!x.name || seen[x.name]) return false; seen[x.name] = 1; return true; });
           }
           if (req.meetings) db.meetings = req.meetings.map(function (x) {

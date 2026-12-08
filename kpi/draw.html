@@ -67,7 +67,7 @@ function nextPrize() { var i = S.winners.length; return i < S.prizes.length ? S.
 
 function load() {
   api({ a: 'pool', meeting: S.meeting, excludeSpeakers: false, onePrize: false }).then(function (r) {
-    S.base = r.entries; S.pending = r.pending; S.members = r.members;
+    setNicks(r.members); S.base = r.entries; S.pending = r.pending; S.members = r.members;
     S.speakers = r.speakers; S.prizes = prizeNames(r.prizes, r.speakers);
     S.winners = r.winners || []; S.shown = S.winners.length ? S.winners[S.winners.length - 1] : null;
     render();
@@ -84,7 +84,7 @@ function render() {
     (S.one ? '<span>一人一獎</span>' : '') + '</div>';
   var sw = S.shown;
   h += '<div class="stage"><div class="prize" id="prize">' + esc(sw ? sw.prize : (done ? '全部抽完了' : nextPrize())) + '</div>' +
-    '<div class="win' + (sw ? '' : ' idle') + '" id="win">' + esc(sw ? sw.name : '？') + '</div>' +
+    '<div class="win' + (sw ? '' : ' idle') + '" id="win">' + esc(sw ? dn(sw.name) : '？') + '</div>' +
     '<div class="odds" id="odds">' + (sw ? sw.tickets + ' 籤・從 ' + sw.pool + ' 籤中抽出' : list.length + ' 人・共 ' + t.length + ' 籤') + '</div>';
   // 籤格：每一格是一張引薦
   var showList = sw ? S.base.filter(function (e) { return list.indexOf(e) >= 0 || e.name === sw.name; }) : list;
@@ -97,8 +97,8 @@ function render() {
   h += '<button class="btn" id="go"' + (!t.length || done ? ' disabled' : '') + '>' + (done ? '禮物都抽完了' : '抽' + esc(nextPrize())) + '</button>';
   h += '<div class="log">' + S.prizes.map(function (p, k) {
     var w = S.winners[k];
-    return '<div' + (w ? '' : ' class="w8"') + '><span>🎁 ' + esc(p) + '</span><span>' + (w ? esc(w.name) + '（' + w.tickets + ' 籤）' : '待抽') + '</span></div>';
-  }).join('') + S.winners.slice(S.prizes.length).map(function (w) { return '<div><span>🎁 ' + esc(w.prize) + '</span><span>' + esc(w.name) + '</span></div>'; }).join('') + '</div>';
+    return '<div' + (w ? '' : ' class="w8"') + '><span>🎁 ' + esc(p) + '</span><span>' + (w ? esc(dn(w.name)) + '（' + w.tickets + ' 籤）' : '待抽') + '</span></div>';
+  }).join('') + S.winners.slice(S.prizes.length).map(function (w) { return '<div><span>🎁 ' + esc(w.prize) + '</span><span>' + esc(dn(w.name)) + '</span></div>'; }).join('') + '</div>';
   h += '<div class="links">' + (S.winners.length ? '<button id="undo">收回上一個</button>' : '') + '<button id="set">設定（專講人、禮物）</button>' +
     (S.winners.length ? '<button id="reset">全部重抽</button>' : '') + '</div></div>';
   $('app').innerHTML = h;
@@ -120,7 +120,7 @@ function go() {
   var tm = 0, delay = 45;
   (function spin() {
     var n = t[randInt(t.length)];
-    el.textContent = n;
+    el.textContent = dn(n);
     slots.forEach(function (s) { s.className = s.dataset.n === n ? 'h' : ''; });
     tm += delay;
     if (tm < 3000) { if (tm > 1800) delay *= 1.17; setTimeout(spin, delay); return; }
@@ -141,7 +141,7 @@ function settings() {
       '<div class="tog"><span>排除專講人</span><div class="sw' + (S.ex ? ' on' : '') + '" id="tEx"></div></div>' +
       '<div class="tog"><span>一人只能中一個禮物</span><div class="sw' + (S.one ? ' on' : '') + '" id="tOne"></div></div>' +
       '<div class="lab">本週專講人（點名字選取）</div><div class="chips">' + S.members.map(function (m) {
-        return '<span class="chip' + (S.speakers.indexOf(m.name) >= 0 ? ' on' : '') + '" data-p="' + esc(m.name) + '">' + esc(m.name) + '</span>'; }).join('') + '</div>' +
+        return '<span class="chip' + (S.speakers.indexOf(m.name) >= 0 ? ' on' : '') + '" data-p="' + esc(m.name) + '">' + esc(dn(m.name)) + '</span>'; }).join('') + '</div>' +
       '<div class="lab">禮物（一行一個，照順序抽）</div><textarea class="field" id="pz">' + esc(S.prizes.join('\n')) + '</textarea>' +
       '<button class="btn" id="sOk">完成</button></div>';
     wrap.querySelector('#tEx').onclick = function () { S.ex = !S.ex; draw(); };

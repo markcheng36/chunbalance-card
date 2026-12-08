@@ -42,17 +42,25 @@ function render() {
       h += '<div class="lb' + (k === 0 && x.total > 0 ? ' first' : '') + (x.group === mine ? ' me' : '') + '" data-g="' + esc(x.group) + '">' +
         '<div class="n">' + (k + 1) + '</div><div class="bar"><b>' + esc(x.group) + '</b><small>' + x.size + ' 人・已交 ' + x.submitted + '/' + x.expected + '</small>' +
         '<div><i style="width:' + Math.max(2, Math.round(x.total / top * 100)) + '%"></i></div></div><div class="s">' + x.total.toFixed(1) + '</div></div>';
-      if (S.open === x.group) h += '<div class="det">個人 KPI 共 ' + x.personal + ' 分 ÷ ' + x.size + ' 人 ＝ ' + x.avg + '<br>小組加分 +' + x.bonus +
-        '<br>引薦 ' + x.refs + ' 張・一對一 ' + x.oto + ' 次</div>';
+      // 每組直接列出每個人的數字，不用點開
+      if (x.people) h += '<div class="det"><table class="pt"><tr><th>名字</th><th>引薦</th><th>一對一</th><th>加分</th><th>分數</th></tr>' +
+        (x.people || []).map(function (p) {
+          var none = !p.sent, wait = p.pending && p.pts === 0;
+          return '<tr' + (none ? ' class="no"' : '') + '><td>' + (p.leader ? '★ ' : '') + esc(p.nick ? p.name + '（' + p.nick + '）' : p.name) + '</td>' +
+            (none ? '<td colspan="3">' + (S.scope === 'month' ? '這個月都沒交' : '還沒交') + '</td>' :
+              '<td>' + p.refs + '</td><td>' + p.oto + '</td><td>' + (p.extra ? '+' + p.extra : '') + '</td>') +
+            '<td><b>' + p.pts + '</b>' + (p.pending ? '<small class="w">待確認</small>' : '') + '</td></tr>';
+        }).join('') + '</table>' +
+        '<div class="sum">個人合計 ' + x.personal + ' ÷ ' + x.size + ' 人 ＝ ' + x.avg + (x.bonus ? '　小組加分 +' + x.bonus : '') + '　<b>＝ ' + x.total.toFixed(1) + '</b></div></div>';
     });
     if (!rows.length) h += '<div class="empty">還沒有小組資料</div>';
     h += '<div class="card" style="margin-top:18px;font-size:13px;line-height:1.7;color:#555">🏆 每月第一名 <b style="color:var(--ink)">現金 2,000 元</b><br>' +
-      '小組分數＝組員個人 KPI 加總 ÷ 小組人數 ＋ 小組加分<br>沒交的人以 0 分計，仍算在人數裡。點小組看明細。</div></div>';
+      '小組分數＝組員個人 KPI 加總 ÷ 小組人數 ＋ 小組加分<br>沒交的人以 0 分計，仍算在人數裡。個人分數＝引薦×10＋一對一×10＋個人加分（邀約來賓、綠燈、轉換）。</div></div>';
     $('app').innerHTML = h;
     document.querySelectorAll('.seg button').forEach(function (b) { b.onclick = function () { S.scope = b.dataset.s; render(); }; });
     $('prev').onclick = function () { if (i > 0) { set(list[i - 1]); render(); } };
     $('next').onclick = function () { if (i < list.length - 1) { set(list[i + 1]); render(); } };
-    document.querySelectorAll('.lb').forEach(function (el) { el.onclick = function () { S.open = S.open === el.dataset.g ? '' : el.dataset.g; render(); }; });
+
   });
 }
 function set(v) { if (S.scope === 'month') S.month = v; else S.meeting = v; }
