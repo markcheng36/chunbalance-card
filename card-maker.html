@@ -67,6 +67,8 @@ textarea{min-height:110px;resize:vertical}
 .mini{border:0;border-radius:8px;padding:7px 10px;font:inherit;font-size:13px;cursor:pointer;background:#e4dfd2;color:var(--ink)}
 .mini.x{background:#f1e4e0;color:#a33;padding:7px 0}
 @media (max-width:520px){.brow{grid-template-columns:1fr 44px 36px}.brow .lk{grid-column:1/-1;grid-row:2}}
+.inapp{border:2px solid #c1553d;background:#fbeee9}
+.draft{padding:10px 14px}
 .modal{position:fixed;inset:0;background:rgba(20,22,28,.6);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
 .sheet{background:var(--panel);border-radius:16px;max-width:420px;width:100%;padding:22px 18px;max-height:90vh;overflow:auto}
 .sheet h3{margin:0 0 6px;font-size:19px}
@@ -85,6 +87,17 @@ textarea{min-height:110px;resize:vertical}
 </header>
 <div class="wrap">
 <main>
+  <div class="panel inapp" id="inapp" hidden>
+    <b>請改用手機瀏覽器開啟</b>
+    <p class="hint" style="margin:6px 0 0">你現在是在 LINE / Facebook / IG 裡面開這個網頁，這裡沒辦法下載檔案。請按右上角「⋯」或「分享」，選「用瀏覽器開啟」（Safari 或 Chrome）再繼續。填好的內容會自動暫存，換瀏覽器要重新填。</p>
+  </div>
+  <div class="panel draft">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <button type="button" class="mini" id="saveNow">暫存</button>
+      <button type="button" class="mini" id="clearDraft">清除，重新開始</button>
+      <span class="hint" id="draftMsg" style="margin:0">填的內容和上傳的圖會自動暫存在這支手機／電腦，下次打開會接著填。</span>
+    </div>
+  </div>
   <section class="panel">
     <h2>1. 客人資料</h2>
     <div class="row2">
@@ -167,7 +180,10 @@ textarea{min-height:110px;resize:vertical}
 
 <div class="modal" id="next" hidden>
   <div class="sheet">
-    <h3>檔案下載好了！下一步</h3>
+    <h3>名片檔案做好了！下一步</h3>
+    <p class="hint" style="margin:0 0 8px">如果沒有自動下載，請按下面的按鈕儲存檔案：</p>
+    <a class="btn" id="saveZip" href="#" download>下載壓縮檔</a>
+    <button class="btn ghost" type="button" id="shareZip" hidden>用手機分享檔案（可直接傳到 LINE）</button>
     <ol>
       <li>加入<b>鈞衡舍官方 LINE</b></li>
       <li>把剛剛下載的 <b id="zipname">名片壓縮檔</b> 傳到官方 LINE</li>
@@ -184,7 +200,13 @@ textarea{min-height:110px;resize:vertical}
 <script>
 // 填了自己的 LIFF ID 就改走鈞衡舍自己的分享頁（liff-share.html），沒填就用 taichunmin 的
 // 網址加 ?login=admin 才看得到分享連結（給馬克自己用）
+const UA = navigator.userAgent
+const INAPP = /Line\/|FBAN|FBAV|FB_IAB|Instagram|MicroMessenger/i.test(UA)
+// LINE 內建瀏覽器：自動改用手機的瀏覽器開（LINE 支援 openExternalBrowser=1）
+if (/Line\//i.test(UA) && !/openExternalBrowser=1/.test(location.search)) { const u = new URL(location.href); u.searchParams.set('openExternalBrowser', '1'); location.replace(u.href) }
+let lastZipUrl = '', lastZipFile = null
 const ADMIN = new URLSearchParams(location.search).get('login') === 'admin'
+if (INAPP) document.getElementById('inapp').hidden = false
 if (ADMIN) document.querySelectorAll('.admin').forEach(e => { e.hidden = false })
 const OWN_LIFF_ID = '2013001793-35YXoAR5'
 const TEMPLATE_URL = 'https://chunbalance.com/cards/fullbleed-1.txt'
@@ -208,7 +230,7 @@ const CARD_NAMES = { card1: '開場卡', card2: '服務項目卡', card3: '聯�
 const MAX_CARDS = 6
 const CREDIT = { text: '電子名片製作：鈞衡舍｜我也想做一張 ›', link: 'https://chunbalance.com/card-maker.html' }
 let state = { theme: 'warm', size: 'mega', ratio: '1:1', btnLayout: 'horizontal', btnStyle: 'strip', custom: {}, photo: null, extra: 0, hide: {} }
-let photoImg = null
+let photoImg = null, photoBlob = null
 const ownImg = {} // 每張卡自己上傳的圖：{ file, url, ext, anim }
 
 function chips (box, map, key, label) {
@@ -467,17 +489,22 @@ F('dl').onclick = async () => {
     dir.file('card.json', JSON.stringify(makeVcard(d, cards), null, 2))
     dir.file('data.json', JSON.stringify({ ...d, version }, null, 2))
     const blob = await zip.generateAsync({ type: 'blob' })
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `名片_${d.slug}.zip`; a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 5000)
-    F('status').innerHTML = `<span class="ok">已下載 名片_${d.slug}.zip</span>。請加鈞衡舍官方 LINE，把這個檔案傳過來，上線後會給你名片分享網址。` + (ADMIN ? `（上線後網址：${SITE}${d.slug}/share.html）` : '')
-    F('zipname').textContent = `名片_${d.slug}.zip`
+    const zname = `card_${d.slug}.zip`
+    if (lastZipUrl) URL.revokeObjectURL(lastZipUrl)
+    lastZipUrl = URL.createObjectURL(blob)
+    lastZipFile = new File([blob], zname, { type: 'application/zip' })
+    F('saveZip').href = lastZipUrl; F('saveZip').download = zname
+    F('shareZip').hidden = !(navigator.canShare && navigator.canShare({ files: [lastZipFile] }))
+    if (!INAPP) { const a = document.createElement('a'); a.href = lastZipUrl; a.download = zname; document.body.appendChild(a); a.click(); a.remove() }
+    F('status').innerHTML = `<span class="ok">已產生 card_${d.slug}.zip</span>。請加鈞衡舍官方 LINE，把這個檔案傳過來，上線後會給你名片分享網址。` + (ADMIN ? `（上線後網址：${SITE}${d.slug}/share.html）` : '')
+    F('zipname').textContent = `card_${d.slug}.zip`
     F('msgText').value = [
       '您好，我用鈞衡舍電子名片製作頁做好名片了，檔案附在後面 🙏',
       '',
       `名字：${d.name}${d.nick ? '（' + d.nick + '）' : ''}`,
       `聯絡電話：${d.tel || ''}`,
       `網址代號：${d.slug}`,
-      `檔案：名片_${d.slug}.zip`,
+      `檔案：card_${d.slug}.zip`,
       '名片要用在哪裡：',
       '想修改的地方：',
     ].join('\n')
@@ -490,6 +517,9 @@ F('copyMsg').onclick = async () => {
   const t = F('msgText').value
   try { await navigator.clipboard.writeText(t); F('copyMsg').textContent = '已複製，去官方 LINE 貼上' } catch (e) { F('msgText').select(); F('copyMsg').textContent = '請長按上面的文字複製' }
   setTimeout(() => { F('copyMsg').textContent = '複製訊息' }, 2500)
+}
+F('shareZip').onclick = async () => {
+  try { await navigator.share({ files: [lastZipFile], title: lastZipFile.name }) } catch (e) { if (e.name !== 'AbortError') F('shareZip').textContent = '這支手機不能分享檔案，請用上面的下載' }
 }
 F('nextClose').onclick = () => { F('next').hidden = true }
 F('next').onclick = e => { if (e.target === F('next')) F('next').hidden = true }
@@ -542,12 +572,12 @@ function renderOwn () {
       if (act === 'hide') { if (hidden) delete state.hide[key]; else if (shown > 1) state.hide[key] = true }
       else if (act === 'del') { delete ownImg[key]; delete state.custom[key]; state.extra-- }
       else delete ownImg[key]
-      renderOwn(); render(); renderEditor()
+      saveFiles(); renderOwn(); render(); renderEditor()
     }
     inp.onchange = async () => {
       const f = inp.files[0]; if (!f) return
       inp.disabled = true; st.textContent = '處理中…'
-      try { ownImg[key] = await readOwn(f, m => { st.textContent = m }); renderOwn(); render(); renderEditor() } catch (e) { st.textContent = e.message; inp.value = ''; inp.disabled = false }
+      try { ownImg[key] = await readOwn(f, m => { st.textContent = m }); saveFiles(); renderOwn(); render(); renderEditor() } catch (e) { st.textContent = e.message; inp.value = ''; inp.disabled = false }
     }
     box.appendChild(r)
   })
@@ -559,9 +589,36 @@ F('addCard').onclick = () => { if (build(data()).cards.length < MAX_CARDS && sta
 // ---------- 照片、草稿 ----------
 F('photo').onchange = e => {
   const f = e.target.files[0]; if (!f) return
-  const img = new Image(); img.onload = () => { photoImg = img; render() }; img.src = URL.createObjectURL(f)
+  setPhoto(f); saveFiles()
 }
-function save (d) { try { localStorage.setItem('card-maker-draft', JSON.stringify(d)) } catch (e) {} }
+function setPhoto (blob) { photoBlob = blob; const img = new Image(); img.onload = () => { photoImg = img; render() }; img.src = URL.createObjectURL(blob) }
+function save (d) { try { localStorage.setItem('card-maker-draft', JSON.stringify({ ...d, savedAt: Date.now() })) } catch (e) {} }
+// 照片和自己上傳的圖存在 IndexedDB（localStorage 放不下圖）
+const idb = () => new Promise((ok, no) => { const r = indexedDB.open('card-maker', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error) })
+async function saveFiles () {
+  try {
+    const own = {}; for (const [k, o] of Object.entries(ownImg)) own[k] = { file: o.file, name: o.file.name, ext: o.ext, anim: o.anim, note: o.note || '' }
+    const db = await idb(); const tx = db.transaction('files', 'readwrite'); tx.objectStore('files').put({ photo: photoBlob, own }, 'draft')
+    await new Promise(r => { tx.oncomplete = r; tx.onerror = r })
+  } catch (e) {}
+}
+async function loadFiles () {
+  try {
+    const db = await idb(); const v = await new Promise(r => { const q = db.transaction('files').objectStore('files').get('draft'); q.onsuccess = () => r(q.result); q.onerror = () => r(null) })
+    if (!v) return false
+    if (v.photo) setPhoto(v.photo)
+    for (const [k, o] of Object.entries(v.own || {})) { const file = o.file instanceof File ? o.file : new File([o.file], o.name, { type: o.ext === 'jpg' ? 'image/jpeg' : 'image/png' }); ownImg[k] = { file, url: URL.createObjectURL(file), ext: o.ext, anim: o.anim, note: o.note } }
+    return !!(v.photo || Object.keys(v.own || {}).length)
+  } catch (e) { return false }
+}
+const hm = t => { const x = new Date(t); return `${x.getMonth() + 1}/${x.getDate()} ${String(x.getHours()).padStart(2, '0')}:${String(x.getMinutes()).padStart(2, '0')}` }
+F('saveNow').onclick = async () => { save(data()); await saveFiles(); F('draftMsg').innerHTML = `<span class="ok">已暫存（${hm(Date.now())}）</span>，下次用這支手機／電腦打開會接著填。` }
+let clearArm = 0
+F('clearDraft').onclick = async () => {
+  if (Date.now() - clearArm > 3000) { clearArm = Date.now(); F('clearDraft').textContent = '再按一次確定清除'; setTimeout(() => { F('clearDraft').textContent = '清除，重新開始' }, 3000); return }
+  try { localStorage.removeItem('card-maker-draft'); const db = await idb(); db.transaction('files', 'readwrite').objectStore('files').delete('draft') } catch (e) {}
+  location.replace(location.pathname + location.search)
+}
 function load (d) {
   fields.forEach(f => { if (d[f] != null) F(f).value = d[f] })
   if (THEMES[d.theme]) state.theme = d.theme
@@ -583,8 +640,9 @@ function init () {
   render()
 }
 fields.forEach(f => F(f).addEventListener('input', () => { render(); if (f === 'services') renderOwn() }))
-try { const s = JSON.parse(localStorage.getItem('card-maker-draft') || 'null'); if (s) fields.forEach(f => { if (s[f] != null) F(f).value = s[f] }), THEMES[s.theme] && (state.theme = s.theme), SIZES[s.size] && (state.size = s.size), RATIOS[s.ratio] && (state.ratio = s.ratio), LAYOUTS[s.btnLayout] && (state.btnLayout = s.btnLayout), STYLES[s.btnStyle] && (state.btnStyle = s.btnStyle), s.custom && (state.custom = s.custom), s.hide && (state.hide = s.hide) } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('card-maker-draft') || 'null'); if (s) fields.forEach(f => { if (s[f] != null) F(f).value = s[f] }), THEMES[s.theme] && (state.theme = s.theme), SIZES[s.size] && (state.size = s.size), RATIOS[s.ratio] && (state.ratio = s.ratio), LAYOUTS[s.btnLayout] && (state.btnLayout = s.btnLayout), STYLES[s.btnStyle] && (state.btnStyle = s.btnStyle), s.custom && (state.custom = s.custom), s.hide && (state.hide = s.hide), s.extra && (state.extra = Math.min(3, s.extra | 0)), s && s.savedAt && s.name && (F('draftMsg').innerHTML = `<span class="ok">已載入上次暫存（${hm(s.savedAt)}）</span>，可以接著填。`) } catch (e) {}
 init()
+loadFiles().then(has => { if (has) { renderOwn(); render(); renderEditor() } })
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render)
 </script>
 </body>
