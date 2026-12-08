@@ -1,6 +1,6 @@
 // ===== 大恆分會 KPI＋競賽＋抽獎：Apps Script 後台 =====
 // 用法見「設定步驟」。這個檔案＝下面的後台程式＋最後面的共用核心（KPI），整份貼到 Code.gs 即可。
-// 需要：服務（Services）加入 Drive API；專案設定時區 Asia/Taipei。
+// 需要：appsscript.json 換成設定步驟裡的內容（時區台北＋最小權限），不用另外加 Drive 服務。
 
 var TABLES = {
   groups:   { sheet: '小組', cols: [['name', '小組']] },
@@ -86,40 +86,50 @@ function saveDb_(db) {
 }
 
 // ===== 存截圖、讀圖 =====
-function folder_(parent, name) {
-  var it = parent.getFoldersByName(name);
-  return it.hasNext() ? it.next() : parent.createFolder(name);
+// 只用「這個程式自己建立的檔案」權限（drive.file），Google 不會封鎖授權
+var DRIVE_ = 'https://www.googleapis.com/drive/v3/files';
+var UPLOAD_ = 'https://www.googleapis.com/upload/drive/v3/files';
+function gapi_(method, url, opt) {
+  opt = opt || {};
+  var r = UrlFetchApp.fetch(url, { method: method, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+    contentType: opt.contentType, payload: opt.payload, muteHttpExceptions: true });
+  var code = r.getResponseCode();
+  if (code >= 300) throw new Error('Drive ' + code + '：' + r.getContentText().slice(0, 200));
+  return opt.raw ? r.getContentText() : (r.getContentText() ? JSON.parse(r.getContentText()) : {});
+}
+function upload_(meta, bytes, query) {
+  var b = 'kpi' + Date.now();
+  var head = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) +
+             '\r\n--' + b + '\r\nContent-Type: image/jpeg\r\n\r\n';
+  var body = Utilities.newBlob(head).getBytes().concat(bytes).concat(Utilities.newBlob('\r\n--' + b + '--').getBytes());
+  return gapi_('post', UPLOAD_ + '?uploadType=multipart&fields=id,webViewLink' + (query || ''),
+               { contentType: 'multipart/related; boundary=' + b, payload: body });
 }
 function rootFolder_() {
   var s = loadSettings_();
-  if (s.folderId) { try { return DriveApp.getFolderById(s.folderId); } catch (e) {} }
-  var f = DriveApp.createFolder('大恆KPI截圖');
-  saveSetting_('截圖資料夾ID', f.getId());
-  return f;
+  if (s.folderId) return s.folderId;
+  var f = gapi_('post', DRIVE_ + '?fields=id', { contentType: 'application/json',
+    payload: JSON.stringify({ name: '大恆KPI截圖', mimeType: 'application/vnd.google-apps.folder' }) });
+  saveSetting_('截圖資料夾ID', f.id);
+  return f.id;
 }
-function ocrText_(blob, parentId) {
-  var id;
-  try {        // Drive API v3
-    id = Drive.Files.create({ name: 'ocr-暫存', mimeType: 'application/vnd.google-apps.document', parents: [parentId] }, blob, { ocrLanguage: 'zh-TW' }).id;
-  } catch (e) { // Drive API v2
-    id = Drive.Files.insert({ title: 'ocr-暫存', mimeType: 'application/vnd.google-apps.document', parents: [{ id: parentId }] }, blob, { ocr: true, ocrLanguage: 'zh-TW' }).id;
-  }
-  var text = DocumentApp.openById(id).getBody().getText();
-  DriveApp.getFileById(id).setTrashed(true);
-  return text;
+// 用 Google 雲端硬碟內建的文字辨識：把圖轉成 Google 文件、匯出文字、再刪掉
+function ocrText_(bytes, folderId) {
+  var doc = upload_({ name: 'ocr-暫存', mimeType: 'application/vnd.google-apps.document', parents: [folderId] }, bytes, '&ocrLanguage=zh-TW');
+  try { return gapi_('get', DRIVE_ + '/' + doc.id + '/export?mimeType=text/plain', { raw: true }); }
+  finally { try { gapi_('delete', DRIVE_ + '/' + doc.id); } catch (e) {} }
 }
 var FX = {
   saveImage: function (req) {
     var bytes = Utilities.base64Decode(String(req.image || ''));
     if (!bytes.length) throw new Error('沒有收到圖片');
     var stamp = Utilities.formatDate(new Date(), 'Asia/Taipei', 'MMdd-HHmmss');
-    var blob = Utilities.newBlob(bytes, 'image/jpeg', req.name + '_' + stamp + '.jpg');
-    var dir = folder_(rootFolder_(), String(req.meeting || '未分類'));
-    var file = dir.createFile(blob);
-    try { file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}  // 讓小組長能「看圖」
+    var folder = rootFolder_();
+    var f = upload_({ name: String(req.meeting || '') + '_' + req.name + '_' + stamp + '.jpg', parents: [folder] }, bytes);
+    try { gapi_('post', DRIVE_ + '/' + f.id + '/permissions', { contentType: 'application/json', payload: JSON.stringify({ role: 'reader', type: 'anyone' }) }); } catch (e) {}  // 讓小組長能「看圖」
     var text = '';
-    try { text = ocrText_(blob, dir.getId()); } catch (e) { text = ''; }
-    return { fileId: file.getId(), fileUrl: file.getUrl(), text: text };
+    try { text = ocrText_(bytes, folder); } catch (e) { text = ''; }
+    return { fileId: f.id, fileUrl: f.webViewLink || ('https://drive.google.com/file/d/' + f.id + '/view'), text: text };
   }
 };
 
@@ -168,15 +178,6 @@ function setup() {
   rootFolder_();
   Logger.log('完成！密碼在「設定」工作表。');
 }
-// 測試讀圖：把一張截圖放到雲端硬碟，把它的檔案 ID 貼在下面，執行 testOcr 看讀到什麼
-function testOcr() {
-  var FILE_ID = '在這裡貼截圖的檔案ID';
-  var blob = DriveApp.getFileById(FILE_ID).getBlob();
-  var text = ocrText_(blob, rootFolder_().getId());
-  Logger.log(text);
-  Logger.log(JSON.stringify(KPI.parseOcr(text)));
-}
-
 // ===== 共用核心（和網頁 kpi/core.js 同一份）=====
 // 大恆分會 KPI＋競賽＋抽獎：共用核心邏輯
 // 這個檔案同時用在：網頁的示範模式（瀏覽器）和 Apps Script 後台（Code.gs 會貼上同一份）
