@@ -202,21 +202,92 @@ function bwCanvas(img, cut) {
   return c;
 }
 function ocrImage(img) {
-  var cuts = [200, 160, 230], out = { date: '', refs: null, oto: null }, texts = [];
+  var cuts = [200, 160, 230], out = { date: '', refs: null, oto: null }, texts = [], listY = -1;
   return ocrWorker().then(function (wk) {
     function pass(k) {
       return wk.recognize(bwCanvas(img, cuts[k])).then(function (r) {
         texts.push(r.data.text);
+        if (listY < 0) (r.data.lines || []).forEach(function (ln) {     // 找「本週清單」那一行的位置
+          if (listY < 0 && /本週清|週清單|本周清|清單/.test(String(ln.text).replace(/\s+/g, ''))) listY = ln.bbox.y1;
+        });
         var o = KPI.parseOcr(r.data.text);
         if (!out.date) out.date = o.date;
         if (out.refs == null) out.refs = o.refs;
         if (out.oto == null) out.oto = o.oto;
         if ((out.refs == null || out.oto == null || !out.date) && k + 1 < cuts.length) return pass(k + 1);
-        window._ocrText = texts.join('\n-----\n');
-        return out;
+        return null;
       });
     }
-    return pass(0);
+    return pass(0).then(function () {
+      // 最準的方法：只看本週清單右邊的「紅色大數字」，一列一列讀（不會被圖示、＋號、中文字干擾）
+      if (listY < 0) return;
+      var crops = redRows(img, listY);
+      if (crops.length !== 4) return;
+      // 4 列數字排成一行（中間留大空白）一次讀：單獨一個數字反而容易讀錯
+      var hh = Math.max.apply(null, crops.map(function (c) { return c.height; })), gap = 80;
+      var line = document.createElement('canvas');
+      line.height = hh; line.width = crops.reduce(function (a, c) { return a + c.width + gap; }, gap);
+      var lg = line.getContext('2d'); lg.fillStyle = '#fff'; lg.fillRect(0, 0, line.width, line.height);
+      crops.reduce(function (xx, c) { lg.drawImage(c, xx, 0); return xx + c.width + gap; }, gap);
+      function use(nums, tag) {
+        texts.push('紅字（' + tag + '）：' + nums.join(' / '));
+        if (nums.length === 4 && nums.every(function (n) { return /^\d+$/.test(n); })) { out.refs = +nums[1]; out.oto = +nums[3]; return true; }
+        return false;
+      }
+      return wk.setParameters({ tessedit_pageseg_mode: '7' }).then(function () { return wk.recognize(line); }).then(function (r) {
+        if (use(String(r.data.text).replace(/[Oo○〇QD]/g, '0').trim().split(/\s+/), '一行')) return;
+        // 備案：每列當成一個字詞、只認數字
+        var nums = [];
+        return wk.setParameters({ tessedit_char_whitelist: '0123456789', tessedit_pageseg_mode: '8' }).then(function () {
+          return crops.reduce(function (pr, c) {
+            return pr.then(function () { return wk.recognize(c).then(function (r2) { nums.push(String(r2.data.text).replace(/\D/g, '')); }); });
+          }, Promise.resolve());
+        }).then(function () { use(nums, '逐列'); });
+      }).then(function () { return wk.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); },
+              function () { return wk.setParameters({ tessedit_char_whitelist: '', tessedit_pageseg_mode: '6' }); });
+    }).then(function () { window._ocrText = texts.join('\n-----\n'); return out; });
+  });
+}
+// 本週清單下面、畫面右半邊的紅色數字：切成一列一列，去掉比較矮的「＋」，每列做成黑字白底的小圖
+function redRows(img, y0) {
+  var w = Math.min(1080, img.width), h = Math.round(img.height * w / img.width);
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  var x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+  var X0 = Math.round(w * 0.55), X1 = Math.round(w * 0.98), Y0 = Math.max(0, Math.round(y0)), Y1 = Math.min(h, Y0 + Math.round(w * 0.75));
+  var W = X1 - X0, H = Y1 - Y0;
+  if (W < 10 || H < 10) return [];
+  var p = x.getImageData(X0, Y0, W, H).data, m = new Uint8Array(W * H), rows = new Array(H).fill(0);
+  for (var i = 0, j = 0; i < p.length; i += 4, j++) {
+    if (p[i] > 140 && p[i] - p[i + 1] > 60 && p[i] - p[i + 2] > 50) { m[j] = 1; rows[(j / W) | 0]++; }
+  }
+  var bands = [], s = -1, minH = w * 0.025;
+  for (var y = 0; y <= H; y++) {
+    var on = y < H && rows[y] >= 2;
+    if (on && s < 0) s = y;
+    if (!on && s >= 0) { if (y - s >= minH) bands.push([s, y]); s = -1; }
+  }
+  return bands.slice(0, 4).map(function (b) {
+    // 每一塊（數字、＋號）的高度；比最高的矮很多的是「＋」，拿掉
+    var cols = [], segs = [], t = -1;
+    for (var xx = 0; xx < W; xx++) { var n = 0; for (var yy = b[0]; yy < b[1]; yy++) n += m[yy * W + xx]; cols.push(n); }
+    for (xx = 0; xx <= W; xx++) {
+      var o = xx < W && cols[xx] > 0;
+      if (o && t < 0) t = xx;
+      if (!o && t >= 0) {
+        var top = b[1], bot = b[0];
+        for (var x2 = t; x2 < xx; x2++) for (yy = b[0]; yy < b[1]; yy++) if (m[yy * W + x2]) { if (yy < top) top = yy; if (yy > bot) bot = yy; }
+        segs.push({ a: t, b: xx, h: bot - top + 1 }); t = -1;
+      }
+    }
+    var maxH = Math.max.apply(null, segs.map(function (g) { return g.h; }).concat([1]));
+    var keep = segs.filter(function (g) { return g.h >= maxH * 0.75; });
+    if (!keep.length) keep = segs;
+    var ax = keep[0].a, bx = keep[keep.length - 1].b, pad = 12, sc = 2;
+    var cw = (bx - ax + pad * 2) * sc, ch = (b[1] - b[0] + pad * 2) * sc;
+    var o2 = document.createElement('canvas'); o2.width = cw; o2.height = ch;
+    var g2 = o2.getContext('2d'); g2.fillStyle = '#fff'; g2.fillRect(0, 0, cw, ch); g2.fillStyle = '#000';
+    for (yy = b[0]; yy < b[1]; yy++) for (xx = ax; xx < bx; xx++) if (m[yy * W + xx]) g2.fillRect((xx - ax + pad) * sc, (yy - b[0] + pad) * sc, sc, sc);
+    return o2;
   });
 }
 // 存給小組長看的縮圖（寬 540，約 40 KB）
