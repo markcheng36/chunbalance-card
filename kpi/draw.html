@@ -60,7 +60,7 @@ function randInt(n) { var a = new Uint32Array(1), lim = Math.floor(0x100000000 /
 // 禮物沒填、或還是預設的「專講人禮物 1、2」→ 自動改成「專講人名字 的禮物」
 function prizeNames(list, speakers) {
   var plain = !list.length || list.every(function (p) { return /^(專講人禮物\s*\d*|.+ 的禮物)$/.test(p); });
-  if (plain && speakers && speakers.length) return speakers.map(function (s) { return s + ' 的禮物'; });
+  if (plain && speakers && speakers.length) return speakers.map(function (s) { return dn(s) + ' 的禮物'; });
   return list.length ? list : DEFAULT_PRIZES.slice();
 }
 function nextPrize() { var i = S.winners.length; return i < S.prizes.length ? S.prizes[i] : '加碼 ' + (i - S.prizes.length + 1); }
@@ -80,7 +80,7 @@ function render() {
     '<button id="prev" style="font-size:22px;padding:4px 10px;color:' + (i > 0 ? '#fff' : '#3a3a3e') + '">‹</button>' +
     '<div class="k" style="text-align:center">' + mdw(S.meeting) + ' 專講抽獎<br>已自動帶入本週上傳名單</div>' +
     '<button id="next" style="font-size:22px;padding:4px 10px;color:' + (i < S.init.meetings.length - 1 ? '#fff' : '#3a3a3e') + '">›</button></div>';
-  h += '<div class="chips2"><span>引薦 1 張＝1 籤</span>' + (S.ex ? '<span>排除專講人' + (S.speakers.length ? '（' + esc(S.speakers.join('、')) + '）' : '（未設定）') + '</span>' : '') +
+  h += '<div class="chips2"><span>引薦 1 張＝1 籤</span>' + (S.ex ? '<span>排除專講人' + (S.speakers.length ? '（' + esc(S.speakers.map(dn).join('、')) + '）' : '（未設定）') + '</span>' : '') +
     (S.one ? '<span>一人一獎</span>' : '') + '</div>';
   var sw = S.shown;
   h += '<div class="stage"><div class="prize" id="prize">' + esc(sw ? sw.prize : (done ? '全部抽完了' : nextPrize())) + '</div>' +

@@ -70,7 +70,7 @@ function show(r) {
     h += '<div class="sec">本週加分</div>';
     if (r.bonus.length) r.bonus.forEach(function (b) {
       var it = ITEMS.filter(function (t) { return t.key === b.item; })[0] || { label: b.item, pts: 0 };
-      h += '<div class="bl"><span>' + esc(b.name || b.group) + '・' + esc(it.label) + (b.count > 1 ? ' ×' + b.count : '') + '　<b>+' + it.pts * (b.count || 1) + '</b></span><button data-del="' + esc(b.id) + '">刪除</button></div>';
+      h += '<div class="bl"><span>' + esc(b.name ? dn(b.name) : b.group) + '・' + esc(it.label) + (b.count > 1 ? ' ×' + b.count : '') + '　<b>+' + it.pts * (b.count || 1) + '</b></span><button data-del="' + esc(b.id) + '">刪除</button></div>';
     });
     else h += '<div class="done">還沒有</div>';
     h += '<button class="btn ghost" id="addB">＋ 補登 邀約／綠燈／轉換／拍照／組聚</button></div>';
@@ -87,7 +87,7 @@ function bind() {
     b.onclick = function () {
       busy(b);
       api({ a: 'review', pass: S.pass, group: S.group, meeting: S.meeting, name: b.dataset.n, decision: b.dataset.rv }).then(function (r) {
-        toast(r.ok ? (r.status === 'ok' ? b.dataset.n + ' 已計分 ✓' : b.dataset.n + ' 已退回') : r.error); if (r.ok) show(r); else render();
+        toast(r.ok ? (r.status === 'ok' ? dn(b.dataset.n) + ' 已計分 ✓' : dn(b.dataset.n) + ' 已退回') : r.error); if (r.ok) show(r); else render();
       });
     };
   });
@@ -98,11 +98,11 @@ function bind() {
   document.querySelectorAll('[data-img]').forEach(function (b) {
     b.onclick = function () {
       var w = document.createElement('div'); w.className = 'sheet';
-      w.innerHTML = '<div class="box" style="text-align:center"><div class="h">' + esc(b.dataset.img) + ' 的截圖</div><div class="spin"></div></div>';
+      w.innerHTML = '<div class="box" style="text-align:center"><div class="h">' + esc(dn(b.dataset.img)) + ' 的截圖</div><div class="spin"></div></div>';
       w.onclick = function () { w.remove(); };
       document.body.appendChild(w);
       api({ a: 'img', pass: S.pass, meeting: S.meeting, name: b.dataset.img }).then(function (r) {
-        w.querySelector('.box').innerHTML = '<div class="h">' + esc(b.dataset.img) + ' 的截圖</div>' +
+        w.querySelector('.box').innerHTML = '<div class="h">' + esc(dn(b.dataset.img)) + ' 的截圖</div>' +
           (r.image ? '<img src="data:image/jpeg;base64,' + r.image + '" style="width:100%;border-radius:12px">' : '<div class="empty">沒有圖</div>') +
           '<button class="btn ghost">關閉</button>';
       });
