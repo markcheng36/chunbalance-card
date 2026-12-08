@@ -133,3 +133,22 @@ button:disabled{opacity:.6}
 .verdict{border-radius:14px;padding:11px 14px;font-size:14px;line-height:1.6;margin-top:8px}
 .verdict.ok{background:#e9f7ee;color:#1a7f37;font-weight:600}
 .verdict.warn{background:#fff6e5;color:var(--warn)}
+/* ===== 聯名：BNI 大恆白金分會 × 鈞衡舍 =====
+   BNI 紅當主色（按鈕、重點），鈞衡舍的米白底、橄欖綠、深炭灰當輔色 */
+:root{--red:#cf2030;--red-soft:#fbecec;--ink:#2e2a27;--mute:#8a8178;--line:#e4dccd;--soft:#efe9de;--ok:#5e6e3a;--olive:#7e9150;--cream:#f7f3ec;--charcoal:#4a4441}
+body{background:var(--cream)}
+.h{font-family:"Noto Serif TC","Songti TC",serif;color:var(--charcoal)}
+.btn.ghost,.field,.mem span,.it .a button,.it .a a,.seg button.on,.ring .c div{background:#fffdf9}
+.pts,.chip.on,.mem span.ld,.it .a .y,.btn.dark{background:var(--charcoal);border-color:var(--charcoal)}
+.okbox{background:#eef2e4;color:var(--ok)}
+.lb .bar div{background:#ece4d6}.lb .bar div i{background:linear-gradient(90deg,var(--olive),var(--red))}
+.up{background:#fffaf8;border-color:#e3b7b5}
+.tabbar{background:rgba(247,243,236,.95)}
+.cobrand{display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 14px;background:#fffdf9;border-bottom:3px solid var(--red);font-size:13px;color:var(--charcoal);font-weight:700;letter-spacing:.5px}
+.cobrand .bni{font-weight:900;color:var(--red);font-size:17px;letter-spacing:1px;font-family:Arial,Helvetica,sans-serif}
+.cobrand .x{color:#b8ad9c;font-weight:400}
+.cobrand img{height:26px;width:auto;display:block}
+.cobrand .cb{display:flex;align-items:center;gap:6px}
+.cobrand .cb span{font-family:"Noto Serif TC","Songti TC",serif;font-weight:900}
+body.dk{background:#26221f}
+.dk .cobrand{background:#2e2a27;color:#e9e2d5;border-bottom-color:var(--red)}

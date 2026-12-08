@@ -143,6 +143,16 @@ function nav(active) {
   n.className = 'tabbar';
   n.innerHTML = items.map(function (it) { return '<a href="' + it[0] + location.search + '"' + (it[0] === active ? ' class="on"' : '') + '>' + it[1] + '</a>'; }).join('');
   document.body.appendChild(n);
+  cobrand();
+}
+// 聯名抬頭：BNI 大恆白金分會 × 鈞衡舍
+function cobrand() {
+  if (document.querySelector('.cobrand')) return;
+  var c = document.createElement('div');
+  c.className = 'cobrand';
+  c.innerHTML = '<span><span class="bni">BNI</span> 大恆白金分會</span><span class="x">×</span><span class="cb"><img src="cb-mark.png" alt=""><span>鈞衡舍</span></span>';
+  var d = document.querySelector('.demobar');
+  document.body.insertBefore(c, d ? d.nextSibling : document.body.firstChild);
 }
 // 登入畫面：密碼對了才呼叫 cb(role, pass, info)；info 裡有 init 的資料（例會、小組、名單）
 function isBoss(r) { return r === 'admin' || r === 'vice'; }

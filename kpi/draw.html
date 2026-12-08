@@ -8,40 +8,40 @@
 <link rel="icon" href="../favicon-32.png">
 <link rel="stylesheet" href="style.css">
 <style>
-body.dk{background:#141416;color:#fff}
+body.dk{background:#24201d;color:#fff}
 .dk .k{color:#8e8e93}
-.dk .tabbar{background:rgba(20,20,22,.94);border-color:#2a2a2e}.dk .tabbar a.on{background:#2a1418}
+.dk .tabbar{background:rgba(36,32,29,.94);border-color:#3a3430}.dk .tabbar a.on{background:#3d1c1e}
 .stage{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;text-align:center;padding:10px 0 4px}
-.prize{color:#ff6b7f;font-weight:800;font-size:16px;letter-spacing:1px}
+.prize{color:#e8606a;font-weight:800;font-size:16px;letter-spacing:1px}
 .win{font-size:clamp(56px,16vw,120px);font-weight:900;margin:10px 0 2px;min-height:1.25em;line-height:1.25}
-.win.idle{color:#3a3a3e}
+.win.idle{color:#4a4441}
 .win.pop{animation:pop .5s ease}
 @keyframes pop{0%{transform:scale(.7);opacity:.3}60%{transform:scale(1.08)}100%{transform:scale(1)}}
 .odds{color:#8e8e93;font-size:14px;min-height:1.4em}
 .slots{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:20px auto 6px;max-width:440px}
-.slots i{width:16px;height:16px;border-radius:4px;background:#2c2c30;transition:background .15s}
-.slots i.w{background:var(--red)}.slots i.h{background:#5a5a60}
+.slots i{width:16px;height:16px;border-radius:4px;background:#3a3430;transition:background .15s}
+.slots i.w{background:var(--red)}.slots i.h{background:#6b625a}
 .chips2{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 4px}
-.chips2 span{font-size:12px;padding:6px 11px;border-radius:20px;background:#2a2a2e;color:#d1d1d6}
-.log{background:#1f1f22;border-radius:16px;padding:12px 16px;font-size:15px;color:#d1d1d6;margin-top:16px}
+.chips2 span{font-size:12px;padding:6px 11px;border-radius:20px;background:#3a3430;color:#d1d1d6}
+.log{background:#302b27;border-radius:16px;padding:12px 16px;font-size:15px;color:#d1d1d6;margin-top:16px}
 .log div{display:flex;justify-content:space-between;padding:5px 0}.log .w8{color:#6e6e73}
 .links{display:flex;justify-content:center;gap:18px;margin-top:14px;font-size:13px}
 .links button{color:#8e8e93;text-decoration:underline}
-.dk .sheet .box{background:#1f1f22;color:#fff}
-.dk .chip{background:#2a2a2e;border-color:#3a3a3e;color:#d1d1d6}.dk .chip.on{background:var(--red);border-color:var(--red);color:#fff}
-.dk .field{background:#141416;border-color:#3a3a3e;color:#fff}
-.dk .btn.ghost{background:transparent;color:#fff;border-color:#3a3a3e}
+.dk .sheet .box{background:#302b27;color:#fff}
+.dk .chip{background:#3a3430;border-color:#4a4441;color:#d1d1d6}.dk .chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.dk .field{background:#24201d;border-color:#4a4441;color:#fff}
+.dk .btn.ghost{background:transparent;color:#fff;border-color:#4a4441}
 .dk .warnbox{background:#2e2410;color:#ffb84d}
-.tog{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #2a2a2e;font-size:15px}
-.sw{width:50px;height:30px;border-radius:15px;background:#3a3a3e;position:relative;flex-shrink:0}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #3a3430;font-size:15px}
+.sw{width:50px;height:30px;border-radius:15px;background:#4a4441;position:relative;flex-shrink:0}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
 .sw.on{background:var(--red)}.sw.on::after{left:23px}
-.fx{display:grid;grid-template-columns:1fr 64px 64px 46px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #2a2a2e;font-size:14px}
+.fx{display:grid;grid-template-columns:1fr 64px 64px 46px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #3a3430;font-size:14px}
 .fx .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fx small.st{font-size:11px;margin-left:6px;color:#8e8e93}.fx small.pending{color:#ffb84d}.fx small.missing,.fx small.rejected{color:#ff6b7f}
+.fx small.st{font-size:11px;margin-left:6px;color:#8e8e93}.fx small.pending{color:#ffb84d}.fx small.missing,.fx small.rejected{color:#e8606a}
 .fx label{font-size:10px;color:#8e8e93;display:flex;flex-direction:column;gap:2px}
-.fx input{width:100%;background:#141416;border:1px solid #3a3a3e;color:#fff;border-radius:8px;padding:6px;font-size:16px;text-align:center}
-.fx button{font-size:13px;border:1px solid #3a3a3e;border-radius:8px;padding:6px 0;color:#d1d1d6}.fx button.on{background:var(--red);border-color:var(--red);color:#fff}
+.fx input{width:100%;background:#24201d;border:1px solid #4a4441;color:#fff;border-radius:8px;padding:6px;font-size:16px;text-align:center}
+.fx button{font-size:13px;border:1px solid #4a4441;border-radius:8px;padding:6px 0;color:#d1d1d6}.fx button.on{background:var(--red);border-color:var(--red);color:#fff}
 /* 大螢幕／投影：整頁放大，手機維持原樣 */
 @media (min-width:700px){
   body.dk #app{max-width:min(1200px,94vw)}
@@ -106,9 +106,9 @@ function render() {
   var list = entries(), t = tickets(list), done = S.winners.length >= S.prizes.length;
   var i = S.init.meetings.indexOf(S.meeting);
   var h = '<div class="pg"><div style="display:flex;align-items:center;justify-content:space-between">' +
-    '<button id="prev" style="font-size:22px;padding:4px 10px;color:' + (i > 0 ? '#fff' : '#3a3a3e') + '">‹</button>' +
+    '<button id="prev" style="font-size:22px;padding:4px 10px;color:' + (i > 0 ? '#fff' : '#4a4441') + '">‹</button>' +
     '<div class="k" style="text-align:center">' + mdw(S.meeting) + ' 專講抽獎<br>已自動帶入本週上傳名單</div>' +
-    '<button id="next" style="font-size:22px;padding:4px 10px;color:' + (i < S.init.meetings.length - 1 ? '#fff' : '#3a3a3e') + '">›</button></div>';
+    '<button id="next" style="font-size:22px;padding:4px 10px;color:' + (i < S.init.meetings.length - 1 ? '#fff' : '#4a4441') + '">›</button></div>';
   h += '<div class="chips2"><span>引薦 1 張＝1 籤</span>' + (S.ex ? '<span>排除專講人' + (S.speakers.length ? '（' + esc(S.speakers.map(dn).join('、')) + '）' : '（未設定）') + '</span>' : '') +
     (S.one ? '<span>一人一獎</span>' : '') + '</div>';
   var sw = S.shown;
