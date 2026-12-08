@@ -83,8 +83,8 @@ body.dk{background:#24201d;color:#fff}
   .mainc .stage{padding-top:0}
   .side .log{margin-top:0}
   .side .hint{margin:0 0 10px;text-align:left}
-  .side .links{flex-wrap:wrap;gap:10px 16px}
-  .side .links button{white-space:nowrap}
+  .links{gap:28px;margin-top:min(3vh,28px)}
+  .links button{white-space:nowrap}
 }
 </style>
 </head>
@@ -158,8 +158,8 @@ function render() {
     var w = S.winners[k];
     return '<div' + (w ? '' : ' class="w8"') + '><span>🎁 ' + esc(p) + '</span><span>' + (w ? esc(dn(w.name)) + '（' + w.tickets + ' 籤）' : '待抽') + '</span></div>';
   }).join('') + S.winners.slice(S.prizes.length).map(function (w) { return '<div><span>🎁 ' + esc(w.prize) + '</span><span>' + esc(dn(w.name)) + '</span></div>'; }).join('') + '</div>';
-  h += '<div class="links">' + (S.winners.length ? '<button id="undo">收回上一個</button>' : '') + '<button id="set">設定（專講人、禮物）</button>' + (isBoss(S.role) ? '<button id="fix">補登／調整籤數</button>' : '') +
-    (S.winners.length ? '<button id="reset">全部重抽</button>' : '') + '</div></div></div></div>';
+  h += '</div></div><div class="links">' + (S.winners.length ? '<button id="undo">收回上一個</button>' : '') + '<button id="set">設定（專講人、禮物）</button>' + (isBoss(S.role) ? '<button id="fix">補登／調整籤數</button>' : '') +
+    (S.winners.length ? '<button id="reset">全部重抽</button>' : '') + '</div></div>';
   $('app').innerHTML = h;
   $('prev').onclick = function () { if (i > 0 && !S.rolling) { S.meeting = S.init.meetings[i - 1]; load(); } };
   $('next').onclick = function () { if (i < S.init.meetings.length - 1 && !S.rolling) { S.meeting = S.init.meetings[i + 1]; load(); } };
