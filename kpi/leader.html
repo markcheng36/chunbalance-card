@@ -36,8 +36,8 @@ function show(r) {
         ok = list.filter(function (x) { return x.status === 'ok'; });
     var done = list.length - miss.length - rej.length, pct = list.length ? Math.round(done / list.length * 100) : 0;
     var i = S.init.meetings.indexOf(S.meeting);
-    var h = '<div class="pg"><div class="k">' + (S.role === 'admin' ? '管理者' : '小組長') + '</div><div class="h">收件狀況</div>';
-    h += '<div class="chips" style="margin-bottom:10px">' + (S.role === 'admin' ? '<span class="chip' + (S.group ? '' : ' on') + '" data-g="">全部</span>' : '') +
+    var h = '<div class="pg"><div class="k">' + (S.role === 'admin' ? '管理者' : S.role === 'group' ? esc(S.group) + ' 組長' : '主持人') + '</div><div class="h">收件狀況</div>';
+    h += '<div class="chips" style="margin-bottom:10px' + (S.role === 'group' ? ';display:none' : '') + '">' + (S.role !== 'group' ? '<span class="chip' + (S.group ? '' : ' on') + '" data-g="">全部</span>' : '') +
       S.init.groups.map(function (g) { return '<span class="chip' + (S.group === g ? ' on' : '') + '" data-g="' + esc(g) + '">' + esc(g) + '</span>'; }).join('') + '</div>';
     h += '<div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px">' +
       '<button id="prev" style="font-size:22px;padding:4px 12px;color:' + (i > 0 ? 'var(--ink)' : '#ddd') + '">‹</button><b style="font-size:16px">' + mdw(S.meeting) + ' 例會</b>' +
@@ -150,7 +150,7 @@ gate('小組長／管理者', 'leader', function (role, pass, r) {   // 登入�
       var m = r.members.filter(function (x) { return x.name === me; })[0];
       S.group = m ? m.group : (role === 'admin' ? '' : r.groups[0]);
     }
-    if (role !== 'admin' && !S.group) S.group = r.groups[0];
+    if (role === 'group') S.group = r.group;   // 組長：固定看自己那一組
     render();
   }
 });

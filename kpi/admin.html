@@ -47,7 +47,7 @@ function render() {
     h += '<p class="hint" style="text-align:left;margin:-4px 0 12px">共 ' + d.groups.length + ' 組・' + total + ' 人。點名字可改名、換組、設為組長（★）。</p>';
     d.groups.forEach(function (g, gi) {
       var ms = d.members.filter(function (m) { return m.group === g.name && m.active !== false; });
-      h += '<div class="grp"><div class="gh"><span>' + esc(g.name) + '</span><span><small>' + ms.length + ' 人</small><button data-ge="' + gi + '">編輯</button></span></div><div class="mem">' +
+      h += '<div class="grp"><div class="gh"><span>' + esc(g.name) + '</span><span><small>' + ms.length + ' 人</small><button data-ge="' + gi + '">編輯</button></span></div>' + passRow(g, ms) + '<div class="mem">' +
         // 「＋ 新增」固定放第一個：新加的人排在後面，不會跑到原本按鈕的位置被誤點
         '<span class="add" data-add="' + esc(g.name) + '">＋ 新增</span>' +
         ms.map(function (m) { return '<span' + (m.leader ? ' class="ld"' : '') + ' data-m="' + esc(m.name) + '">' + (m.leader ? '★ ' : '') + esc(m.name) + '</span>'; }).join('') +
@@ -67,7 +67,8 @@ function render() {
   } else {
     var base = location.href.replace(/admin\.html.*$/, '');
     h += '<div class="lab">分會名稱</div><input class="field" id="chap" value="' + esc(d.settings.chapter) + '">' +
-      '<div class="lab">小組長密碼（給各組組長）</div><input class="field" id="lp" value="' + esc(d.settings.leaderPass) + '">' +
+      '<div class="lab">主持人密碼（看得到全部小組，抽獎也用這個）</div><input class="field" id="lp" value="' + esc(d.settings.leaderPass) + '">' +
+      '<p class="hint" style="text-align:left">各組組長的密碼在「小組成員」每一組的 🔑，按小組的「編輯」可以改。</p>' +
       '<button class="btn" id="sysOk">儲存</button>' +
       '<div class="lab" style="margin-top:24px">分享連結</div>' +
       '<div class="it"><div style="min-width:0">會員上傳<div class="nums">' + esc(base) + 'index.html</div></div><div class="a"><button data-cp="' + esc(base) + 'index.html">複製</button></div></div>' +
@@ -93,6 +94,15 @@ function bind() {
   if ($('sysOk')) $('sysOk').onclick = function () {
     S.d.settings.chapter = $('chap').value.trim(); if ($('lp').value.trim()) S.d.settings.leaderPass = $('lp').value.trim(); saveAll('', ['settings']);
   };
+}
+// 每組自己的組長密碼＋一鍵用 LINE 傳給組長
+function passRow(g, ms) {
+  if (!g.pass) return '';
+  var ld = ms.filter(function (m) { return m.leader; })[0];
+  var url = location.href.replace(/admin\.html.*$/, '') + 'leader.html';
+  var t = (ld ? ld.name + ' ' : '') + g.name + '組長你好，這是' + (S.d.settings.chapter || '大恆白金分會') + ' KPI 小組長收件頁：\n' + url +
+    '\n你的組長密碼：' + g.pass + '\n（登入後只會看到' + g.name + '，可以確認截圖、提醒還沒交的人、補登加分）';
+  return '<div class="gpass">🔑 組長密碼 <b>' + esc(g.pass) + '</b><a href="https://line.me/R/share?text=' + encodeURIComponent(t) + '" target="_blank" rel="noopener">用 LINE 傳給組長</a></div>';
 }
 function memberSheet(name, group) {
   var m = name ? S.d.members.filter(function (x) { return x.name === name; })[0] : { name: '', group: group, leader: false, active: true };
@@ -133,6 +143,7 @@ function memberSheet(name, group) {
 function groupSheet(i) {
   var g = i >= 0 ? S.d.groups[i] : null;
   sheet('<div class="h">' + (g ? '編輯小組' : '新增小組') + '</div><div class="lab">小組名稱</div><input class="field" id="gn" value="' + esc(g ? g.name : '第 ' + (S.d.groups.length + 1) + ' 組') + '">' +
+    '<div class="lab">組長密碼</div><input class="field" id="gp" inputmode="numeric" autocomplete="off" value="' + esc(g ? g.pass || '' : '') + '" placeholder="空白＝自動產生 6 位數">' +
     '<button class="btn" id="ok">儲存</button>' + (g ? '<button class="btn ghost danger" id="del">刪除這個小組</button>' : '') + '<button class="btn ghost" id="no">取消</button>',
   function (w, close) {
     w.querySelector('#no').onclick = close;
@@ -141,8 +152,9 @@ function groupSheet(i) {
       S.d.groups.splice(i, 1); close(); saveAll('已刪除', ['groups']);
     });
     w.querySelector('#ok').onclick = function () {
-      var n = w.querySelector('#gn').value.trim(); if (!n) return;
-      if (g) { S.d.members.forEach(function (m) { if (m.group === g.name) m.group = n; }); g.name = n; } else S.d.groups.push({ name: n });
+      var n = w.querySelector('#gn').value.trim(), gp = w.querySelector('#gp').value.trim(); if (!n) return;
+      if (gp && (gp === S.d.settings.leaderPass || S.d.groups.some(function (x) { return x !== g && x.pass === gp; }))) return toast('這個密碼別人在用了，換一個');
+      if (g) { S.d.members.forEach(function (m) { if (m.group === g.name) m.group = n; }); g.name = n; g.pass = gp; } else S.d.groups.push({ name: n, pass: gp });
       close(); saveAll('', ['groups', 'members']);
     };
   });
@@ -160,7 +172,7 @@ function bulkSheet() {
       w.querySelector('#tx').value.split('\n').forEach(function (line) {
         var m = line.match(/^\s*([^:：]+)[:：](.*)$/); if (!m) return;
         var gname = m[1].trim(); if (!gname) return;
-        groups.push({ name: gname });
+        groups.push({ name: gname, pass: (S.d.groups.filter(function (x) { return x.name === gname; })[0] || {}).pass || '' });   // 舊組保留原本的密碼
         m[2].split(/[,，、\s]+/).forEach(function (n) {
           n = n.trim(); var ld = /^[★*]/.test(n); n = n.replace(/^[★*]+/, '').trim();
           if (!n || seen[n]) return; seen[n] = 1;
