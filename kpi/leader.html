@@ -45,7 +45,7 @@ function show(r) {
     h += '<div class="ring"><div class="c" style="background:conic-gradient(var(--red) 0 ' + pct + '%,#f1e3e5 0)"><div>' + done + '/' + list.length + '</div></div>' +
       '<p><b>' + done + ' 人已交</b><br>' + (pend.length ? pend.length + ' 筆要你確認' : '沒有要確認的') + '<br>' + (miss.length ? miss.length + ' 人還沒交' : '全部都交了 🎉') + '</p></div>';
     if (pend.length) {
-      h += '<div class="sec">要確認（確認後才計分）</div>';
+      h += '<div class="sec">要確認（截止前沒確認會自動計分）</div>';
       pend.forEach(function (x) {
         h += '<div class="it"><div class="av">' + esc(x.name.slice(-1)) + '</div><div style="min-width:0">' + esc(dn(x.name)) +
           '<div class="nums">引薦 ' + x.refs + '・一對一 ' + x.oto + '</div><div class="why">' + esc(x.reasons.join('、')) + '</div></div><div class="a">' +
@@ -64,6 +64,16 @@ function show(r) {
     if (rej.length) {
       h += '<div class="sec">退回了（要重傳）</div>';
       rej.forEach(function (x) { h += '<div class="it"><div class="av">' + esc(x.name.slice(-1)) + '</div><div>' + esc(dn(x.name)) + '<div class="why r">已退回</div></div><div class="a"><button data-rv="ok" data-n="' + esc(x.name) + '">改成算</button></div></div>'; });
+    }
+    var auto = ok.filter(function (x) { return x.auto; }); ok = ok.filter(function (x) { return !x.auto; });
+    if (auto.length) {
+      h += '<div class="sec">已自動計分（截止前沒確認，覺得不對可以改成不算）</div>';
+      auto.forEach(function (x) {
+        h += '<div class="it"><div class="av">' + esc(x.name.slice(-1)) + '</div><div style="min-width:0">' + esc(dn(x.name)) +
+          '<div class="nums">引薦 ' + x.refs + '・一對一 ' + x.oto + '</div><div class="why">' + esc(x.reasons.join('、')) + '</div></div><div class="a">' +
+          (x.hasImg ? '<button data-img="' + esc(x.name) + '">看圖</button>' : '') +
+          '<button data-rv="no" data-n="' + esc(x.name) + '">不算</button></div></div>';
+      });
     }
     if (ok.length) h += '<div class="sec">已完成</div><div class="done">' + ok.map(function (x) { return esc(dn(x.name)) + '<span style="color:#b0b0b5">（' + x.refs + '／' + x.oto + '）</span>'; }).join('、') + '</div>';
     // 加分

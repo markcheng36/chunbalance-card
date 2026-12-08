@@ -52,7 +52,7 @@ function main() {
   if (!mt) { $('app').innerHTML = '<div class="pg"><div class="empty">還沒有設定例會日期，請稍後再來。</div></div>'; return; }
   var pre = S.pre; S.pre = null;   // 第一次打開：和 init 同時送出的那一筆
   (pre && pre.name === S.me ? pre.p : api({ a: 'my', name: S.me, meeting: mt.date })).then(function (r) {
-    var u = r.ok ? r.upload : null;
+    var u = r.ok ? r.upload : null; S.leaders = r.leaders || [];
     var lf = left(mt.deadline);
     var h = '<div class="pg"><div class="k">嗨，' + esc(dn(S.me)) + '・' + esc(me.group) + '　<a href="#" id="chg" style="color:var(--mute)">不是我</a></div>' +
       '<div class="h">' + mdw(mt.date) + ' 例會的 KPI</div>' +
@@ -69,9 +69,26 @@ function main() {
 
 function doneBox(u) {
   var pts = (u.refs || 0) * 10 + (u.oto || 0) * 10;
+  if (u.status === 'ok' && u.auto) return '<div class="okbox"><b>✓ 已計分</b>引薦 ' + u.refs + '・一對一 ' + u.oto + '，為小組貢獻 <b style="display:inline;font-size:inherit">+' + pts + '</b> 分<br><small style="color:var(--mute)">截止前組長沒確認，系統已自動計分</small></div>';
   if (u.status === 'ok') return '<div class="okbox"><b>✓ 已送出</b>引薦 ' + u.refs + '・一對一 ' + u.oto + '，為小組貢獻 <b style="display:inline;font-size:inherit">+' + pts + '</b> 分<br><small style="color:var(--mute)">' + esc(u.at) + ' 送出</small></div>';
   if (u.status === 'rejected') return '<div class="warnbox" style="color:var(--red);background:var(--red-soft)"><b>小組長退回了這筆</b><br>請重新上傳正確的截圖。</div>';
-  return '<div class="warnbox"><b>已送出，等小組長確認</b><br>引薦 ' + u.refs + '・一對一 ' + u.oto + '（+' + pts + ' 分，確認後才計分）<br>原因：' + esc((u.reasons || []).join('、')) + '</div>';
+  // 用白話告訴會員：為什麼要確認、會怎樣、可以做什麼
+  var why = (u.reasons || []).map(function (r) {
+    if (/讀不到數字/.test(r)) return '系統讀不到截圖上的數字，數字是你自己填的';
+    if (/自己改過/.test(r)) return '你改了系統讀到的數字（' + r.replace(/^.*（|）$/g, '') + '）';
+    if (/讀不到會議日期/.test(r)) return '截圖上看不到「下一個會議」的日期';
+    if (/日期不符/.test(r)) return '截圖上的「下一個會議」不是這一場';
+    if (/截止後/.test(r)) return '超過截止時間才上傳';
+    return r;
+  });
+  var late = (u.reasons || []).some(function (r) { return /截止後/.test(r); });
+  var lt = '組長好，我是' + S.me + '，' + mdw(S.init.meeting.date) + ' 例會的 KPI 截圖在等你確認：引薦 ' + u.refs + '、一對一 ' + u.oto +
+    '\n原因：' + why.join('；') + '\n確認這裡 👉 ' + location.href.replace(/index\.html.*$|\?.*$/, '').replace(/\/?$/, '/') + 'leader.html';
+  return '<div class="warnbox"><b>已送出，等小組長確認</b>引薦 ' + u.refs + '・一對一 ' + u.oto + '（+' + pts + ' 分）' +
+    '<div style="margin:8px 0 4px">為什麼：' + esc(why.join('；')) + '</div>' +
+    '<small>' + (late ? '超過截止時間的，要組長按「算」才會計分。' : '如果到截止時間（' + mdw(S.init.meeting.deadline) + ' ' + S.init.meeting.deadline.slice(11) + '）組長都還沒處理，系統會<b style="display:inline;font-size:inherit">自動幫你計分</b>。') + '</small></div>' +
+    '<a class="btn" style="text-decoration:none;background:#06c755" href="https://line.me/R/share?text=' + encodeURIComponent(lt) + '" target="_blank" rel="noopener">用 LINE 請組長確認' + (S.leaders && S.leaders.length ? '（' + esc(S.leaders.map(dn).join('、')) + '）' : '') + '</a>' +
+    (/讀不到/.test((u.reasons || []).join('')) ? '<p class="hint">也可以按下面「重新上傳」再傳一次，現在的讀法比較準，讀到了就不用等確認。</p>' : '');
 }
 
 function uploadBox(lf) {
