@@ -151,9 +151,9 @@ function settings() {
   draw(); document.body.appendChild(wrap);
 }
 demoBar(); nav('draw.html');
-api({ a: 'init' }).then(function (r) {
+gate('專講抽獎（主持人）', 'leader', function (role, pass, r) {   // 登入時一起拿到例會資料
   S.init = r; S.meeting = r.meeting ? r.meeting.date : r.meetings[r.meetings.length - 1];
-  gate('專講抽獎（主持人）', 'leader', function (role, pass) { S.pass = pass; load(); });
+  S.pass = pass; load();
 });
 </script>
 </body>

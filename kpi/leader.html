@@ -24,8 +24,10 @@ function remindText(names) {
 }
 function lineLink(t) { return 'https://line.me/R/share?text=' + encodeURIComponent(t); }
 
-function render() {
-  api({ a: 'leader', pass: S.pass, group: S.group, meeting: S.meeting }).then(function (r) {
+function render() { api({ a: 'leader', pass: S.pass, group: S.group, meeting: S.meeting }).then(show); }
+function show(r) {
+  if (r.ok && !r.list) return render();   // 舊版後台沒回傳名單
+  {
     if (!r.ok) { toast(r.error); return; }
     S.deadline = r.deadline;
     var list = r.list, pend = list.filter(function (x) { return x.status === 'pending'; }),
@@ -74,7 +76,7 @@ function render() {
     h += '<button class="btn ghost" id="addB">＋ 補登 邀約／綠燈／轉換／拍照／組聚</button></div>';
     $('app').innerHTML = h;
     bind();
-  });
+  }
 }
 function bind() {
   document.querySelectorAll('.chips .chip').forEach(function (c) { c.onclick = function () { S.group = c.dataset.g; try { localStorage.setItem(G_KEY, S.group); } catch (e) {} render(); }; });
@@ -83,13 +85,14 @@ function bind() {
   $('next').onclick = function () { if (i < S.init.meetings.length - 1) { S.meeting = S.init.meetings[i + 1]; render(); } };
   document.querySelectorAll('[data-rv]').forEach(function (b) {
     b.onclick = function () {
-      api({ a: 'review', pass: S.pass, meeting: S.meeting, name: b.dataset.n, decision: b.dataset.rv }).then(function (r) {
-        toast(r.ok ? (r.status === 'ok' ? b.dataset.n + ' 已計分 ✓' : b.dataset.n + ' 已退回') : r.error); render();
+      busy(b);
+      api({ a: 'review', pass: S.pass, group: S.group, meeting: S.meeting, name: b.dataset.n, decision: b.dataset.rv }).then(function (r) {
+        toast(r.ok ? (r.status === 'ok' ? b.dataset.n + ' 已計分 ✓' : b.dataset.n + ' 已退回') : r.error); if (r.ok) show(r); else render();
       });
     };
   });
   document.querySelectorAll('[data-del]').forEach(function (b) {
-    twoTap(b, '刪除', function () { api({ a: 'bonusDel', pass: S.pass, id: b.dataset.del }).then(function () { toast('已刪除'); render(); }); });
+    twoTap(b, '刪除', function () { busy(b); api({ a: 'bonusDel', pass: S.pass, group: S.group, meeting: S.meeting, id: b.dataset.del }).then(function (r) { toast(r.ok ? '已刪除' : r.error); if (r.ok) show(r); else render(); }); });
   });
   $('addB').onclick = bonusSheet;
   document.querySelectorAll('[data-img]').forEach(function (b) {
@@ -126,9 +129,10 @@ function bonusSheet() {
     if (wrap.querySelector('#minus')) { wrap.querySelector('#minus').onclick = function () { st.count = Math.max(1, st.count - 1); draw(); }; wrap.querySelector('#plus').onclick = function () { st.count++; draw(); }; }
     wrap.querySelector('#bNo').onclick = function () { wrap.remove(); };
     wrap.querySelector('#bOk').onclick = function () {
-      api({ a: 'bonusAdd', pass: S.pass, meeting: S.meeting, item: st.item, name: st.name, group: st.group, count: st.count }).then(function (r) {
-        if (!r.ok) return toast(r.error);
-        wrap.remove(); toast('已加分 ✓'); render();
+      var this_ = this; busy(this_);
+      api({ a: 'bonusAdd', pass: S.pass, group: S.group, addGroup: st.group, meeting: S.meeting, item: st.item, name: st.name, count: st.count }).then(function (r) {
+        if (!r.ok) { busy(this_, false); return toast(r.error); }
+        wrap.remove(); toast('已加分 ✓'); show(r);
       });
     };
   }
@@ -136,9 +140,9 @@ function bonusSheet() {
   draw(); document.body.appendChild(wrap);
 }
 demoBar(); nav('leader.html');
-api({ a: 'init' }).then(function (r) {
+gate('小組長／管理者', 'leader', function (role, pass, r) {   // 登入時一起拿到例會、名單
   S.init = r; S.meeting = r.meeting ? r.meeting.date : r.meetings[r.meetings.length - 1];
-  gate('小組長／管理者', 'leader', function (role, pass) {
+  {
     S.role = role; S.pass = pass;
     try { S.group = localStorage.getItem(G_KEY); } catch (e) {}
     if (S.group == null || (S.group && r.groups.indexOf(S.group) < 0)) {
@@ -148,7 +152,7 @@ api({ a: 'init' }).then(function (r) {
     }
     if (role !== 'admin' && !S.group) S.group = r.groups[0];
     render();
-  });
+  }
 });
 </script>
 </body>

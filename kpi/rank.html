@@ -25,7 +25,8 @@ function months() {
 }
 function render() {
   var req = S.scope === 'month' ? { a: 'rank', month: S.month } : { a: 'rank', meeting: S.meeting };
-  api(req).then(function (r) {
+  var pre = S.pre; S.pre = null;   // 第一次打開：和 init 同時送出的本月排名
+  (pre && req.month === pre.month ? pre.p : api(req)).then(function (r) {
     var rows = r.rows || [], top = rows.length ? Math.max(rows[0].total, 1) : 1, mine = myGroup();
     var list = S.scope === 'month' ? months() : S.init.meetings;
     var cur = S.scope === 'month' ? S.month : S.meeting;
@@ -56,6 +57,7 @@ function render() {
 }
 function set(v) { if (S.scope === 'month') S.month = v; else S.meeting = v; }
 demoBar(); nav('rank.html');
+(function () { var d = new Date(), m = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); S.pre = { month: m, p: api({ a: 'rank', month: m }) }; })();
 api({ a: 'init' }).then(function (r) {
   S.init = r;
   S.meeting = r.meeting ? r.meeting.date : (r.meetings[r.meetings.length - 1] || '');

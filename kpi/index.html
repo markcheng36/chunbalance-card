@@ -42,7 +42,8 @@ function main() {
   var mt = S.init.meeting, me = meObj();
   if (!me) return pickName();
   if (!mt) { $('app').innerHTML = '<div class="pg"><div class="empty">還沒有設定例會日期，請稍後再來。</div></div>'; return; }
-  api({ a: 'my', name: S.me, meeting: mt.date }).then(function (r) {
+  var pre = S.pre; S.pre = null;   // 第一次打開：和 init 同時送出的那一筆
+  (pre && pre.name === S.me ? pre.p : api({ a: 'my', name: S.me, meeting: mt.date })).then(function (r) {
     var u = r.ok ? r.upload : null;
     var lf = left(mt.deadline);
     var h = '<div class="pg"><div class="k">嗨，' + esc(S.me) + '・' + esc(me.group) + '　<a href="#" id="chg" style="color:var(--mute)">不是我</a></div>' +
@@ -133,6 +134,10 @@ function submit() {
 }
 
 demoBar();
+(function () {   // 記得名字的人：init 和「我的上傳」同時問，少等一趟
+  var n = ''; try { n = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
+  if (n) S.pre = { name: n, p: api({ a: 'my', name: n }) };
+})();
 api({ a: 'init' }).then(function (r) {
   if (!r.ok) { $('app').innerHTML = '<div class="pg"><div class="empty">' + esc(r.error) + '</div></div>'; return; }
   S.init = r;

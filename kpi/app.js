@@ -77,9 +77,25 @@ function api(req) {
       }, 120);
     });
   }
+  loading(1);
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req) })
     .then(function (r) { return r.json(); })
-    .catch(function () { return { ok: false, error: '連不上系統，請檢查網路後再試一次' }; });
+    .catch(function () { return { ok: false, error: '連不上系統，請檢查網路後再試一次' }; })
+    .then(function (r) { loading(-1); return r; });
+}
+// 跟系統講話時，畫面最上面有一條跑動的細線，按了就知道「有在動」
+var _loadN = 0;
+function loading(d) {
+  _loadN = Math.max(0, _loadN + d);
+  var b = $('loadbar');
+  if (!b) { b = document.createElement('div'); b.id = 'loadbar'; document.body.appendChild(b); }
+  b.className = _loadN ? 'on' : '';
+}
+// 按鈕按下去馬上變「處理中…」，不能重複按
+function busy(btn, on) {
+  if (!btn) return;
+  if (on === false) { btn.disabled = false; if (btn._t != null) btn.textContent = btn._t; return; }
+  btn._t = btn.textContent; btn.disabled = true; btn.textContent = '處理中…';
 }
 
 // ===== 小工具 =====
@@ -119,25 +135,30 @@ function nav(active) {
   n.innerHTML = items.map(function (it) { return '<a href="' + it[0] + location.search + '"' + (it[0] === active ? ' class="on"' : '') + '>' + it[1] + '</a>'; }).join('');
   document.body.appendChild(n);
 }
-// 登入畫面：密碼對了才呼叫 cb(role)
-function gate(title, need, cb) {
+// 登入畫面：密碼對了才呼叫 cb(role, pass, info)；info 裡有 init 的資料（例會、小組、名單）
+function gate(title, need, cb0) {
   var p = getPass();
+  function cb(role, pass, r) {   // 後台還是舊版（登入沒帶 init 資料）時，自己補問一次
+    if (r && r.groups) return cb0(role, pass, r);
+    api({ a: 'init' }).then(function (i) { cb0(role, pass, i); });
+  }
   function ask(msg) {
     $('app').innerHTML = '<div class="pg"><div class="k">' + esc(title) + '</div><div class="h">請輸入密碼</div>' +
       '<input id="pw" class="field" type="password" autocomplete="current-password" placeholder="密碼">' +
       '<button class="btn" id="pwGo">進入</button><p class="hint" id="pwMsg">' + esc(msg || (DEMO ? '示範密碼：管理者 admin，小組長 leader' : '')) + '</p></div>';
-    $('pwGo').onclick = function () { tryPass($('pw').value.trim()); };
+    $('pwGo').onclick = function () { tryPass($('pw').value.trim(), $('pwGo')); };
     $('pw').onkeydown = function (e) { if (e.key === 'Enter') tryPass($('pw').value.trim()); };
   }
-  function tryPass(x) {
+  function tryPass(x, btn) {
     if (!x) return;
+    busy(btn || $('pwGo'));
     api({ a: 'login', pass: x }).then(function (r) {
       if (!r.ok) return ask(r.error);
       if (need === 'admin' && r.role !== 'admin') return ask('這裡要管理者密碼');
-      setPass(x); cb(r.role, x);
+      setPass(x); cb(r.role, x, r);
     });
   }
-  if (p) api({ a: 'login', pass: p }).then(function (r) { if (r.ok && (need !== 'admin' || r.role === 'admin')) cb(r.role, p); else ask(); });
+  if (p) api({ a: 'login', pass: p }).then(function (r) { if (r.ok && (need !== 'admin' || r.role === 'admin')) cb(r.role, p, r); else ask(r.ok ? '' : (/密碼/.test(r.error) ? '' : r.error)); });
   else ask();
 }
 

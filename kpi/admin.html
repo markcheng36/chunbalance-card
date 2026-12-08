@@ -21,10 +21,12 @@
 var S = { pass: '', tab: 'members', d: null, cur: '' };
 function saveAll(msg) {
   return api({ a: 'adminSave', pass: S.pass, groups: S.d.groups, members: S.d.members, meetings: S.d.meetings, settings: S.d.settings }).then(function (r) {
-    toast(r.ok ? (msg || '已儲存 ✓') : r.error); return reload();
+    toast(r.ok ? (msg || '已儲存 ✓') : r.error);
+    if (r.ok && r.groups) { S.d = r; render(); return; }   // 存完直接回傳最新資料
+    return reload();
   });
 }
-function reload() { return api({ a: 'adminGet', pass: S.pass }).then(function (r) { if (r.ok) { S.d = r; render(); } }); }
+function reload() { return api({ a: 'adminGet', pass: S.pass }).then(function (r) { if (r.ok) { S.d = r; if (!S.cur) S.cur = r.cur; render(); } }); }
 function sheet(html, bindFn) {
   var w = document.createElement('div'); w.className = 'sheet';
   w.innerHTML = '<div class="box">' + html + '</div>';
@@ -193,7 +195,7 @@ function meetingSheet(date) {
 demoBar(); nav('admin.html');
 gate('維護後台', 'admin', function (role, pass) {
   S.pass = pass;
-  api({ a: 'init' }).then(function (r) { S.cur = r.meeting ? r.meeting.date : ''; reload(); });
+  reload();
 });
 </script>
 </body>
