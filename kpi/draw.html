@@ -63,27 +63,23 @@ body.dk{background:#24201d;color:#fff}
 }@media (min-width:700px){
   body.dk #app{max-width:min(1400px,96vw)}
   .dk .pg{padding:min(2.4vh,24px) 28px 8px}
-  .dk .pg .k{font-size:clamp(14px,2vh,22px)}
+  .dk .pg .k{font-size:clamp(13px,1.7vh,20px)}
   .chips2{margin:min(1.2vh,12px) 0 0}
   .chips2 span{font-size:clamp(13px,1.8vh,20px);padding:min(.8vh,8px) 16px}
-  .prize{font-size:clamp(20px,3.6vh,40px)}
-  .win{font-size:clamp(72px,14vh,120px);margin:6px 0 4px}
-  .odds{font-size:clamp(15px,2.4vh,26px)}
-  .slots{max-width:none;gap:6px;margin:min(2vh,20px) auto 0}
-  .slots i{width:clamp(14px,2.6vh,30px);height:clamp(14px,2.6vh,30px);border-radius:5px}
-  .dk .btn{height:clamp(54px,8vh,88px);font-size:clamp(18px,3vh,32px);border-radius:20px;max-width:720px;margin:min(2vh,20px) auto 0}
-  .log{font-size:clamp(15px,2.4vh,26px);padding:min(1.6vh,16px) 24px}
-  .log div{padding:min(.7vh,7px) 0}
+  .prize{font-size:clamp(18px,3vh,36px)}
+  .win{font-size:clamp(54px,10.5vh,120px);margin:0;line-height:1.15}
+  .odds{font-size:clamp(14px,2vh,22px)}
+  .slots{max-width:none;gap:5px;margin:min(1.4vh,14px) auto 0}
+  .slots{max-width:900px!important}
+  .slots i{width:clamp(11px,1.7vh,22px);height:clamp(11px,1.7vh,22px);border-radius:4px}
+  .dk .btn{height:clamp(48px,7vh,76px);font-size:clamp(17px,2.6vh,28px);border-radius:18px;max-width:720px;margin:min(1.6vh,16px) auto 0}
+  .log{font-size:clamp(14px,2.2vh,22px);padding:min(1.2vh,12px) 24px;max-width:720px;margin:min(1.6vh,16px) auto 0;width:100%;box-sizing:border-box}
+  .log div{padding:min(.4vh,4px) 0}
   .links{font-size:clamp(13px,1.6vh,18px)}
-  .hint{font-size:clamp(13px,1.8vh,19px)}
+  .hint{font-size:clamp(12px,1.6vh,17px);margin-top:min(1vh,10px)}
   #prev,#next{font-size:34px!important}
 }
-@media (min-width:900px){
-  .lay{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);gap:min(3vw,40px);align-items:center;margin-top:min(1.5vh,14px)}
-  .mainc .stage{padding-top:0}
-  .side .log{margin-top:0}
-  .side .hint{margin:0 0 10px;text-align:left}
-  .links{gap:28px;margin-top:min(3vh,28px)}
+  .links{gap:28px;margin-top:min(1.6vh,16px)}
   .links button{white-space:nowrap}
 }
 </style>
@@ -152,7 +148,7 @@ function render() {
   if (!t.length && !done) h += '<div class="warnbox" style="margin-top:10px">獎池是空的：這週還沒有人上傳引薦，或都被排除了。</div>';
   var hintP = '';
   if (S.pending) hintP = '<p class="hint" style="color:#ffb84d">還有 ' + S.pending + ' 筆上傳等小組長確認，確認前不在獎池裡。' + (isBoss(S.role) ? '可以按下面「補登／調整籤數」直接算。' : '') + '</p>';
-  if (window.innerWidth < 900) { h += hintP; hintP = ''; }
+  h += hintP; hintP = '';
   h += '<button class="btn" id="go"' + (!t.length || done ? ' disabled' : '') + '>' + (done ? '禮物都抽完了' : '抽' + esc(nextPrize())) + '</button></div><div class="side">' + hintP;
   h += '<div class="log">' + S.prizes.map(function (p, k) {
     var w = S.winners[k];
