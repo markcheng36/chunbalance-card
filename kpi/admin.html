@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>大恆分會 維護後台</title>
+<link rel="icon" href="../favicon-32.png">
+<link rel="stylesheet" href="style.css">
+<style>.tog{display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:15px}
+.sw{width:50px;height:30px;border-radius:15px;background:#e3e3e6;position:relative;flex-shrink:0;cursor:pointer}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s}
+.sw.on{background:var(--ink)}.sw.on::after{left:23px}
+.danger{color:var(--red)!important;border-color:#f3c5cb!important}</style>
+</head>
+<body>
+<div id="app"><div class="pg"><div class="empty"><div class="spin"></div>載入中…</div></div></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script>
+var S = { pass: '', tab: 'members', d: null, cur: '' };
+function saveAll(msg) {
+  return api({ a: 'adminSave', pass: S.pass, groups: S.d.groups, members: S.d.members, meetings: S.d.meetings, settings: S.d.settings }).then(function (r) {
+    toast(r.ok ? (msg || '已儲存 ✓') : r.error); return reload();
+  });
+}
+function reload() { return api({ a: 'adminGet', pass: S.pass }).then(function (r) { if (r.ok) { S.d = r; render(); } }); }
+function sheet(html, bindFn) {
+  var w = document.createElement('div'); w.className = 'sheet';
+  w.innerHTML = '<div class="box">' + html + '</div>';
+  w.onclick = function (e) { if (e.target === w) w.remove(); };
+  document.body.appendChild(w); bindFn(w, function () { w.remove(); });
+}
+function render() {
+  var d = S.d;
+  var h = '<div class="pg"><div class="k">' + esc(d.settings.chapter || '大恆白金分會') + '・管理者</div><div class="h">維護後台</div>' +
+    '<div class="seg"><button data-t="members"' + (S.tab === 'members' ? ' class="on"' : '') + '>小組成員</button>' +
+    '<button data-t="meetings"' + (S.tab === 'meetings' ? ' class="on"' : '') + '>例會設定</button>' +
+    '<button data-t="sys"' + (S.tab === 'sys' ? ' class="on"' : '') + '>系統</button></div>';
+  if (S.tab === 'members') {
+    var total = d.members.filter(function (m) { return m.active !== false; }).length;
+    h += '<p class="hint" style="text-align:left;margin:-4px 0 12px">共 ' + d.groups.length + ' 組・' + total + ' 人。點名字可改名、換組、設為組長（★）。</p>';
+    d.groups.forEach(function (g, gi) {
+      var ms = d.members.filter(function (m) { return m.group === g.name && m.active !== false; });
+      h += '<div class="grp"><div class="gh"><span>' + esc(g.name) + '</span><span><small>' + ms.length + ' 人</small><button data-ge="' + gi + '">編輯</button></span></div><div class="mem">' +
+        ms.map(function (m) { return '<span' + (m.leader ? ' class="ld"' : '') + ' data-m="' + esc(m.name) + '">' + (m.leader ? '★ ' : '') + esc(m.name) + '</span>'; }).join('') +
+        '<span class="add" data-add="' + esc(g.name) + '">＋ 新增</span></div></div>';
+    });
+    var orphans = d.members.filter(function (m) { return m.active !== false && !d.groups.some(function (g) { return g.name === m.group; }); });
+    if (orphans.length) h += '<div class="grp"><div class="gh">沒有小組</div><div class="mem">' + orphans.map(function (m) { return '<span data-m="' + esc(m.name) + '">' + esc(m.name) + '</span>'; }).join('') + '</div></div>';
+    h += '<div class="row2"><button class="btn ghost" id="addG">＋ 新增小組</button><button class="btn ghost" id="bulk">整批貼上名單</button></div>';
+  } else if (S.tab === 'meetings') {
+    h += '<p class="hint" style="text-align:left;margin:-4px 0 12px">每週例會的日期、上傳截止時間、專講人。抽獎會自動排除專講人。</p>';
+    d.meetings.slice().reverse().forEach(function (m) {
+      var cur = m.date === S.cur;
+      h += '<div class="mt' + (cur ? ' cur' : '') + '" data-mt="' + m.date + '"><div class="top"><span>' + mdw(m.date) + '</span>' + (cur ? '<small>本週</small>' : '') + '</div>' +
+        '<div class="sub">截止 ' + mdw(m.deadline) + ' ' + m.deadline.slice(11) + '<br>專講人：' + (m.speakers ? '<b style="color:var(--red)">' + esc(m.speakers) + '</b>' : '未設定') + '</div></div>';
+    });
+    h += '<button class="btn ghost" id="addM">＋ 新增例會</button>';
+  } else {
+    var base = location.href.replace(/admin\.html.*$/, '');
+    h += '<div class="lab">分會名稱</div><input class="field" id="chap" value="' + esc(d.settings.chapter) + '">' +
+      '<div class="lab">小組長密碼（給各組組長）</div><input class="field" id="lp" value="' + esc(d.settings.leaderPass) + '">' +
+      '<button class="btn" id="sysOk">儲存</button>' +
+      '<div class="lab" style="margin-top:24px">分享連結</div>' +
+      '<div class="it"><div style="min-width:0">會員上傳<div class="nums">' + esc(base) + 'index.html</div></div><div class="a"><button data-cp="' + esc(base) + 'index.html">複製</button></div></div>' +
+      '<div class="it"><div style="min-width:0">小組排名<div class="nums">' + esc(base) + 'rank.html</div></div><div class="a"><button data-cp="' + esc(base) + 'rank.html">複製</button></div></div>' +
+      '<div class="it"><div style="min-width:0">小組長收件<div class="nums">' + esc(base) + 'leader.html</div></div><div class="a"><button data-cp="' + esc(base) + 'leader.html">複製</button></div></div>' +
+      '<p class="hint" style="text-align:left">管理者密碼在 Google 試算表的「設定」頁修改。</p>';
+  }
+  h += '</div>';
+  $('app').innerHTML = h;
+  bind();
+}
+function bind() {
+  document.querySelectorAll('.seg button').forEach(function (b) { b.onclick = function () { S.tab = b.dataset.t; render(); }; });
+  document.querySelectorAll('[data-m]').forEach(function (el) { el.onclick = function () { memberSheet(el.dataset.m); }; });
+  document.querySelectorAll('[data-add]').forEach(function (el) { el.onclick = function () { memberSheet(null, el.dataset.add); }; });
+  document.querySelectorAll('[data-ge]').forEach(function (el) { el.onclick = function () { groupSheet(+el.dataset.ge); }; });
+  document.querySelectorAll('[data-mt]').forEach(function (el) { el.onclick = function () { meetingSheet(el.dataset.mt); }; });
+  document.querySelectorAll('[data-cp]').forEach(function (el) { el.onclick = function () {
+    (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.cp) : Promise.reject()).then(function () { toast('已複製'); }, function () { toast(el.dataset.cp); }); }; });
+  if ($('addG')) $('addG').onclick = function () { groupSheet(-1); };
+  if ($('bulk')) $('bulk').onclick = bulkSheet;
+  if ($('addM')) $('addM').onclick = function () { meetingSheet(null); };
+  if ($('sysOk')) $('sysOk').onclick = function () {
+    S.d.settings.chapter = $('chap').value.trim(); if ($('lp').value.trim()) S.d.settings.leaderPass = $('lp').value.trim(); saveAll();
+  };
+}
+function memberSheet(name, group) {
+  var m = name ? S.d.members.filter(function (x) { return x.name === name; })[0] : { name: '', group: group, leader: false, active: true };
+  var st = { name: m.name, group: m.group, leader: !!m.leader };
+  function html() {
+    return '<div class="h">' + (name ? '編輯會員' : '新增會員') + '</div>' +
+      '<div class="lab">名字</div><input class="field" id="nm" value="' + esc(st.name) + '" placeholder="例如 王小明">' +
+      '<div class="lab">小組</div><div class="chips">' + S.d.groups.map(function (g) { return '<span class="chip' + (st.group === g.name ? ' on' : '') + '" data-g="' + esc(g.name) + '">' + esc(g.name) + '</span>'; }).join('') + '</div>' +
+      '<div class="tog"><span>★ 這組的組長</span><div class="sw' + (st.leader ? ' on' : '') + '" id="ld"></div></div>' +
+      '<button class="btn" id="ok">儲存</button>' + (name ? '<button class="btn ghost danger" id="del">移除這位會員</button>' : '') + '<button class="btn ghost" id="no">取消</button>';
+  }
+  sheet(html(), function bindS(w, close) {
+    var re = function () { st.name = w.querySelector('#nm').value; w.querySelector('.box').innerHTML = html(); bindS(w, close); };
+    w.querySelectorAll('[data-g]').forEach(function (c) { c.onclick = function () { st.group = c.dataset.g; re(); }; });
+    w.querySelector('#ld').onclick = function () { st.leader = !st.leader; re(); };
+    w.querySelector('#no').onclick = close;
+    if (w.querySelector('#del')) twoTap(w.querySelector('#del'), '移除這位會員', function () {
+      S.d.members = S.d.members.filter(function (x) { return x.name !== name; }); close(); saveAll('已移除');
+    });
+    w.querySelector('#ok').onclick = function () {
+      var nn = w.querySelector('#nm').value.trim();
+      if (!nn) return toast('請填名字');
+      if (nn !== name && S.d.members.some(function (x) { return x.name === nn; })) return toast('已經有叫「' + nn + '」的會員');
+      if (!st.group) return toast('請選小組');
+      if (st.leader) S.d.members.forEach(function (x) { if (x.group === st.group) x.leader = false; });  // 一組一位組長
+      if (name) { m.name = nn; m.group = st.group; m.leader = st.leader; } else S.d.members.push({ name: nn, group: st.group, leader: st.leader, active: true });
+      close(); saveAll();
+    };
+  });
+}
+function groupSheet(i) {
+  var g = i >= 0 ? S.d.groups[i] : null;
+  sheet('<div class="h">' + (g ? '編輯小組' : '新增小組') + '</div><div class="lab">小組名稱</div><input class="field" id="gn" value="' + esc(g ? g.name : '第 ' + (S.d.groups.length + 1) + ' 組') + '">' +
+    '<button class="btn" id="ok">儲存</button>' + (g ? '<button class="btn ghost danger" id="del">刪除這個小組</button>' : '') + '<button class="btn ghost" id="no">取消</button>',
+  function (w, close) {
+    w.querySelector('#no').onclick = close;
+    if (w.querySelector('#del')) twoTap(w.querySelector('#del'), '刪除這個小組', function () {
+      if (S.d.members.some(function (m) { return m.group === g.name && m.active !== false; })) { toast('這組還有成員，先把他們換到別組'); return; }
+      S.d.groups.splice(i, 1); close(); saveAll('已刪除');
+    });
+    w.querySelector('#ok').onclick = function () {
+      var n = w.querySelector('#gn').value.trim(); if (!n) return;
+      if (g) { S.d.members.forEach(function (m) { if (m.group === g.name) m.group = n; }); g.name = n; } else S.d.groups.push({ name: n });
+      close(); saveAll();
+    };
+  });
+}
+function bulkSheet() {
+  var cur = S.d.groups.map(function (g) {
+    return g.name + '：' + S.d.members.filter(function (m) { return m.group === g.name && m.active !== false; }).map(function (m) { return (m.leader ? '★' : '') + m.name; }).join('、');
+  }).join('\n');
+  sheet('<div class="h">整批貼上名單</div><p class="hint" style="text-align:left">一行一組：「小組名：名字、名字」，組長前面加 ★。儲存後會用這份名單取代目前的小組和成員（已上傳的資料不會刪）。</p>' +
+    '<textarea class="field" id="tx" style="min-height:220px">' + esc(cur) + '</textarea><button class="btn" id="ok">取代目前名單</button><button class="btn ghost" id="no">取消</button>',
+  function (w, close) {
+    w.querySelector('#no').onclick = close;
+    twoTap(w.querySelector('#ok'), '取代目前名單', function () {
+      var groups = [], members = [], seen = {};
+      w.querySelector('#tx').value.split('\n').forEach(function (line) {
+        var m = line.match(/^\s*([^:：]+)[:：](.*)$/); if (!m) return;
+        var gname = m[1].trim(); if (!gname) return;
+        groups.push({ name: gname });
+        m[2].split(/[,，、\s]+/).forEach(function (n) {
+          n = n.trim(); var ld = /^[★*]/.test(n); n = n.replace(/^[★*]+/, '').trim();
+          if (!n || seen[n]) return; seen[n] = 1;
+          members.push({ name: n, group: gname, leader: ld, active: true });
+        });
+      });
+      if (!groups.length) { toast('沒讀到名單，格式是「第 1 組：王小明、陳小美」'); return; }
+      S.d.groups = groups; S.d.members = members; close(); saveAll('已更新 ' + groups.length + ' 組・' + members.length + ' 人');
+    });
+  });
+}
+function meetingSheet(date) {
+  var list = S.d.meetings;
+  var m = date ? list.filter(function (x) { return x.date === date; })[0] : null;
+  var nd = list.length ? KPI.addDays(list[list.length - 1].date, 7) : KPI.ymd(new Date());
+  var st = m ? { date: m.date, deadline: m.deadline, speakers: m.speakers ? m.speakers.split(/[,，、]\s*/).filter(Boolean) : [], prizes: m.prizes }
+             : { date: nd, deadline: KPI.defaultDeadline(nd), speakers: [], prizes: '專講人禮物 1, 專講人禮物 2' };
+  var names = []; S.d.members.forEach(function (x) { if (x.active !== false) names.push(x.name); });
+  function html() {
+    return '<div class="h">' + (m ? mdw(m.date) + ' 例會' : '新增例會') + '</div>' +
+      '<div class="lab">例會日期</div><input class="field" type="date" id="dt" value="' + st.date + '">' +
+      '<div class="lab">上傳截止</div><input class="field" type="datetime-local" id="dl" value="' + st.deadline.replace(' ', 'T') + '">' +
+      '<div class="lab">本週專講人（點名字選取）</div><div class="chips">' + names.map(function (n) { return '<span class="chip' + (st.speakers.indexOf(n) >= 0 ? ' on' : '') + '" data-p="' + esc(n) + '">' + esc(n) + '</span>'; }).join('') + '</div>' +
+      '<div class="lab">禮物（用逗號隔開，照順序抽）</div><input class="field" id="pz" value="' + esc(st.prizes) + '">' +
+      '<button class="btn" id="ok">儲存</button>' + (m ? '<button class="btn ghost danger" id="del">刪除這場例會</button>' : '') + '<button class="btn ghost" id="no">取消</button>';
+  }
+  sheet(html(), function bindS(w, close) {
+    var grab = function () { st.date = w.querySelector('#dt').value; st.deadline = w.querySelector('#dl').value.replace('T', ' '); st.prizes = w.querySelector('#pz').value; };
+    w.querySelector('#dt').onchange = function () { var old = st.date; grab(); if (!m || st.deadline === KPI.defaultDeadline(old)) { st.deadline = KPI.defaultDeadline(st.date); w.querySelector('#dl').value = st.deadline.replace(' ', 'T'); } };
+    w.querySelectorAll('[data-p]').forEach(function (c) { c.onclick = function () { grab(); var n = c.dataset.p, k = st.speakers.indexOf(n); if (k >= 0) st.speakers.splice(k, 1); else st.speakers.push(n);
+      w.querySelector('.box').innerHTML = html(); bindS(w, close); }; });
+    w.querySelector('#no').onclick = close;
+    if (w.querySelector('#del')) twoTap(w.querySelector('#del'), '刪除這場例會', function () { S.d.meetings = list.filter(function (x) { return x !== m; }); close(); saveAll('已刪除'); });
+    w.querySelector('#ok').onclick = function () {
+      grab();
+      if (!/^\d{4}-\d\d-\d\d$/.test(st.date)) return toast('請選日期');
+      if ((!m || m.date !== st.date) && list.some(function (x) { return x.date === st.date; })) return toast('這天已經有例會了');
+      var obj = { date: st.date, deadline: st.deadline || KPI.defaultDeadline(st.date), speakers: st.speakers.join(', '), prizes: st.prizes };
+      if (m) Object.assign(m, obj); else list.push(obj);
+      close(); saveAll();
+    };
+  });
+}
+demoBar(); nav('admin.html');
+gate('維護後台', 'admin', function (role, pass) {
+  S.pass = pass;
+  api({ a: 'init' }).then(function (r) { S.cur = r.meeting ? r.meeting.date : ''; reload(); });
+});
+</script>
+</body>
+</html>

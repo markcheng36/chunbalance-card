@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>大恆分會 本週 KPI 上傳</title>
+<link rel="icon" href="../favicon-32.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body style="padding-bottom:24px">
+<div id="app"><div class="pg"><div class="empty"><div class="spin"></div>載入中…</div></div></div>
+<script src="core.js"></script>
+<script src="app.js"></script>
+<script>
+var S = { init: null, me: '', img: null, ocr: null, fileId: '', fileUrl: '', busy: false };
+var NAME_KEY = 'daheng-kpi-me';
+
+function meObj() { return S.init.members.filter(function (m) { return m.name === S.me; })[0]; }
+function left(deadline) {
+  var d = new Date(deadline.replace(' ', 'T') + ':00'), ms = d - new Date();
+  if (ms <= 0) return '';
+  var h = Math.floor(ms / 36e5), day = Math.floor(h / 24);
+  return day >= 1 ? '剩 ' + day + ' 天' + (h % 24 ? ' ' + (h % 24) + ' 小時' : '') : h >= 1 ? '剩 ' + h + ' 小時' : '剩不到 1 小時';
+}
+
+function pickName() {
+  var g = S.init.groups;
+  $('app').innerHTML = '<div class="pg"><div class="k">' + esc(S.init.chapter) + '</div><div class="h">你是哪一位？</div>' +
+    '<p class="hint" style="text-align:left;margin:-8px 0 10px">選一次就會記住，下週打開直接上傳。</p>' +
+    g.map(function (gn) {
+      return '<div class="grp"><div class="gh">' + esc(gn) + '</div><div class="mem">' +
+        S.init.members.filter(function (m) { return m.group === gn; }).map(function (m) {
+          return '<span data-n="' + esc(m.name) + '">' + esc(m.name) + '</span>'; }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  document.querySelectorAll('.mem span').forEach(function (el) {
+    el.onclick = function () { S.me = el.dataset.n; try { localStorage.setItem(NAME_KEY, S.me); } catch (e) {} main(); };
+  });
+}
+
+function main() {
+  var mt = S.init.meeting, me = meObj();
+  if (!me) return pickName();
+  if (!mt) { $('app').innerHTML = '<div class="pg"><div class="empty">還沒有設定例會日期，請稍後再來。</div></div>'; return; }
+  api({ a: 'my', name: S.me, meeting: mt.date }).then(function (r) {
+    var u = r.ok ? r.upload : null;
+    var lf = left(mt.deadline);
+    var h = '<div class="pg"><div class="k">嗨，' + esc(S.me) + '・' + esc(me.group) + '　<a href="#" id="chg" style="color:var(--mute)">不是我</a></div>' +
+      '<div class="h">' + mdw(mt.date) + ' 例會的 KPI</div>' +
+      '<div class="dead' + (lf ? '' : ' over') + '"><span>⏰ 截止 ' + mdw(mt.deadline) + ' ' + mt.deadline.slice(11) + '</span><span>' + (lf || '已截止') + '</span></div>';
+    if (u && !S.img) h += doneBox(u) + '<button class="btn ghost" id="again">重新上傳</button>';
+    else h += uploadBox(lf);
+    h += '<a class="btn ghost" href="rank.html' + location.search + '" style="text-decoration:none">看小組排名</a></div>';
+    $('app').innerHTML = h;
+    $('chg').onclick = function (e) { e.preventDefault(); try { localStorage.removeItem(NAME_KEY); } catch (x) {} S.me = ''; pickName(); };
+    if ($('again')) $('again').onclick = function () { S.img = 'new'; S.ocr = null; main(); };
+    bindUpload();
+  });
+}
+
+function doneBox(u) {
+  var pts = (u.refs || 0) * 10 + (u.oto || 0) * 10;
+  if (u.status === 'ok') return '<div class="okbox"><b>✓ 已送出</b>引薦 ' + u.refs + '・一對一 ' + u.oto + '，為小組貢獻 <b style="display:inline;font-size:inherit">+' + pts + '</b> 分<br><small style="color:var(--mute)">' + esc(u.at) + ' 送出</small></div>';
+  if (u.status === 'rejected') return '<div class="warnbox" style="color:var(--red);background:var(--red-soft)"><b>小組長退回了這筆</b><br>請重新上傳正確的截圖。</div>';
+  return '<div class="warnbox"><b>已送出，等小組長確認</b><br>引薦 ' + u.refs + '・一對一 ' + u.oto + '（+' + pts + ' 分，確認後才計分）<br>原因：' + esc((u.reasons || []).join('、')) + '</div>';
+}
+
+function uploadBox(lf) {
+  if (!S.img || S.img === 'new') {
+    return '<label class="up" id="upBox"><input type="file" id="file" accept="image/*"><div><div class="ic">📷</div><b>上傳 BNI App 首頁截圖</b><small>要看得到「下一個會議」和「本週清單」</small></div></label>' +
+      (lf ? '' : '<div class="warnbox">已經過了截止時間，還是可以上傳，會交給小組長決定算不算。</div>');
+  }
+  var h = '<label class="up has" id="upBox"><input type="file" id="file" accept="image/*"><img src="' + S.img + '" alt=""></label>';
+  if (!S.ocr) return h + '<div class="card" style="margin-top:14px;text-align:center"><div class="spin"></div><span class="k">正在讀取數字…</span></div>';
+  var o = S.ocr;
+  h += '<div class="res">' +
+    '<div class="num" id="nR"><span class="pen">✎</span><input id="refs" type="number" inputmode="numeric" min="0" value="' + (o.refs == null ? '' : o.refs) + '" placeholder="?"><div class="l">引薦</div></div>' +
+    '<div class="num" id="nO"><span class="pen">✎</span><input id="oto" type="number" inputmode="numeric" min="0" value="' + (o.oto == null ? '' : o.oto) + '" placeholder="?"><div class="l">一對一</div></div></div>' +
+    '<div class="pts"><span style="font-size:14px">本週為小組貢獻</span><span class="v" id="ptsV"></span></div>';
+  var warn = [];
+  if (!o.date) warn.push('讀不到截圖上的會議日期');
+  else if (o.date !== S.init.meeting.date) warn.push('截圖上的下一個會議是 ' + md(o.date) + '，不是這次的 ' + md(S.init.meeting.date) + '，請確認是不是這週的截圖');
+  if (o.refs == null || o.oto == null) warn.push('有數字讀不到，請直接點數字填上');
+  h += '<div id="warn">' + (warn.length ? '<div class="warnbox">' + warn.map(esc).join('<br>') + '<br>送出後會請小組長確認。</div>' : '') + '</div>';
+  h += '<button class="btn" id="send">數字正確，送出</button><p class="hint">數字不對？直接點數字修改（會請小組長確認）</p>';
+  return h;
+}
+
+function bindUpload() {
+  var f = $('file');
+  if (f) f.onchange = function () { if (f.files[0]) readImage(f.files[0]); };
+  if ($('refs')) {
+    var upd = function () {
+      var r = parseInt($('refs').value, 10) || 0, o = parseInt($('oto').value, 10) || 0;
+      $('ptsV').textContent = '+' + (r * 10 + o * 10);
+      $('nR').classList.toggle('edited', S.ocr.refs != null && String(S.ocr.refs) !== $('refs').value);
+      $('nO').classList.toggle('edited', S.ocr.oto != null && String(S.ocr.oto) !== $('oto').value);
+      $('send').disabled = $('refs').value === '' || $('oto').value === '';
+    };
+    $('refs').oninput = upd; $('oto').oninput = upd; upd();
+    $('send').onclick = submit;
+  }
+}
+
+// 縮小圖片再上傳（寬最多 1080，夠讀字又省流量）
+function readImage(file) {
+  var fr = new FileReader();
+  fr.onload = function () {
+    var im = new Image();
+    im.onload = function () {
+      var w = Math.min(1080, im.width), h = Math.round(im.height * w / im.width);
+      var c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(im, 0, 0, w, h);
+      S.img = c.toDataURL('image/jpeg', 0.88); S.ocr = null; main();
+      api({ a: 'ocr', name: S.me, meeting: S.init.meeting.date, image: S.img.split(',')[1] }).then(function (r) {
+        if (!r.ok) { toast(r.error || '讀取失敗'); S.ocr = { date: '', refs: null, oto: null }; }
+        else { S.ocr = r.ocr; S.fileId = r.fileId; S.fileUrl = r.fileUrl; }
+        main();
+      });
+    };
+    im.onerror = function () { toast('這個檔案打不開，請換一張圖片'); };
+    im.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+
+function submit() {
+  if (S.busy) return;
+  S.busy = true; $('send').disabled = true; $('send').textContent = '送出中…';
+  api({ a: 'submit', name: S.me, meeting: S.init.meeting.date, refs: $('refs').value, oto: $('oto').value,
+        ocr: S.ocr, fileId: S.fileId, fileUrl: S.fileUrl }).then(function (r) {
+    S.busy = false;
+    if (!r.ok) { toast(r.error); $('send').disabled = false; $('send').textContent = '數字正確，送出'; return; }
+    S.img = null; S.ocr = null;
+    toast(r.status === 'ok' ? '已送出 ✓' : '已送出，等小組長確認');
+    main();
+  });
+}
+
+demoBar();
+api({ a: 'init' }).then(function (r) {
+  if (!r.ok) { $('app').innerHTML = '<div class="pg"><div class="empty">' + esc(r.error) + '</div></div>'; return; }
+  S.init = r;
+  try { S.me = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
+  if (S.me && meObj()) main(); else pickName();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+// 大恆分會 KPI＋競賽＋抽獎：共用核心邏輯
+// 這個檔案同時用在：網頁的示範模式（瀏覽器）和 Apps Script 後台（Code.gs 會貼上同一份）
+// 資料庫 db = { settings:{}, groups:[], members:[], meetings:[], uploads:[], bonus:[], draws:[] }
+
+var KPI = (function () {
+  var PTS = { refs: 10, oto: 10 };
+  var BONUS_ITEMS = [
+    { key: 'guest', label: '邀約來賓', pts: 50, who: 'person' },
+    { key: 'green', label: '綠燈會員', pts: 30, who: 'person' },
+    { key: 'convert', label: '來賓成功轉換', pts: 100, who: 'person' },
+    { key: 'photo', label: '全員到齊拍照', pts: 10, who: 'group', monthCap: 50 },
+    { key: 'party', label: '小組組聚（出席 ≥80%）', pts: 30, who: 'group', monthCap: 30 }
+  ];
+  var CN_MONTH = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10, '十一': 11, '十二': 12 };
+  var EN_MONTH = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function addDays(s, n) { var d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); }
+  function defaultDeadline(meeting) { return addDays(meeting, -1) + ' 23:59'; }
+  function nowStr(now) { return ymd(now) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()); }
+  function num(v) { v = parseInt(v, 10); return isNaN(v) || v < 0 ? 0 : v; }
+  function clean(s) { return String(s == null ? '' : s).trim(); }
+
+  // ===== 讀截圖文字（Google OCR 或其他 OCR 的結果）=====
+  // 回傳 { date:'YYYY-MM-DD'|'', refs:數字|null, oto:數字|null }
+  function parseOcr(text) {
+    text = String(text || '').replace(/\r/g, '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    var out = { date: '', refs: null, oto: null };
+    // 下一個會議：星期三, 十二月 02, 2026 ／ 12月2日 ／ December 02, 2026 ／ 2026/12/02
+    var m = text.match(/(十[一二]?|[一二三四五六七八九])\s*月\s*(\d{1,2})\s*[日,，]?\s*,?\s*(\d{4})/);
+    if (m) out.date = m[3] + '-' + pad(CN_MONTH[m[1]]) + '-' + pad(+m[2]);
+    if (!out.date) { m = text.match(/(\d{4})\s*[\/\-年.]\s*(\d{1,2})\s*[\/\-月.]\s*(\d{1,2})/); if (m) out.date = m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]); }
+    if (!out.date) { m = text.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*日?[\s\S]{0,12}?(\d{4})/); if (m) out.date = m[3] + '-' + pad(+m[1]) + '-' + pad(+m[2]); }
+    if (!out.date) { m = text.match(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})/i); if (m) out.date = m[3] + '-' + pad(EN_MONTH[m[1].toLowerCase()]) + '-' + pad(+m[2]); }
+
+    // 只看「本週清單」那一段，避免抓到下面 6／12 個月的累計數字
+    var start = text.search(/本週清單|本周清單|本週清单|This\s*Week/i);
+    var sec = start >= 0 ? text.slice(start) : text;
+    var end = sec.search(/\d+\s*個月|一生|個月|Lifetime/);
+    if (end > 0) sec = sec.slice(0, end);
+    var LABELS = [
+      { k: 'tyfcb', re: /交易金額|交易金额|TYFCB/ },
+      { k: 'refs', re: /引薦|引荐|Referral/i },
+      { k: 'ceu', re: /教育單位|教育单位|CEU/i },
+      { k: 'oto', re: /一對一|一对一|1\s*-?\s*(?:to|2)\s*-?\s*1|One\s*-?\s*to\s*-?\s*One/i }
+    ];
+    var lines = sec.split('\n').map(clean).filter(Boolean);
+    var labelOrder = [], nums = [], found = {};
+    lines.forEach(function (line) {
+      var lab = null;
+      for (var i = 0; i < LABELS.length; i++) if (LABELS[i].re.test(line)) { lab = LABELS[i].k; break; }
+      var nm = line.replace(/1\s*-?\s*(?:to|2)\s*-?\s*1/ig, '').match(/(\d+)\s*\+?\s*$/);
+      if (lab && nm) { found[lab] = +nm[1]; return; }
+      if (lab) { labelOrder.push(lab); return; }
+      var only = line.match(/^(\d+)\s*\+?$/);
+      if (only) nums.push(+only[1]);
+    });
+    // 標籤和數字分開成兩串時，照順序配對
+    if (labelOrder.length && nums.length) {
+      var all = ['tyfcb', 'refs', 'ceu', 'oto'];
+      var order = labelOrder.length >= nums.length ? labelOrder : all.filter(function (k) { return found[k] == null; });
+      for (var j = 0; j < order.length && j < nums.length; j++) if (found[order[j]] == null) found[order[j]] = nums[j];
+    }
+    if (found.refs != null) out.refs = found.refs;
+    if (found.oto != null) out.oto = found.oto;
+    return out;
+  }
+
+  // ===== 基本查詢 =====
+  function activeMembers(db) { return db.members.filter(function (m) { return m.active !== false; }); }
+  function memberOf(db, name) { for (var i = 0; i < db.members.length; i++) if (db.members[i].name === name) return db.members[i]; return null; }
+  function groupSize(db, g) { return activeMembers(db).filter(function (m) { return m.group === g; }).length; }
+  function meetingObj(db, date) { for (var i = 0; i < db.meetings.length; i++) if (db.meetings[i].date === date) return db.meetings[i]; return null; }
+  function sortedMeetings(db) { return db.meetings.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; }); }
+  // 目前的例會：今天或之後最近的一場；都過了就最後一場
+  function currentMeeting(db, now) {
+    var t = ymd(now), list = sortedMeetings(db);
+    for (var i = 0; i < list.length; i++) if (list[i].date >= t) return list[i];
+    return list[list.length - 1] || null;
+  }
+  function deadlineOf(mt) { return mt ? (mt.deadline || defaultDeadline(mt.date)) : ''; }
+  function uploadOf(db, meeting, name) {
+    for (var i = 0; i < db.uploads.length; i++) if (db.uploads[i].meeting === meeting && db.uploads[i].name === name) return db.uploads[i];
+    return null;
+  }
+  function counted(u) { return u && u.status === 'ok'; }
+  function personalPts(u) { return counted(u) ? num(u.refs) * PTS.refs + num(u.oto) * PTS.oto : 0; }
+  function bonusItem(key) { for (var i = 0; i < BONUS_ITEMS.length; i++) if (BONUS_ITEMS[i].key === key) return BONUS_ITEMS[i]; return null; }
+  function speakersOf(mt) { return mt && mt.speakers ? String(mt.speakers).split(/[,，、\n]+/).map(clean).filter(Boolean) : []; }
+
+  // ===== 送出前的判斷 =====
+  function judge(db, p, now) {
+    var mt = meetingObj(db, p.meeting), reasons = [];
+    var ocr = p.ocr || {};
+    if (!ocr.date) reasons.push('讀不到會議日期');
+    else if (ocr.date !== p.meeting) reasons.push('截圖日期不符（' + ocr.date.slice(5).replace('-', '/') + '）');
+    if (ocr.refs == null || ocr.oto == null) reasons.push('讀不到數字');
+    else if (num(p.refs) !== ocr.refs || num(p.oto) !== ocr.oto) reasons.push('自己改過數字（原 ' + ocr.refs + '／' + ocr.oto + '）');
+    if (mt && nowStr(now) > deadlineOf(mt)) reasons.push('截止後才上傳');
+    return reasons;
+  }
+
+  // ===== 計分 =====
+  // scope: { meeting:'YYYY-MM-DD' } 或 { month:'YYYY-MM' }
+  function score(db, scope) {
+    var dates = scope.meeting ? [scope.meeting] : db.meetings.map(function (m) { return m.date; }).filter(function (d) { return d.slice(0, 7) === scope.month; });
+    var inScope = function (d) { return dates.indexOf(d) >= 0 || (!scope.meeting && d && d.slice(0, 7) === scope.month); };
+    var rows = db.groups.map(function (g) {
+      var members = activeMembers(db).filter(function (m) { return m.group === g.name; });
+      var personal = 0, refs = 0, oto = 0, submitted = 0, bonusP = 0, bonusG = 0, gb = {};
+      members.forEach(function (m) {
+        dates.forEach(function (d) {
+          var u = uploadOf(db, d, m.name);
+          if (u && u.status !== 'rejected') submitted++;
+          if (counted(u)) { personal += personalPts(u); refs += num(u.refs); oto += num(u.oto); }
+        });
+      });
+      db.bonus.forEach(function (b) {
+        if (b.group !== g.name || !inScope(b.meeting)) return;
+        var it = bonusItem(b.item); if (!it) return;
+        var pts = it.pts * (num(b.count) || 1);
+        if (it.who === 'person') bonusP += pts;
+        else gb[it.key] = (gb[it.key] || 0) + pts;
+      });
+      Object.keys(gb).forEach(function (k) {
+        var it = bonusItem(k);
+        bonusG += scope.month && it.monthCap ? Math.min(gb[k], it.monthCap) : gb[k];
+      });
+      var size = members.length;
+      var avg = size ? (personal + bonusP) / size : 0;
+      return { group: g.name, size: size, personal: personal + bonusP, refs: refs, oto: oto, submitted: submitted,
+               expected: size * dates.length, avg: Math.round(avg * 10) / 10, bonus: bonusG,
+               total: Math.round((avg + bonusG) * 10) / 10 };
+    });
+    rows.sort(function (a, b) { return b.total - a.total; });
+    return rows;
+  }
+
+  // ===== 抽獎獎池 =====
+  function pool(db, meeting, opt) {
+    opt = opt || {};
+    var mt = meetingObj(db, meeting), sp = opt.speakers || speakersOf(mt);
+    var won = (opt.winners || []).map(function (w) { return w.name; });
+    var entries = [], pending = 0;
+    activeMembers(db).forEach(function (m) {
+      var u = uploadOf(db, meeting, m.name);
+      if (u && u.status === 'pending') pending++;
+      if (!counted(u) || num(u.refs) <= 0) return;
+      if (opt.excludeSpeakers !== false && sp.indexOf(m.name) >= 0) return;
+      if (opt.onePrize !== false && won.indexOf(m.name) >= 0) return;
+      entries.push({ name: m.name, group: m.group, tickets: num(u.refs) });
+    });
+    return { entries: entries, pending: pending, speakers: sp };
+  }
+
+  // ===== API =====
+  function role(db, pass) {
+    if (!pass) return '';
+    if (pass === db.settings.adminPass) return 'admin';
+    if (pass === db.settings.leaderPass) return 'leader';
+    return '';
+  }
+  function publicMembers(db) {
+    return activeMembers(db).map(function (m) { return { name: m.name, group: m.group, leader: !!m.leader }; });
+  }
+  function err(msg) { return { ok: false, error: msg }; }
+
+  // fx：後台各自提供的功能（存截圖、讀圖），示範模式和 Apps Script 不同
+  function handle(db, req, now, fx) {
+    var a = req.a, r = role(db, req.pass), mt, u;
+    var dirty = false;
+    var res = (function () {
+      switch (a) {
+        case 'init':
+          mt = currentMeeting(db, now);
+          return { ok: true, chapter: db.settings.chapter || '大恆白金分會', groups: db.groups.map(function (g) { return g.name; }),
+                   members: publicMembers(db), meeting: mt ? { date: mt.date, deadline: deadlineOf(mt) } : null,
+                   meetings: sortedMeetings(db).map(function (m) { return m.date; }), now: nowStr(now) };
+        case 'login':
+          return r ? { ok: true, role: r } : err('密碼不對');
+        case 'my':
+          u = uploadOf(db, req.meeting, req.name);
+          return { ok: true, upload: u ? { refs: u.refs, oto: u.oto, status: u.status, reasons: u.reasons || [], at: u.at, fileUrl: u.fileUrl } : null };
+        case 'ocr': {
+          if (!memberOf(db, req.name)) return err('名單裡找不到這個名字');
+          var f = fx.saveImage(req);           // { fileId, fileUrl, text }
+          return { ok: true, fileId: f.fileId, fileUrl: f.fileUrl, ocr: parseOcr(f.text) };
+        }
+        case 'submit': {
+          var m = memberOf(db, req.name);
+          if (!m) return err('名單裡找不到這個名字');
+          mt = meetingObj(db, req.meeting);
+          if (!mt) return err('找不到這場例會');
+          var reasons = judge(db, req, now);
+          u = uploadOf(db, req.meeting, req.name);
+          if (!u) { u = { meeting: req.meeting, name: req.name }; db.uploads.push(u); }
+          u.group = m.group; u.refs = num(req.refs); u.oto = num(req.oto);
+          u.ocrDate = (req.ocr || {}).date || ''; u.ocrRefs = (req.ocr || {}).refs; u.ocrOto = (req.ocr || {}).oto;
+          u.fileId = req.fileId || ''; u.fileUrl = req.fileUrl || '';
+          u.at = nowStr(now); u.reasons = reasons; u.status = reasons.length ? 'pending' : 'ok'; u.reviewer = '';
+          dirty = true;
+          return { ok: true, status: u.status, reasons: reasons, pts: u.refs * PTS.refs + u.oto * PTS.oto };
+        }
+        case 'rank': {
+          var scope = req.month ? { month: req.month } : { meeting: req.meeting || (currentMeeting(db, now) || {}).date };
+          return { ok: true, scope: scope, rows: score(db, scope) };
+        }
+        case 'leader': {
+          if (!r) return err('密碼不對');
+          var g = req.group, list = [];
+          activeMembers(db).filter(function (x) { return !g || x.group === g; }).forEach(function (x) {
+            var uu = uploadOf(db, req.meeting, x.name);
+            list.push({ name: x.name, group: x.group, leader: !!x.leader,
+                        status: uu ? uu.status : 'missing', refs: uu ? uu.refs : null, oto: uu ? uu.oto : null,
+                        reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', fileUrl: uu ? uu.fileUrl : '' });
+          });
+          mt = meetingObj(db, req.meeting);
+          return { ok: true, role: r, list: list, deadline: deadlineOf(mt),
+                   bonus: db.bonus.filter(function (b) { return b.meeting === req.meeting && (!g || b.group === g); }) };
+        }
+        case 'review': {
+          if (!r) return err('密碼不對');
+          u = uploadOf(db, req.meeting, req.name);
+          if (!u) return err('找不到這筆上傳');
+          u.status = req.decision === 'ok' ? 'ok' : 'rejected'; u.reviewer = r; dirty = true;
+          return { ok: true, status: u.status };
+        }
+        case 'bonusAdd': {
+          if (!r) return err('密碼不對');
+          var it = bonusItem(req.item);
+          if (!it) return err('沒有這個項目');
+          if (it.who === 'person' && !memberOf(db, req.name)) return err('請選會員');
+          var grp = it.who === 'person' ? memberOf(db, req.name).group : req.group;
+          db.bonus.push({ id: 'b' + now.getTime() + Math.floor(Math.random() * 1000), meeting: req.meeting, group: grp,
+                          name: it.who === 'person' ? req.name : '', item: it.key, count: num(req.count) || 1, by: r, at: nowStr(now) });
+          dirty = true;
+          return { ok: true };
+        }
+        case 'bonusDel': {
+          if (!r) return err('密碼不對');
+          var before = db.bonus.length;
+          db.bonus = db.bonus.filter(function (b) { return b.id !== req.id; });
+          dirty = db.bonus.length !== before;
+          return { ok: true };
+        }
+        case 'pool': {
+          mt = meetingObj(db, req.meeting);
+          var d = null;
+          db.draws.forEach(function (x) { if (x.meeting === req.meeting) d = x; });
+          var winners = d ? d.winners : [];
+          var p = pool(db, req.meeting, { speakers: req.speakers, excludeSpeakers: req.excludeSpeakers, onePrize: req.onePrize, winners: winners });
+          return { ok: true, entries: p.entries, pending: p.pending, speakers: speakersOf(mt),
+                   prizes: mt && mt.prizes ? String(mt.prizes).split(/[,，、\n]+/).map(clean).filter(Boolean) : [],
+                   winners: winners, members: publicMembers(db) };
+        }
+        case 'drawSave': {
+          if (r !== 'admin' && r !== 'leader') return err('密碼不對');
+          var found = null;
+          db.draws.forEach(function (x) { if (x.meeting === req.meeting) found = x; });
+          if (!found) { found = { meeting: req.meeting }; db.draws.push(found); }
+          found.winners = (req.winners || []).map(function (w) { return { name: clean(w.name), prize: clean(w.prize), tickets: num(w.tickets), pool: num(w.pool) }; });
+          found.at = nowStr(now); dirty = true;
+          return { ok: true };
+        }
+        case 'adminGet':
+          if (r !== 'admin') return err('密碼不對');
+          return { ok: true, groups: db.groups, members: db.members, meetings: sortedMeetings(db).map(function (m) {
+                     return { date: m.date, deadline: deadlineOf(m), speakers: m.speakers || '', prizes: m.prizes || '' }; }),
+                   settings: { chapter: db.settings.chapter || '', leaderPass: db.settings.leaderPass || '' }, items: BONUS_ITEMS };
+        case 'adminSave': {
+          if (r !== 'admin') return err('密碼不對');
+          if (req.groups) db.groups = req.groups.map(function (g) { return { name: clean(g.name) }; }).filter(function (g) { return g.name; });
+          if (req.members) {
+            var seen = {};
+            db.members = req.members.map(function (x) { return { name: clean(x.name), group: clean(x.group), leader: !!x.leader, active: x.active !== false }; })
+              .filter(function (x) { if (!x.name || seen[x.name]) return false; seen[x.name] = 1; return true; });
+          }
+          if (req.meetings) db.meetings = req.meetings.map(function (x) {
+            return { date: clean(x.date), deadline: clean(x.deadline) || defaultDeadline(clean(x.date)), speakers: clean(x.speakers), prizes: clean(x.prizes) };
+          }).filter(function (x) { return /^\d{4}-\d\d-\d\d$/.test(x.date); });
+          if (req.settings) {
+            if (req.settings.chapter != null) db.settings.chapter = clean(req.settings.chapter);
+            if (req.settings.leaderPass) db.settings.leaderPass = clean(req.settings.leaderPass);
+          }
+          dirty = true;
+          return { ok: true };
+        }
+      }
+      return err('不認得的動作：' + a);
+    })();
+    return { res: res, dirty: dirty };
+  }
+
+  return { parseOcr: parseOcr, handle: handle, score: score, pool: pool, judge: judge, BONUS_ITEMS: BONUS_ITEMS,
+           ymd: ymd, addDays: addDays, defaultDeadline: defaultDeadline, currentMeeting: currentMeeting };
+})();
+if (typeof module !== 'undefined') module.exports = KPI;
