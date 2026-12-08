@@ -46,7 +46,7 @@ function render() {
       if (x.people) h += '<div class="det"><table class="pt"><tr><th>名字</th><th>引薦</th><th>一對一</th><th>加分</th><th>分數</th></tr>' +
         (x.people || []).map(function (p) {
           var none = !p.sent, wait = p.pending && p.pts === 0;
-          return '<tr' + (none ? ' class="no"' : '') + '><td>' + (p.leader ? '★ ' : '') + esc(p.name) + '</td>' +
+          return '<tr' + (none ? ' class="no"' : '') + '><td>' + (p.leader ? '★ ' : '') + esc(p.nick ? p.name + '（' + p.nick + '）' : p.name) + '</td>' +
             (none ? '<td colspan="3">' + (S.scope === 'month' ? '這個月都沒交' : '還沒交') + '</td>' :
               '<td>' + p.refs + '</td><td>' + p.oto + '</td><td>' + (p.extra ? '+' + p.extra : '') + '</td>') +
             '<td><b>' + p.pts + '</b>' + (p.pending ? '<small class="w">待確認</small>' : '') + '</td></tr>';

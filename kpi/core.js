@@ -116,7 +116,7 @@ var KPI = (function () {
       var members = activeMembers(db).filter(function (m) { return m.group === g.name; });
       var personal = 0, refs = 0, oto = 0, submitted = 0, bonusP = 0, bonusG = 0, gb = {}, people = {};
       members.forEach(function (m) {
-        var pp = people[m.name] = { name: m.name, leader: !!m.leader, refs: 0, oto: 0, extra: 0, pts: 0, sent: 0, pending: 0 };
+        var pp = people[m.name] = { name: m.name, nick: m.nick || '', leader: !!m.leader, refs: 0, oto: 0, extra: 0, pts: 0, sent: 0, pending: 0 };
         dates.forEach(function (d) {
           var u = uploadOf(db, d, m.name);
           if (u && u.status !== 'rejected') { submitted++; pp.sent++; }
@@ -190,7 +190,7 @@ var KPI = (function () {
     return changed;
   }
   function publicMembers(db) {
-    return activeMembers(db).map(function (m) { return { name: m.name, group: m.group, leader: !!m.leader }; });
+    return activeMembers(db).map(function (m) { return { name: m.name, nick: m.nick || '', group: m.group, leader: !!m.leader }; });
   }
   function err(msg) { return { ok: false, error: msg }; }
 
@@ -317,7 +317,7 @@ var KPI = (function () {
           if (req.groups) db.groups = req.groups.map(function (g) { return { name: clean(g.name), pass: clean(g.pass) }; }).filter(function (g) { return g.name; });
           if (req.members) {
             var seen = {};
-            db.members = req.members.map(function (x) { return { name: clean(x.name), group: clean(x.group), leader: !!x.leader, active: x.active !== false }; })
+            db.members = req.members.map(function (x) { return { name: clean(x.name), nick: clean(x.nick), group: clean(x.group), leader: !!x.leader, active: x.active !== false }; })
               .filter(function (x) { if (!x.name || seen[x.name]) return false; seen[x.name] = 1; return true; });
           }
           if (req.meetings) db.meetings = req.meetings.map(function (x) {

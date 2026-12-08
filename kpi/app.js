@@ -126,6 +126,10 @@ function twoTap(btn, label, action) {
     armed = setTimeout(function () { armed = null; btn.textContent = label; }, 3000);
   });
 }
+// 暱稱：名字後面加（暱稱），例如「賴又瑄（Amy姊）」
+var NICK = {};
+function setNicks(list) { (list || []).forEach(function (m) { if (m && m.name) NICK[m.name] = m.nick || ''; }); }
+function dn(name) { return NICK[name] ? name + '（' + NICK[name] + '）' : name; }
 function getPass() { try { return localStorage.getItem('daheng-kpi-pass') || ''; } catch (e) { return ''; } }
 function setPass(p) { try { localStorage.setItem('daheng-kpi-pass', p); } catch (e) {} }
 function nav(active) {
