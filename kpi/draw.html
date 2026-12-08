@@ -42,22 +42,45 @@ body.dk{background:#24201d;color:#fff}
 .fx label{font-size:10px;color:#8e8e93;display:flex;flex-direction:column;gap:2px}
 .fx input{width:100%;background:#24201d;border:1px solid #4a4441;color:#fff;border-radius:8px;padding:6px;font-size:16px;text-align:center}
 .fx button{font-size:13px;border:1px solid #4a4441;border-radius:8px;padding:6px 0;color:#d1d1d6}.fx button.on{background:var(--red);border-color:var(--red);color:#fff}
-/* 大螢幕／投影：整頁放大，手機維持原樣 */
-@media (min-width:700px){
-  body.dk #app{max-width:min(1200px,94vw)}
-  .dk .pg{padding:28px 32px 40px}
-  .dk .pg>div>.k,.dk .pg .k{font-size:clamp(15px,1.6vw,22px)}
-  .prize{font-size:clamp(22px,2.6vw,38px)}
-  .win{font-size:clamp(90px,min(12vw,19vh),220px);margin:4px 0 0}
-  .odds{font-size:clamp(17px,1.8vw,26px)}
-  .chips2 span{font-size:clamp(14px,1.4vw,20px);padding:8px 16px}
-  .slots{max-width:min(1000px,90vw);gap:7px;margin-top:28px}
-  .slots i{width:clamp(20px,2vw,30px);height:clamp(20px,2vw,30px);border-radius:6px}
-  .dk .btn{height:clamp(64px,7vh,84px);font-size:clamp(20px,2.2vw,30px);border-radius:20px;max-width:720px;margin-left:auto;margin-right:auto}
-  .log{font-size:clamp(17px,1.8vw,26px);padding:16px 26px;max-width:900px;margin-left:auto;margin-right:auto;width:100%;box-sizing:border-box}
-  .links{font-size:clamp(14px,1.3vw,18px)}
-  .hint{font-size:clamp(14px,1.4vw,19px)}
+/* 一頁放得下，不用捲動：手機直排；寬螢幕（電腦、投影）左邊抽獎、右邊得獎清單，大小跟著螢幕高度 */
+.win{font-size:clamp(44px,min(16vw,8.5vh),120px);margin:4px 0 0}
+@media (max-width:699px){
+  .dk .pg{padding:10px 16px 6px}
+  .chips2{margin:6px 0 0;gap:4px}.chips2 span{font-size:11px;padding:4px 9px}
+  .stage{padding:6px 0 0}
+  .prize{font-size:15px}
+  .odds{font-size:13px}
+  .slots{margin:10px auto 2px;gap:4px}.slots i{width:13px;height:13px;border-radius:3px}
+  .hint{font-size:12px;margin-top:6px}
+  .dk .btn{height:48px;font-size:16px;margin-top:8px}
+  .log{margin-top:10px;padding:6px 14px;font-size:14px}.log div{padding:3px 0}
+  .links{margin-top:8px;gap:12px;font-size:12px;flex-wrap:wrap}
+}
+@media (max-width:699px) and (max-height:700px){
+  .chips2{display:none}
+  .slots i{width:11px;height:11px}
+  .log{font-size:13px}.log div{padding:1px 0}
+}@media (min-width:700px){
+  body.dk #app{max-width:min(1400px,96vw)}
+  .dk .pg{padding:min(2.4vh,24px) 28px 8px}
+  .dk .pg .k{font-size:clamp(13px,1.7vh,20px)}
+  .chips2{margin:min(1.2vh,12px) 0 0}
+  .chips2 span{font-size:clamp(13px,1.8vh,20px);padding:min(.8vh,8px) 16px}
+  .prize{font-size:clamp(18px,3vh,36px)}
+  .win{font-size:clamp(54px,10.5vh,120px);margin:0;line-height:1.15}
+  .odds{font-size:clamp(14px,2vh,22px)}
+  .slots{max-width:none;gap:5px;margin:min(1.4vh,14px) auto 0}
+  .slots{max-width:900px!important}
+  .slots i{width:clamp(11px,1.7vh,22px);height:clamp(11px,1.7vh,22px);border-radius:4px}
+  .dk .btn{height:clamp(48px,7vh,76px);font-size:clamp(17px,2.6vh,28px);border-radius:18px;max-width:720px;margin:min(1.6vh,16px) auto 0}
+  .log{font-size:clamp(14px,2.2vh,22px);padding:min(1.2vh,12px) 24px;max-width:720px;margin:min(1.6vh,16px) auto 0;width:100%;box-sizing:border-box}
+  .log div{padding:min(.4vh,4px) 0}
+  .links{font-size:clamp(13px,1.6vh,18px)}
+  .hint{font-size:clamp(12px,1.6vh,17px);margin-top:min(1vh,10px)}
   #prev,#next{font-size:34px!important}
+}
+  .links{gap:28px;margin-top:min(1.6vh,16px)}
+  .links button{white-space:nowrap}
 }
 </style>
 </head>
@@ -84,10 +107,10 @@ function randInt(n) { var a = new Uint32Array(1), lim = Math.floor(0x100000000 /
 // A 的禮物 1 → B 的禮物 1 → A 的禮物 2 → B 的禮物 2
 var GIFTS_PER_SPEAKER = 2;
 function prizeNames(list, speakers) {
-  var plain = !list.length || list.every(function (p) { return /^(專講人禮物\s*\d*|.+ 的禮物(\s*\d+)?)$/.test(p); });
+  var plain = !list.length || list.every(function (p) { return /^(專講人禮物\s*\d*|.+\s?的禮物(\s*\d+)?)$/.test(p); });
   if (plain && speakers && speakers.length) {
     var out = [];
-    for (var k = 1; k <= GIFTS_PER_SPEAKER; k++) speakers.forEach(function (s) { out.push(dn(s) + ' 的禮物 ' + k); });
+    for (var k = 1; k <= GIFTS_PER_SPEAKER; k++) speakers.forEach(function (s) { out.push(dn(s) + '的禮物 ' + k); });
     return out;
   }
   return list.length ? list : DEFAULT_PRIZES.slice();
@@ -112,6 +135,7 @@ function render() {
   h += '<div class="chips2"><span>引薦 1 張＝1 籤</span>' + (S.ex ? '<span>排除專講人' + (S.speakers.length ? '（' + esc(S.speakers.map(dn).join('、')) + '）' : '（未設定）') + '</span>' : '') +
     (S.one ? '<span>一人一獎</span>' : '') + '</div>';
   var sw = S.shown;
+  h += '<div class="lay"><div class="mainc">';
   h += '<div class="stage"><div class="prize" id="prize">' + esc(sw ? sw.prize : (done ? '全部抽完了' : nextPrize())) + '</div>' +
     '<div class="win' + (sw ? '' : ' idle') + '" id="win">' + esc(sw ? dn(sw.name) : '？') + '</div>' +
     '<div class="odds" id="odds">' + (sw ? sw.tickets + ' 籤・從 ' + sw.pool + ' 籤中抽出' : list.length + ' 人・共 ' + t.length + ' 籤') + '</div>';
@@ -122,13 +146,15 @@ function render() {
     return new Array(e.tickets + 1).join('<i' + cls + ' data-n="' + esc(e.name) + '"></i>');
   }).join('') + '</div></div>';
   if (!t.length && !done) h += '<div class="warnbox" style="margin-top:10px">獎池是空的：這週還沒有人上傳引薦，或都被排除了。</div>';
-  if (S.pending) h += '<p class="hint" style="color:#ffb84d">還有 ' + S.pending + ' 筆上傳等小組長確認，確認前不在獎池裡。' + (isBoss(S.role) ? '可以按下面「補登／調整籤數」直接算。' : '') + '</p>';
-  h += '<button class="btn" id="go"' + (!t.length || done ? ' disabled' : '') + '>' + (done ? '禮物都抽完了' : '抽' + esc(nextPrize())) + '</button>';
+  var hintP = '';
+  if (S.pending) hintP = '<p class="hint" style="color:#ffb84d">還有 ' + S.pending + ' 筆上傳等小組長確認，確認前不在獎池裡。' + (isBoss(S.role) ? '可以按下面「補登／調整籤數」直接算。' : '') + '</p>';
+  h += hintP; hintP = '';
+  h += '<button class="btn" id="go"' + (!t.length || done ? ' disabled' : '') + '>' + (done ? '禮物都抽完了' : '抽' + esc(nextPrize())) + '</button></div><div class="side">' + hintP;
   h += '<div class="log">' + S.prizes.map(function (p, k) {
     var w = S.winners[k];
     return '<div' + (w ? '' : ' class="w8"') + '><span>🎁 ' + esc(p) + '</span><span>' + (w ? esc(dn(w.name)) + '（' + w.tickets + ' 籤）' : '待抽') + '</span></div>';
   }).join('') + S.winners.slice(S.prizes.length).map(function (w) { return '<div><span>🎁 ' + esc(w.prize) + '</span><span>' + esc(dn(w.name)) + '</span></div>'; }).join('') + '</div>';
-  h += '<div class="links">' + (S.winners.length ? '<button id="undo">收回上一個</button>' : '') + '<button id="set">設定（專講人、禮物）</button>' + (isBoss(S.role) ? '<button id="fix">補登／調整籤數</button>' : '') +
+  h += '</div></div><div class="links">' + (S.winners.length ? '<button id="undo">收回上一個</button>' : '') + '<button id="set">設定（專講人、禮物）</button>' + (isBoss(S.role) ? '<button id="fix">補登／調整籤數</button>' : '') +
     (S.winners.length ? '<button id="reset">全部重抽</button>' : '') + '</div></div>';
   $('app').innerHTML = h;
   $('prev').onclick = function () { if (i > 0 && !S.rolling) { S.meeting = S.init.meetings[i - 1]; load(); } };
