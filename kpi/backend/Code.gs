@@ -1,6 +1,7 @@
 // ===== 大恆分會 KPI＋競賽＋抽獎：Apps Script 後台 =====
 // 用法見「設定步驟」。這個檔案＝下面的後台程式＋最後面的共用核心（KPI），整份貼到 Code.gs 即可。
-// 需要：appsscript.json 換成設定步驟裡的內容（時區台北＋最小權限），不用另外加 Drive 服務。
+// 只用到試算表權限（和你其他能用的 Apps Script 一樣）。截圖的數字在會員手機上就讀好了。
+// 時區：專案設定選「台北」。
 
 var TABLES = {
   groups:   { sheet: '小組', cols: [['name', '小組']] },
@@ -8,7 +9,7 @@ var TABLES = {
   meetings: { sheet: '例會', cols: [['date', '例會日期'], ['deadline', '上傳截止'], ['speakers', '專講人'], ['prizes', '禮物']] },
   uploads:  { sheet: '上傳', cols: [['meeting', '例會日期'], ['name', '名字'], ['group', '小組'], ['refs', '引薦'], ['oto', '一對一'],
               ['status', '狀態'], ['reasons', '原因'], ['at', '上傳時間'], ['ocrDate', '截圖日期'], ['ocrRefs', '讀到引薦'], ['ocrOto', '讀到一對一'],
-              ['fileUrl', '截圖'], ['fileId', '檔案ID'], ['reviewer', '確認者']] },
+              ['hasImg', '有截圖'], ['reviewer', '確認者']] },
   bonus:    { sheet: '加分', cols: [['id', 'ID'], ['meeting', '例會日期'], ['group', '小組'], ['name', '名字'], ['item', '項目'], ['count', '數量'], ['by', '登記者'], ['at', '時間']] },
   draws:    { sheet: '抽獎', cols: [['meeting', '例會日期'], ['winners', '中獎（JSON）'], ['at', '時間']] }
 };
@@ -58,6 +59,7 @@ function loadDb_() {
     u.refs = +u.refs || 0; u.oto = +u.oto || 0;
     u.ocrRefs = u.ocrRefs === '' ? null : +u.ocrRefs; u.ocrOto = u.ocrOto === '' ? null : +u.ocrOto;
     u.status = STATUS_EN[u.status] || u.status || 'pending';
+    u.hasImg = u.hasImg === '有';
     u.reasons = u.reasons ? u.reasons.split('；') : [];
   });
   db.bonus.forEach(function (b) { b.count = +b.count || 1; });
@@ -74,6 +76,7 @@ function saveDb_(db) {
         if (k === 'members' && c[0] === 'leader') return v ? 'Y' : '';
         if (k === 'members' && c[0] === 'active') return v === false ? 'N' : 'Y';
         if (k === 'uploads' && c[0] === 'status') return STATUS_ZH[v] || v;
+        if (k === 'uploads' && c[0] === 'hasImg') return v ? '有' : '';
         if (k === 'uploads' && c[0] === 'reasons') return (v || []).join('；');
         if (k === 'draws' && c[0] === 'winners') return JSON.stringify(v || []);
         return v == null ? '' : String(v);
@@ -85,51 +88,34 @@ function saveDb_(db) {
   });
 }
 
-// ===== 存截圖、讀圖 =====
-// 只用「這個程式自己建立的檔案」權限（drive.file），Google 不會封鎖授權
-var DRIVE_ = 'https://www.googleapis.com/drive/v3/files';
-var UPLOAD_ = 'https://www.googleapis.com/upload/drive/v3/files';
-function gapi_(method, url, opt) {
-  opt = opt || {};
-  var r = UrlFetchApp.fetch(url, { method: method, headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
-    contentType: opt.contentType, payload: opt.payload, muteHttpExceptions: true });
-  var code = r.getResponseCode();
-  if (code >= 300) throw new Error('Drive ' + code + '：' + r.getContentText().slice(0, 200));
-  return opt.raw ? r.getContentText() : (r.getContentText() ? JSON.parse(r.getContentText()) : {});
-}
-function upload_(meta, bytes, query) {
-  var b = 'kpi' + Date.now();
-  var head = '--' + b + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + JSON.stringify(meta) +
-             '\r\n--' + b + '\r\nContent-Type: image/jpeg\r\n\r\n';
-  var body = Utilities.newBlob(head).getBytes().concat(bytes).concat(Utilities.newBlob('\r\n--' + b + '--').getBytes());
-  return gapi_('post', UPLOAD_ + '?uploadType=multipart&fields=id,webViewLink' + (query || ''),
-               { contentType: 'multipart/related; boundary=' + b, payload: body });
-}
-function rootFolder_() {
-  var s = loadSettings_();
-  if (s.folderId) return s.folderId;
-  var f = gapi_('post', DRIVE_ + '?fields=id', { contentType: 'application/json',
-    payload: JSON.stringify({ name: '大恆KPI截圖', mimeType: 'application/vnd.google-apps.folder' }) });
-  saveSetting_('截圖資料夾ID', f.id);
-  return f.id;
-}
-// 用 Google 雲端硬碟內建的文字辨識：把圖轉成 Google 文件、匯出文字、再刪掉
-function ocrText_(bytes, folderId) {
-  var doc = upload_({ name: 'ocr-暫存', mimeType: 'application/vnd.google-apps.document', parents: [folderId] }, bytes, '&ocrLanguage=zh-TW');
-  try { return gapi_('get', DRIVE_ + '/' + doc.id + '/export?mimeType=text/plain', { raw: true }); }
-  finally { try { gapi_('delete', DRIVE_ + '/' + doc.id); } catch (e) {} }
+// ===== 截圖：存在「截圖」工作表（不用雲端硬碟權限，Google 才不會封鎖）=====
+// 每人每場一列，縮圖的文字切成好幾格（每格上限 5 萬字）
+var IMG_SHEET = '截圖', IMG_CHUNK = 45000;
+function imgSheet_() { return sheet_(IMG_SHEET, ['例會日期', '名字', '更新時間', '圖（分段）']); }
+function imgRow_(sh, meeting, name) {
+  var n = sh.getLastRow();
+  if (n < 2) return 0;
+  var v = sh.getRange(2, 1, n - 1, 2).getDisplayValues();
+  for (var i = 0; i < v.length; i++) if (v[i][0] === meeting && v[i][1] === name) return i + 2;
+  return 0;
 }
 var FX = {
   saveImage: function (req) {
-    var bytes = Utilities.base64Decode(String(req.image || ''));
-    if (!bytes.length) throw new Error('沒有收到圖片');
-    var stamp = Utilities.formatDate(new Date(), 'Asia/Taipei', 'MMdd-HHmmss');
-    var folder = rootFolder_();
-    var f = upload_({ name: String(req.meeting || '') + '_' + req.name + '_' + stamp + '.jpg', parents: [folder] }, bytes);
-    try { gapi_('post', DRIVE_ + '/' + f.id + '/permissions', { contentType: 'application/json', payload: JSON.stringify({ role: 'reader', type: 'anyone' }) }); } catch (e) {}  // 讓小組長能「看圖」
-    var text = '';
-    try { text = ocrText_(bytes, folder); } catch (e) { text = ''; }
-    return { fileId: f.id, fileUrl: f.webViewLink || ('https://drive.google.com/file/d/' + f.id + '/view'), text: text };
+    var data = String(req.thumb || '');
+    if (!data || data.length > 400000) return;
+    var parts = [];
+    for (var i = 0; i < data.length; i += IMG_CHUNK) parts.push(data.slice(i, i + IMG_CHUNK));
+    var sh = imgSheet_(), row = imgRow_(sh, req.meeting, req.name) || sh.getLastRow() + 1;
+    var stamp = Utilities.formatDate(new Date(), 'Asia/Taipei', 'yyyy-MM-dd HH:mm');
+    sh.getRange(row, 1, 1, sh.getMaxColumns()).clearContent();
+    var vals = [String(req.meeting), String(req.name), stamp].concat(parts);
+    if (sh.getMaxColumns() < vals.length) sh.insertColumnsAfter(sh.getMaxColumns(), vals.length - sh.getMaxColumns());
+    sh.getRange(row, 1, 1, vals.length).setNumberFormat('@').setValues([vals]);
+  },
+  loadImage: function (meeting, name) {
+    var sh = imgSheet_(), row = imgRow_(sh, meeting, name);
+    if (!row) return '';
+    return sh.getRange(row, 4, 1, sh.getMaxColumns() - 3).getValues()[0].join('');
   }
 };
 
@@ -145,7 +131,7 @@ function doPost(e) {
   return run_(req);
 }
 function run_(req) {
-  var readOnly = { init: 1, login: 1, my: 1, rank: 1, pool: 1, leader: 1, adminGet: 1, ocr: 1 };
+  var readOnly = { init: 1, login: 1, my: 1, rank: 1, pool: 1, leader: 1, adminGet: 1, img: 1 };
   var lock = LockService.getScriptLock();
   if (!readOnly[req.a]) { if (!lock.tryLock(20000)) return out_({ ok: false, error: '系統忙碌中，請再按一次' }); }
   try {
@@ -175,7 +161,7 @@ function setup() {
     db.meetings = [{ date: day, deadline: KPI.defaultDeadline(day), speakers: '', prizes: '專講人禮物 1, 專講人禮物 2' }];
   }
   saveDb_(db);
-  rootFolder_();
+  imgSheet_();
   Logger.log('完成！密碼在「設定」工作表。');
 }
 // ===== 共用核心（和網頁 kpi/core.js 同一份）=====
@@ -207,6 +193,8 @@ var KPI = (function () {
   // 回傳 { date:'YYYY-MM-DD'|'', refs:數字|null, oto:數字|null }
   function parseOcr(text) {
     text = String(text || '').replace(/\r/g, '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    // 手機上的文字辨識常在中文字之間多出空白：「本 週 清單」→「本週清單」
+    text = text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, '$1');
     var out = { date: '', refs: null, oto: null };
     // 下一個會議：星期三, 十二月 02, 2026 ／ 12月2日 ／ December 02, 2026 ／ 2026/12/02
     var m = text.match(/(十[一二]?|[一二三四五六七八九])\s*月\s*(\d{1,2})\s*[日,，]?\s*,?\s*(\d{4})/);
@@ -237,6 +225,10 @@ var KPI = (function () {
       var only = line.match(/^(\d+)\s*\+?$/);
       if (only) nums.push(+only[1]);
     });
+    // BNI App 的本週清單固定 4 列、每列數字後面有「+」：剛好 4 列就照順序對（標籤字讀錯也沒關係）
+    var plus = [];
+    lines.forEach(function (line) { var pm = line.match(/(\d+)\s*[+＋]\s*$/); if (pm) plus.push(+pm[1]); });
+    if (plus.length === 4) { found.tyfcb = plus[0]; found.refs = plus[1]; found.ceu = plus[2]; found.oto = plus[3]; }
     // 標籤和數字分開成兩串時，照順序配對
     if (labelOrder.length && nums.length) {
       var all = ['tyfcb', 'refs', 'ceu', 'oto'];
@@ -347,7 +339,7 @@ var KPI = (function () {
   }
   function err(msg) { return { ok: false, error: msg }; }
 
-  // fx：後台各自提供的功能（存截圖、讀圖），示範模式和 Apps Script 不同
+  // fx：後台各自提供的存圖功能 saveImage(req) / loadImage(meeting, name)，示範模式和 Apps Script 不同
   function handle(db, req, now, fx) {
     var a = req.a, r = role(db, req.pass), mt, u;
     var dirty = false;
@@ -362,12 +354,10 @@ var KPI = (function () {
           return r ? { ok: true, role: r } : err('密碼不對');
         case 'my':
           u = uploadOf(db, req.meeting, req.name);
-          return { ok: true, upload: u ? { refs: u.refs, oto: u.oto, status: u.status, reasons: u.reasons || [], at: u.at, fileUrl: u.fileUrl } : null };
-        case 'ocr': {
-          if (!memberOf(db, req.name)) return err('名單裡找不到這個名字');
-          var f = fx.saveImage(req);           // { fileId, fileUrl, text }
-          return { ok: true, fileId: f.fileId, fileUrl: f.fileUrl, ocr: parseOcr(f.text) };
-        }
+          return { ok: true, upload: u ? { refs: u.refs, oto: u.oto, status: u.status, reasons: u.reasons || [], at: u.at } : null };
+        case 'img':
+          if (!r) return err('密碼不對');
+          return { ok: true, image: fx && fx.loadImage ? fx.loadImage(req.meeting, req.name) : '' };
         case 'submit': {
           var m = memberOf(db, req.name);
           if (!m) return err('名單裡找不到這個名字');
@@ -378,7 +368,7 @@ var KPI = (function () {
           if (!u) { u = { meeting: req.meeting, name: req.name }; db.uploads.push(u); }
           u.group = m.group; u.refs = num(req.refs); u.oto = num(req.oto);
           u.ocrDate = (req.ocr || {}).date || ''; u.ocrRefs = (req.ocr || {}).refs; u.ocrOto = (req.ocr || {}).oto;
-          u.fileId = req.fileId || ''; u.fileUrl = req.fileUrl || '';
+          if (req.thumb && fx && fx.saveImage) { fx.saveImage(req); u.hasImg = true; }
           u.at = nowStr(now); u.reasons = reasons; u.status = reasons.length ? 'pending' : 'ok'; u.reviewer = '';
           dirty = true;
           return { ok: true, status: u.status, reasons: reasons, pts: u.refs * PTS.refs + u.oto * PTS.oto };
@@ -394,7 +384,7 @@ var KPI = (function () {
             var uu = uploadOf(db, req.meeting, x.name);
             list.push({ name: x.name, group: x.group, leader: !!x.leader,
                         status: uu ? uu.status : 'missing', refs: uu ? uu.refs : null, oto: uu ? uu.oto : null,
-                        reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', fileUrl: uu ? uu.fileUrl : '' });
+                        reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', hasImg: !!(uu && uu.hasImg) });
           });
           mt = meetingObj(db, req.meeting);
           return { ok: true, role: r, list: list, deadline: deadlineOf(mt),

@@ -13,7 +13,7 @@
 <script src="core.js"></script>
 <script src="app.js"></script>
 <script>
-var S = { init: null, me: '', img: null, ocr: null, fileId: '', fileUrl: '', busy: false };
+var S = { init: null, me: '', img: null, thumb: '', ocr: null, busy: false };
 var NAME_KEY = 'daheng-kpi-me';
 
 function meObj() { return S.init.members.filter(function (m) { return m.name === S.me; })[0]; }
@@ -71,7 +71,7 @@ function uploadBox(lf) {
       (lf ? '' : '<div class="warnbox">已經過了截止時間，還是可以上傳，會交給小組長決定算不算。</div>');
   }
   var h = '<label class="up has" id="upBox"><input type="file" id="file" accept="image/*"><img src="' + S.img + '" alt=""></label>';
-  if (!S.ocr) return h + '<div class="card" style="margin-top:14px;text-align:center"><div class="spin"></div><span class="k">正在讀取數字…</span></div>';
+  if (!S.ocr) return h + '<div class="card" style="margin-top:14px;text-align:center"><div class="spin"></div><span class="k">正在讀取數字…<br><small>第一次要下載辨識程式，約 10–20 秒</small></span></div>';
   var o = S.ocr;
   h += '<div class="res">' +
     '<div class="num" id="nR"><span class="pen">✎</span><input id="refs" type="number" inputmode="numeric" min="0" value="' + (o.refs == null ? '' : o.refs) + '" placeholder="?"><div class="l">引薦</div></div>' +
@@ -102,20 +102,15 @@ function bindUpload() {
   }
 }
 
-// 縮小圖片再上傳（寬最多 1080，夠讀字又省流量）
+// 在手機上讀出數字，只上傳小縮圖給小組長看
 function readImage(file) {
   var fr = new FileReader();
   fr.onload = function () {
     var im = new Image();
     im.onload = function () {
-      var w = Math.min(1080, im.width), h = Math.round(im.height * w / im.width);
-      var c = document.createElement('canvas'); c.width = w; c.height = h;
-      c.getContext('2d').drawImage(im, 0, 0, w, h);
-      S.img = c.toDataURL('image/jpeg', 0.88); S.ocr = null; main();
-      api({ a: 'ocr', name: S.me, meeting: S.init.meeting.date, image: S.img.split(',')[1] }).then(function (r) {
-        if (!r.ok) { toast(r.error || '讀取失敗'); S.ocr = { date: '', refs: null, oto: null }; }
-        else { S.ocr = r.ocr; S.fileId = r.fileId; S.fileUrl = r.fileUrl; }
-        main();
+      S.img = fr.result; S.thumb = thumbOf(im); S.ocr = null; main();
+      ocrImage(im).then(function (o) { S.ocr = o; main(); }, function () {
+        toast('讀不到字，請直接填數字'); S.ocr = { date: '', refs: null, oto: null }; main();
       });
     };
     im.onerror = function () { toast('這個檔案打不開，請換一張圖片'); };
@@ -128,10 +123,10 @@ function submit() {
   if (S.busy) return;
   S.busy = true; $('send').disabled = true; $('send').textContent = '送出中…';
   api({ a: 'submit', name: S.me, meeting: S.init.meeting.date, refs: $('refs').value, oto: $('oto').value,
-        ocr: S.ocr, fileId: S.fileId, fileUrl: S.fileUrl }).then(function (r) {
+        ocr: S.ocr, thumb: S.thumb.split(',')[1] }).then(function (r) {
     S.busy = false;
     if (!r.ok) { toast(r.error); $('send').disabled = false; $('send').textContent = '數字正確，送出'; return; }
-    S.img = null; S.ocr = null;
+    S.img = null; S.thumb = ''; S.ocr = null;
     toast(r.status === 'ok' ? '已送出 ✓' : '已送出，等小組長確認');
     main();
   });

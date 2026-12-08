@@ -38,7 +38,7 @@ function demoSeed() {
       if (wi === 3 && ['鄭鴻鈞', '李佳穎', '蔡佩珊', '何俊傑', '簡宏達', '謝承翰'].indexOf(m.name) >= 0) return;
       var refs = rnd(5), oto = rnd(8);
       var u = { meeting: d, name: m.name, group: m.group, refs: refs, oto: oto, ocrDate: d, ocrRefs: refs, ocrOto: oto,
-                at: KPI.addDays(d, -2) + ' 21:' + (10 + rnd(49)), reasons: [], status: 'ok', fileUrl: '' };
+                at: KPI.addDays(d, -2) + ' 21:' + (10 + rnd(49)), reasons: [], status: 'ok' };
       if (wi === 3 && m.name === '陳小美') { u.ocrRefs = refs; u.refs = refs + 2; u.reasons = ['自己改過數字（原 ' + refs + '／' + oto + '）']; u.status = 'pending'; }
       if (wi === 3 && m.name === '張志豪') { u.reasons = ['截止後才上傳']; u.status = 'pending'; }
       db.uploads.push(u);
@@ -52,11 +52,16 @@ function demoDb() {
   try { var s = JSON.parse(localStorage.getItem(DEMO_KEY)); if (s && s.members) return s; } catch (e) {}
   var db = demoSeed(); localStorage.setItem(DEMO_KEY, JSON.stringify(db)); return db;
 }
-function demoReset() { localStorage.removeItem(DEMO_KEY); }
+function demoReset() { localStorage.removeItem(DEMO_KEY); localStorage.removeItem(IMG_KEY); }
+var IMG_KEY = 'daheng-kpi-demo-img';
 var demoFx = {
-  // 示範模式不會真的讀圖：假裝讀到這張截圖的內容（下一個會議＝本週例會、引薦 2、一對一 12）
   saveImage: function (req) {
-    return { fileId: 'demo', fileUrl: '', text: '下一個會議\n' + demoOcrDate(req.meeting) + '\n本週清單\n交易金額 2 +\n引薦 2 +\n分會教育單位 0 +\n一對一 12 +\n12 個月' };
+    var m = {}; try { m = JSON.parse(localStorage.getItem(IMG_KEY) || '{}'); } catch (e) {}
+    m[req.meeting + '|' + req.name] = req.thumb;
+    try { localStorage.setItem(IMG_KEY, JSON.stringify(m)); } catch (e) {}
+  },
+  loadImage: function (meeting, name) {
+    try { return (JSON.parse(localStorage.getItem(IMG_KEY) || '{}'))[meeting + '|' + name] || ''; } catch (e) { return ''; }
   }
 };
 function demoOcrDate(d) { var p = d.split('-'); var CN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二']; return '星期三, ' + CN[+p[1]] + '月 ' + p[2] + ', ' + p[0]; }
@@ -69,7 +74,7 @@ function api(req) {
         var db = demoDb(), out = KPI.handle(db, req, new Date(), demoFx);
         if (out.dirty) localStorage.setItem(DEMO_KEY, JSON.stringify(db));
         ok(JSON.parse(JSON.stringify(out.res)));
-      }, req.a === 'ocr' ? 900 : 120);
+      }, 120);
     });
   }
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req) })
@@ -134,4 +139,60 @@ function gate(title, need, cb) {
   }
   if (p) api({ a: 'login', pass: p }).then(function (r) { if (r.ok && (need !== 'admin' || r.role === 'admin')) cb(r.role, p); else ask(); });
   else ask();
+}
+
+// ===== 在手機上直接讀截圖的字（Tesseract，檔案都放在 kpi/ocr/，第一次約下載 9 MB，之後會快取）=====
+var _ocrWorker = null;
+function ocrWorker() {
+  if (_ocrWorker) return _ocrWorker;
+  _ocrWorker = new Promise(function (ok, bad) {
+    var sc = document.createElement('script');
+    sc.src = 'ocr/tesseract.min.js';
+    sc.onload = function () {
+      var base = location.href.replace(/[^\/]*$/, '') + 'ocr/';
+      Tesseract.createWorker('chi_tra', 1, { workerPath: base + 'worker.min.js', corePath: base, langPath: base, gzip: true })
+        .then(ok, bad);
+    };
+    sc.onerror = function () { _ocrWorker = null; bad(new Error('load')); };
+    document.head.appendChild(sc);
+  });
+  return _ocrWorker;
+}
+// 先把圖轉成黑白高對比（紅色大數字才讀得到），再辨識；有數字沒讀到就換一個門檻再讀一次
+function bwCanvas(img, cut) {
+  var w = Math.min(1080, img.width), h = Math.round(img.height * w / img.width);
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  var x = c.getContext('2d'); x.drawImage(img, 0, 0, w, h);
+  var d = x.getImageData(0, 0, w, h), p = d.data;
+  for (var i = 0; i < p.length; i += 4) {
+    var v = 0.299 * p[i] + 0.587 * p[i + 1] + 0.114 * p[i + 2];
+    p[i] = p[i + 1] = p[i + 2] = v < cut ? 0 : 255;
+  }
+  x.putImageData(d, 0, 0);
+  return c;
+}
+function ocrImage(img) {
+  var cuts = [200, 160, 230], out = { date: '', refs: null, oto: null }, texts = [];
+  return ocrWorker().then(function (wk) {
+    function pass(k) {
+      return wk.recognize(bwCanvas(img, cuts[k])).then(function (r) {
+        texts.push(r.data.text);
+        var o = KPI.parseOcr(r.data.text);
+        if (!out.date) out.date = o.date;
+        if (out.refs == null) out.refs = o.refs;
+        if (out.oto == null) out.oto = o.oto;
+        if ((out.refs == null || out.oto == null || !out.date) && k + 1 < cuts.length) return pass(k + 1);
+        window._ocrText = texts.join('\n-----\n');
+        return out;
+      });
+    }
+    return pass(0);
+  });
+}
+// 存給小組長看的縮圖（寬 540，約 40 KB）
+function thumbOf(img) {
+  var w = Math.min(540, img.width), h = Math.round(img.height * w / img.width);
+  var c = document.createElement('canvas'); c.width = w; c.height = h;
+  c.getContext('2d').drawImage(img, 0, 0, w, h);
+  return c.toDataURL('image/jpeg', 0.6);
 }

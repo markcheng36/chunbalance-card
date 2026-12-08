@@ -26,6 +26,8 @@ var KPI = (function () {
   // 回傳 { date:'YYYY-MM-DD'|'', refs:數字|null, oto:數字|null }
   function parseOcr(text) {
     text = String(text || '').replace(/\r/g, '').replace(/[０-９]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); });
+    // 手機上的文字辨識常在中文字之間多出空白：「本 週 清單」→「本週清單」
+    text = text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, '$1');
     var out = { date: '', refs: null, oto: null };
     // 下一個會議：星期三, 十二月 02, 2026 ／ 12月2日 ／ December 02, 2026 ／ 2026/12/02
     var m = text.match(/(十[一二]?|[一二三四五六七八九])\s*月\s*(\d{1,2})\s*[日,，]?\s*,?\s*(\d{4})/);
@@ -56,6 +58,10 @@ var KPI = (function () {
       var only = line.match(/^(\d+)\s*\+?$/);
       if (only) nums.push(+only[1]);
     });
+    // BNI App 的本週清單固定 4 列、每列數字後面有「+」：剛好 4 列就照順序對（標籤字讀錯也沒關係）
+    var plus = [];
+    lines.slice(start >= 0 ? 1 : 0).forEach(function (line) { var pm = line.match(/(\d+)\s*[+＋,，.、]?\s*$/); if (pm) plus.push(+pm[1]); });
+    if (plus.length === 4) { found.tyfcb = plus[0]; found.refs = plus[1]; found.ceu = plus[2]; found.oto = plus[3]; }
     // 標籤和數字分開成兩串時，照順序配對
     if (labelOrder.length && nums.length) {
       var all = ['tyfcb', 'refs', 'ceu', 'oto'];
@@ -166,7 +172,7 @@ var KPI = (function () {
   }
   function err(msg) { return { ok: false, error: msg }; }
 
-  // fx：後台各自提供的功能（存截圖、讀圖），示範模式和 Apps Script 不同
+  // fx：後台各自提供的存圖功能 saveImage(req) / loadImage(meeting, name)，示範模式和 Apps Script 不同
   function handle(db, req, now, fx) {
     var a = req.a, r = role(db, req.pass), mt, u;
     var dirty = false;
@@ -181,12 +187,10 @@ var KPI = (function () {
           return r ? { ok: true, role: r } : err('密碼不對');
         case 'my':
           u = uploadOf(db, req.meeting, req.name);
-          return { ok: true, upload: u ? { refs: u.refs, oto: u.oto, status: u.status, reasons: u.reasons || [], at: u.at, fileUrl: u.fileUrl } : null };
-        case 'ocr': {
-          if (!memberOf(db, req.name)) return err('名單裡找不到這個名字');
-          var f = fx.saveImage(req);           // { fileId, fileUrl, text }
-          return { ok: true, fileId: f.fileId, fileUrl: f.fileUrl, ocr: parseOcr(f.text) };
-        }
+          return { ok: true, upload: u ? { refs: u.refs, oto: u.oto, status: u.status, reasons: u.reasons || [], at: u.at } : null };
+        case 'img':
+          if (!r) return err('密碼不對');
+          return { ok: true, image: fx && fx.loadImage ? fx.loadImage(req.meeting, req.name) : '' };
         case 'submit': {
           var m = memberOf(db, req.name);
           if (!m) return err('名單裡找不到這個名字');
@@ -197,7 +201,7 @@ var KPI = (function () {
           if (!u) { u = { meeting: req.meeting, name: req.name }; db.uploads.push(u); }
           u.group = m.group; u.refs = num(req.refs); u.oto = num(req.oto);
           u.ocrDate = (req.ocr || {}).date || ''; u.ocrRefs = (req.ocr || {}).refs; u.ocrOto = (req.ocr || {}).oto;
-          u.fileId = req.fileId || ''; u.fileUrl = req.fileUrl || '';
+          if (req.thumb && fx && fx.saveImage) { fx.saveImage(req); u.hasImg = true; }
           u.at = nowStr(now); u.reasons = reasons; u.status = reasons.length ? 'pending' : 'ok'; u.reviewer = '';
           dirty = true;
           return { ok: true, status: u.status, reasons: reasons, pts: u.refs * PTS.refs + u.oto * PTS.oto };
@@ -213,7 +217,7 @@ var KPI = (function () {
             var uu = uploadOf(db, req.meeting, x.name);
             list.push({ name: x.name, group: x.group, leader: !!x.leader,
                         status: uu ? uu.status : 'missing', refs: uu ? uu.refs : null, oto: uu ? uu.oto : null,
-                        reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', fileUrl: uu ? uu.fileUrl : '' });
+                        reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', hasImg: !!(uu && uu.hasImg) });
           });
           mt = meetingObj(db, req.meeting);
           return { ok: true, role: r, list: list, deadline: deadlineOf(mt),

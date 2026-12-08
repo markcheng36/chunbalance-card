@@ -47,7 +47,7 @@ function render() {
       pend.forEach(function (x) {
         h += '<div class="it"><div class="av">' + esc(x.name.slice(-1)) + '</div><div style="min-width:0">' + esc(x.name) +
           '<div class="nums">引薦 ' + x.refs + '・一對一 ' + x.oto + '</div><div class="why">' + esc(x.reasons.join('、')) + '</div></div><div class="a">' +
-          (x.fileUrl ? '<a href="' + esc(x.fileUrl) + '" target="_blank" rel="noopener">看圖</a>' : '') +
+          (x.hasImg ? '<button data-img="' + esc(x.name) + '">看圖</button>' : '') +
           '<button data-rv="no" data-n="' + esc(x.name) + '">不算</button><button class="y" data-rv="ok" data-n="' + esc(x.name) + '">算</button></div></div>';
       });
     }
@@ -92,6 +92,19 @@ function bind() {
     twoTap(b, '刪除', function () { api({ a: 'bonusDel', pass: S.pass, id: b.dataset.del }).then(function () { toast('已刪除'); render(); }); });
   });
   $('addB').onclick = bonusSheet;
+  document.querySelectorAll('[data-img]').forEach(function (b) {
+    b.onclick = function () {
+      var w = document.createElement('div'); w.className = 'sheet';
+      w.innerHTML = '<div class="box" style="text-align:center"><div class="h">' + esc(b.dataset.img) + ' 的截圖</div><div class="spin"></div></div>';
+      w.onclick = function () { w.remove(); };
+      document.body.appendChild(w);
+      api({ a: 'img', pass: S.pass, meeting: S.meeting, name: b.dataset.img }).then(function (r) {
+        w.querySelector('.box').innerHTML = '<div class="h">' + esc(b.dataset.img) + ' 的截圖</div>' +
+          (r.image ? '<img src="data:image/jpeg;base64,' + r.image + '" style="width:100%;border-radius:12px">' : '<div class="empty">沒有圖</div>') +
+          '<button class="btn ghost">關閉</button>';
+      });
+    };
+  });
 }
 function bonusSheet() {
   var st = { item: 'guest', name: '', group: S.group || S.init.groups[0], count: 1 };
