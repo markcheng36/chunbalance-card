@@ -176,17 +176,39 @@ var KPI = (function () {
   function handle(db, req, now, fx) {
     var a = req.a, r = role(db, req.pass), mt, u;
     var dirty = false;
+    function initData() {
+      var m0 = currentMeeting(db, now);
+      return { ok: true, chapter: db.settings.chapter || '大恆白金分會', groups: db.groups.map(function (g) { return g.name; }),
+               members: publicMembers(db), meeting: m0 ? { date: m0.date, deadline: deadlineOf(m0) } : null,
+               meetings: sortedMeetings(db).map(function (m) { return m.date; }), now: nowStr(now) };
+    }
+    function adminData() {
+      var m0 = currentMeeting(db, now);
+      return { ok: true, groups: db.groups, members: db.members, meetings: sortedMeetings(db).map(function (m) {
+                 return { date: m.date, deadline: deadlineOf(m), speakers: m.speakers || '', prizes: m.prizes || '' }; }),
+               settings: { chapter: db.settings.chapter || '', leaderPass: db.settings.leaderPass || '' }, items: BONUS_ITEMS,
+               cur: m0 ? m0.date : '' };
+    }
+    function leaderData() {   // 小組長畫面要的資料（req.group 空白＝全部）
+      var g = req.group || '', list = [];
+      activeMembers(db).filter(function (x) { return !g || x.group === g; }).forEach(function (x) {
+        var uu = uploadOf(db, req.meeting, x.name);
+        list.push({ name: x.name, group: x.group, leader: !!x.leader,
+                    status: uu ? uu.status : 'missing', refs: uu ? uu.refs : null, oto: uu ? uu.oto : null,
+                    reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', hasImg: !!(uu && uu.hasImg) });
+      });
+      return { ok: true, role: r, list: list, deadline: deadlineOf(meetingObj(db, req.meeting)),
+               bonus: db.bonus.filter(function (b) { return b.meeting === req.meeting && (!g || b.group === g); }) };
+    }
     var res = (function () {
       switch (a) {
         case 'init':
-          mt = currentMeeting(db, now);
-          return { ok: true, chapter: db.settings.chapter || '大恆白金分會', groups: db.groups.map(function (g) { return g.name; }),
-                   members: publicMembers(db), meeting: mt ? { date: mt.date, deadline: deadlineOf(mt) } : null,
-                   meetings: sortedMeetings(db).map(function (m) { return m.date; }), now: nowStr(now) };
-        case 'login':
-          return r ? { ok: true, role: r } : err('密碼不對');
+          return initData();
+        case 'login':      // 登入時順便回傳 init 的資料，少跑一趟
+          if (!r) return err('密碼不對');
+          var li = initData(); li.role = r; return li;
         case 'my':
-          u = uploadOf(db, req.meeting, req.name);
+          u = uploadOf(db, req.meeting || (currentMeeting(db, now) || {}).date, req.name);
           return { ok: true, upload: u ? { refs: u.refs, oto: u.oto, status: u.status, reasons: u.reasons || [], at: u.at } : null };
         case 'img':
           if (!r) return err('密碼不對');
@@ -210,43 +232,33 @@ var KPI = (function () {
           var scope = req.month ? { month: req.month } : { meeting: req.meeting || (currentMeeting(db, now) || {}).date };
           return { ok: true, scope: scope, rows: score(db, scope) };
         }
-        case 'leader': {
+        case 'leader':
           if (!r) return err('密碼不對');
-          var g = req.group, list = [];
-          activeMembers(db).filter(function (x) { return !g || x.group === g; }).forEach(function (x) {
-            var uu = uploadOf(db, req.meeting, x.name);
-            list.push({ name: x.name, group: x.group, leader: !!x.leader,
-                        status: uu ? uu.status : 'missing', refs: uu ? uu.refs : null, oto: uu ? uu.oto : null,
-                        reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', hasImg: !!(uu && uu.hasImg) });
-          });
-          mt = meetingObj(db, req.meeting);
-          return { ok: true, role: r, list: list, deadline: deadlineOf(mt),
-                   bonus: db.bonus.filter(function (b) { return b.meeting === req.meeting && (!g || b.group === g); }) };
-        }
+          return leaderData();
         case 'review': {
           if (!r) return err('密碼不對');
           u = uploadOf(db, req.meeting, req.name);
           if (!u) return err('找不到這筆上傳');
           u.status = req.decision === 'ok' ? 'ok' : 'rejected'; u.reviewer = r; dirty = true;
-          return { ok: true, status: u.status };
+          var lr = leaderData(); lr.status = u.status; return lr;   // 順便回傳最新名單
         }
         case 'bonusAdd': {
           if (!r) return err('密碼不對');
           var it = bonusItem(req.item);
           if (!it) return err('沒有這個項目');
           if (it.who === 'person' && !memberOf(db, req.name)) return err('請選會員');
-          var grp = it.who === 'person' ? memberOf(db, req.name).group : req.group;
+          var grp = it.who === 'person' ? memberOf(db, req.name).group : (req.addGroup || req.group);
           db.bonus.push({ id: 'b' + now.getTime() + Math.floor(Math.random() * 1000), meeting: req.meeting, group: grp,
                           name: it.who === 'person' ? req.name : '', item: it.key, count: num(req.count) || 1, by: r, at: nowStr(now) });
           dirty = true;
-          return { ok: true };
+          return leaderData();
         }
         case 'bonusDel': {
           if (!r) return err('密碼不對');
           var before = db.bonus.length;
           db.bonus = db.bonus.filter(function (b) { return b.id !== req.id; });
           dirty = db.bonus.length !== before;
-          return { ok: true };
+          return leaderData();
         }
         case 'pool': {
           mt = meetingObj(db, req.meeting);
@@ -269,9 +281,7 @@ var KPI = (function () {
         }
         case 'adminGet':
           if (r !== 'admin') return err('密碼不對');
-          return { ok: true, groups: db.groups, members: db.members, meetings: sortedMeetings(db).map(function (m) {
-                     return { date: m.date, deadline: deadlineOf(m), speakers: m.speakers || '', prizes: m.prizes || '' }; }),
-                   settings: { chapter: db.settings.chapter || '', leaderPass: db.settings.leaderPass || '' }, items: BONUS_ITEMS };
+          return adminData();
         case 'adminSave': {
           if (r !== 'admin') return err('密碼不對');
           if (req.groups) db.groups = req.groups.map(function (g) { return { name: clean(g.name) }; }).filter(function (g) { return g.name; });
@@ -288,7 +298,7 @@ var KPI = (function () {
             if (req.settings.leaderPass) db.settings.leaderPass = clean(req.settings.leaderPass);
           }
           dirty = true;
-          return { ok: true };
+          return adminData();   // 存完直接回傳最新資料，不用再讀一次
         }
       }
       return err('不認得的動作：' + a);
