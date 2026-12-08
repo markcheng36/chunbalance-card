@@ -91,6 +91,17 @@ var KPI = (function () {
     return null;
   }
   function counted(u) { return u && u.status === 'ok'; }
+  // 截止時間過了、組長還沒確認的 → 自動計分（組長之後還是可以按「不算」）
+  // 「截止後才上傳」的不自動算，一定要組長決定
+  function autoApprove(db, now) {
+    var t = nowStr(now);
+    db.uploads.forEach(function (u) {
+      if (u.status !== 'pending') return;
+      if ((u.reasons || []).some(function (r) { return /截止後/.test(r); })) return;
+      var mt = meetingObj(db, u.meeting);
+      if (mt && t > deadlineOf(mt)) { u.status = 'ok'; u.auto = true; if (!u.reviewer) u.reviewer = '自動計分'; }
+    });
+  }
   function personalPts(u) { return counted(u) ? num(u.refs) * PTS.refs + num(u.oto) * PTS.oto : 0; }
   function bonusItem(key) { for (var i = 0; i < BONUS_ITEMS.length; i++) if (BONUS_ITEMS[i].key === key) return BONUS_ITEMS[i]; return null; }
   function speakersOf(mt) { return mt && mt.speakers ? String(mt.speakers).split(/[,，、\n]+/).map(clean).filter(Boolean) : []; }
@@ -198,6 +209,7 @@ var KPI = (function () {
   function handle(db, req, now, fx) {
     var a = req.a, r = role(db, req.pass), mt, u;
     var dirty = false;
+    autoApprove(db, now);
     var myG = r === 'group' ? groupByPass(db, req.pass) : '';   // 組長只能看、改自己那一組
     if (myG) req.group = myG;
     var who = myG ? myG + ' 組長' : r;
@@ -221,7 +233,8 @@ var KPI = (function () {
         var uu = uploadOf(db, req.meeting, x.name);
         list.push({ name: x.name, group: x.group, leader: !!x.leader,
                     status: uu ? uu.status : 'missing', refs: uu ? uu.refs : null, oto: uu ? uu.oto : null,
-                    reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', hasImg: !!(uu && uu.hasImg) });
+                    reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', hasImg: !!(uu && uu.hasImg),
+                    auto: !!(uu && (uu.auto || uu.reviewer === '自動計分')) });
       });
       return { ok: true, role: r, group: myG, list: list, deadline: deadlineOf(meetingObj(db, req.meeting)),
                bonus: db.bonus.filter(function (b) { return b.meeting === req.meeting && (!g || b.group === g); }) };
@@ -235,7 +248,10 @@ var KPI = (function () {
           var li = initData(); li.role = r; li.group = myG; return li;
         case 'my':
           u = uploadOf(db, req.meeting || (currentMeeting(db, now) || {}).date, req.name);
-          return { ok: true, upload: u ? { refs: u.refs, oto: u.oto, status: u.status, reasons: u.reasons || [], at: u.at } : null };
+          mt = meetingObj(db, req.meeting || (currentMeeting(db, now) || {}).date);
+          return { ok: true, upload: u ? { refs: u.refs, oto: u.oto, status: u.status, reasons: u.reasons || [], at: u.at,
+                                           auto: !!u.auto || u.reviewer === '自動計分' } : null,
+                   leaders: activeMembers(db).filter(function (x) { return x.leader && memberOf(db, req.name) && x.group === memberOf(db, req.name).group; }).map(function (x) { return x.name; }) };
         case 'img':
           if (!r) return err('密碼不對');
           if (myG && !mine((memberOf(db, req.name) || {}).group)) return err('這位不是你這組的');
