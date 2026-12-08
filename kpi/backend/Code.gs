@@ -30,7 +30,7 @@ function sheet_(name, header) {
 
 function loadSettings_() {
   var sh = sheet_('設定', ['項目', '值', '說明']), v = sh.getDataRange().getDisplayValues(), s = {};
-  var map = { '分會名稱': 'chapter', '管理者密碼': 'adminPass', '小組長密碼': 'leaderPass', '截圖資料夾ID': 'folderId' };
+  var map = { '分會名稱': 'chapter', '管理者密碼': 'adminPass', '小組長密碼': 'leaderPass', '副主席密碼': 'vicePass', '截圖資料夾ID': 'folderId' };
   for (var i = 1; i < v.length; i++) if (map[v[i][0]]) s[map[v[i][0]]] = String(v[i][1]).trim();
   return s;
 }
@@ -135,6 +135,8 @@ function saveDb_(db, before) {
   if (prev && prev.settings) {
     if ((prev.settings.chapter || '') !== (db.settings.chapter || '')) saveSetting_('分會名稱', db.settings.chapter || '');
     if ((prev.settings.leaderPass || '') !== (db.settings.leaderPass || '')) saveSetting_('小組長密碼', db.settings.leaderPass || '');
+    if ((prev.settings.vicePass || '') !== (db.settings.vicePass || '')) saveSetting_('副主席密碼', db.settings.vicePass || '');
+    if ((prev.settings.vicePass || '') !== (db.settings.vicePass || '')) saveSetting_('副主席密碼', db.settings.vicePass || '');
   }
   cachePut_(db);
 }
@@ -402,14 +404,16 @@ var KPI = (function () {
   }
 
   // ===== API =====
-  // admin＝管理者；leader＝主持人（看全部小組、抽獎）；group＝某一組的組長（只看自己那組）
+  // admin＝管理者；vice＝副主席（權限和管理者一樣）；leader＝主持人（看全部小組、抽獎）；group＝某一組的組長（只看自己那組）
   function role(db, pass) {
     if (!pass) return '';
     if (pass === db.settings.adminPass) return 'admin';
+    if (db.settings.vicePass && pass === db.settings.vicePass) return 'vice';
     if (pass === db.settings.leaderPass) return 'leader';
     if (groupByPass(db, pass)) return 'group';
     return '';
   }
+  function isBoss(r) { return r === 'admin' || r === 'vice'; }
   function groupByPass(db, pass) {
     pass = clean(pass);
     for (var i = 0; i < db.groups.length; i++) if (pass && clean(db.groups[i].pass) === pass) return db.groups[i].name;
@@ -419,6 +423,7 @@ var KPI = (function () {
   function ensureGroupPass(db) {
     var used = {}, changed = false;
     used[db.settings.adminPass] = used[db.settings.leaderPass] = 1;
+    if (db.settings.vicePass) used[db.settings.vicePass] = 1;
     db.groups.forEach(function (g) {
       g.pass = clean(g.pass);
       if (g.pass && !used[g.pass]) { used[g.pass] = 1; return; }
@@ -439,7 +444,8 @@ var KPI = (function () {
     autoApprove(db, now);
     var myG = r === 'group' ? groupByPass(db, req.pass) : '';   // 組長只能看、改自己那一組
     if (myG) req.group = myG;
-    var who = myG ? myG + ' 組長' : r;
+    var who = myG ? myG + ' 組長' : r === 'vice' ? '副主席' : r === 'admin' ? '管理者' : r === 'leader' ? '主持人' : r;
+    var boss = isBoss(r);
     function mine(g) { return !myG || g === myG; }
     function initData() {
       var m0 = currentMeeting(db, now);
@@ -451,7 +457,7 @@ var KPI = (function () {
       var m0 = currentMeeting(db, now);
       return { ok: true, groups: db.groups, members: db.members, meetings: sortedMeetings(db).map(function (m) {
                  return { date: m.date, deadline: deadlineOf(m), speakers: m.speakers || '', prizes: m.prizes || '' }; }),
-               settings: { chapter: db.settings.chapter || '', leaderPass: db.settings.leaderPass || '' }, items: BONUS_ITEMS,
+               settings: { chapter: db.settings.chapter || '', leaderPass: db.settings.leaderPass || '', vicePass: db.settings.vicePass || '' }, items: BONUS_ITEMS,
                cur: m0 ? m0.date : '' };
     }
     function leaderData() {   // 小組長畫面要的資料（req.group 空白＝全部）
@@ -463,7 +469,7 @@ var KPI = (function () {
                     reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', hasImg: !!(uu && uu.hasImg),
                     auto: !!(uu && (uu.auto || uu.reviewer === '自動計分')) });
       });
-      return { ok: true, role: r, group: myG, list: list, deadline: deadlineOf(meetingObj(db, req.meeting)),
+      return { ok: true, role: r, group: myG, boss: boss, list: list, deadline: deadlineOf(meetingObj(db, req.meeting)),
                bonus: db.bonus.filter(function (b) { return b.meeting === req.meeting && (!g || b.group === g); }) };
     }
     var res = (function () {
@@ -514,7 +520,7 @@ var KPI = (function () {
           var lr = leaderData(); lr.status = u.status; return lr;   // 順便回傳最新名單
         }
         case 'bonusAdd': {
-          if (!r) return err('密碼不對');
+          if (!boss) return err('加分只有副主席或管理者可以登記');
           var it = bonusItem(req.item);
           if (!it) return err('沒有這個項目');
           if (it.who === 'person' && !memberOf(db, req.name)) return err('請選會員');
@@ -526,10 +532,26 @@ var KPI = (function () {
           return leaderData();
         }
         case 'bonusDel': {
-          if (!r) return err('密碼不對');
+          if (!boss) return err('加分只有副主席或管理者可以刪除');
           var before = db.bonus.length;
           db.bonus = db.bonus.filter(function (b) { return b.id !== req.id || !mine(b.group); });
           dirty = db.bonus.length !== before;
+          return leaderData();
+        }
+        // 補登／調整：來不及上傳、或數字要改的，由副主席／管理者直接登記（算分也算籤）
+        case 'fix': {
+          if (!boss) return err('補登只有副主席或管理者可以操作');
+          if (!meetingObj(db, req.meeting)) return err('找不到這場例會');
+          (req.items || []).forEach(function (x) {
+            var m = memberOf(db, x.name);
+            if (!m) return;
+            var uu = uploadOf(db, req.meeting, x.name);
+            if (x.clear) { if (uu) { db.uploads = db.uploads.filter(function (y) { return y !== uu; }); dirty = true; } return; }
+            if (!uu) { uu = { meeting: req.meeting, name: x.name }; db.uploads.push(uu); }
+            uu.group = m.group; uu.refs = num(x.refs); uu.oto = num(x.oto);
+            uu.status = 'ok'; uu.reviewer = who; uu.reasons = [who + '補登']; uu.at = nowStr(now); uu.auto = false;
+            dirty = true;
+          });
           return leaderData();
         }
         case 'pool': {
@@ -552,11 +574,11 @@ var KPI = (function () {
           return { ok: true };
         }
         case 'adminGet':
-          if (r !== 'admin') return err('密碼不對');
+          if (!boss) return err('密碼不對');
           if (ensureGroupPass(db)) dirty = true;
           return adminData();
         case 'adminSave': {
-          if (r !== 'admin') return err('密碼不對');
+          if (!boss) return err('密碼不對');
           // 改名：上傳、加分、專講人、中獎紀錄、截圖都跟著改
           (req.renames || []).forEach(function (rn) {
             var from = clean(rn.from), to = clean(rn.to);
@@ -579,6 +601,11 @@ var KPI = (function () {
           if (req.settings) {
             if (req.settings.chapter != null) db.settings.chapter = clean(req.settings.chapter);
             if (req.settings.leaderPass) db.settings.leaderPass = clean(req.settings.leaderPass);
+            if (req.settings.vicePass != null) {
+              var vp = clean(req.settings.vicePass);
+              if (vp && (vp === db.settings.adminPass || vp === db.settings.leaderPass || groupByPass(db, vp))) return err('副主席密碼和別的密碼重複了，換一個');
+              db.settings.vicePass = vp;
+            }
           }
           ensureGroupPass(db);
           dirty = true;

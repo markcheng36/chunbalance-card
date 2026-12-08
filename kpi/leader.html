@@ -36,7 +36,7 @@ function show(r) {
         ok = list.filter(function (x) { return x.status === 'ok'; });
     var done = list.length - miss.length - rej.length, pct = list.length ? Math.round(done / list.length * 100) : 0;
     var i = S.init.meetings.indexOf(S.meeting);
-    var h = '<div class="pg"><div class="k">' + (S.role === 'admin' ? '管理者' : S.role === 'group' ? esc(S.group) + ' 組長' : '主持人') + '</div><div class="h">收件狀況</div>';
+    var h = '<div class="pg"><div class="k">' + esc(roleName(S.role, S.group)) + '</div><div class="h">收件狀況</div>';
     h += '<div class="chips" style="margin-bottom:10px' + (S.role === 'group' ? ';display:none' : '') + '">' + (S.role !== 'group' ? '<span class="chip' + (S.group ? '' : ' on') + '" data-g="">全部</span>' : '') +
       S.init.groups.map(function (g) { return '<span class="chip' + (S.group === g ? ' on' : '') + '" data-g="' + esc(g) + '">' + esc(g) + '</span>'; }).join('') + '</div>';
     h += '<div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px">' +
@@ -57,7 +57,7 @@ function show(r) {
       h += '<div class="sec">還沒交（以 0 分計）</div>';
       miss.forEach(function (x) {
         h += '<div class="it"><div class="av">' + esc(x.name.slice(-1)) + '</div><div>' + esc(dn(x.name)) + (S.group ? '' : '<div class="nums">' + esc(x.group) + '</div>') +
-          '</div><div class="a"><a class="y" href="' + lineLink(remindText([x.name])) + '" target="_blank" rel="noopener">LINE 提醒</a></div></div>';
+          '</div><div class="a">' + (isBoss(S.role) ? '<button data-fix="' + esc(x.name) + '">補登</button>' : '') + '<a class="y" href="' + lineLink(remindText([x.name])) + '" target="_blank" rel="noopener">LINE 提醒</a></div></div>';
       });
       if (miss.length > 1) h += '<a class="btn ghost" style="text-decoration:none;margin-top:4px" href="' + lineLink(remindText(miss.map(function (x) { return x.name; }))) + '" target="_blank" rel="noopener">一次提醒全部（' + miss.length + ' 人）</a>';
     }
@@ -65,6 +65,7 @@ function show(r) {
       h += '<div class="sec">退回了（要重傳）</div>';
       rej.forEach(function (x) { h += '<div class="it"><div class="av">' + esc(x.name.slice(-1)) + '</div><div>' + esc(dn(x.name)) + '<div class="why r">已退回</div></div><div class="a"><button data-rv="ok" data-n="' + esc(x.name) + '">改成算</button></div></div>'; });
     }
+    if (isBoss(S.role) && miss.length) h += '<p class="hint" style="text-align:left">真的來不及上傳的，按「補登」直接填引薦、一對一，算分也算抽獎的籤。</p>';
     var auto = ok.filter(function (x) { return x.auto; }); ok = ok.filter(function (x) { return !x.auto; });
     if (auto.length) {
       h += '<div class="sec">已自動計分（截止前沒確認，覺得不對可以改成不算）</div>';
@@ -80,10 +81,11 @@ function show(r) {
     h += '<div class="sec">本週加分</div>';
     if (r.bonus.length) r.bonus.forEach(function (b) {
       var it = ITEMS.filter(function (t) { return t.key === b.item; })[0] || { label: b.item, pts: 0 };
-      h += '<div class="bl"><span>' + esc(b.name ? dn(b.name) : b.group) + '・' + esc(it.label) + (b.count > 1 ? ' ×' + b.count : '') + '　<b>+' + it.pts * (b.count || 1) + '</b></span><button data-del="' + esc(b.id) + '">刪除</button></div>';
+      h += '<div class="bl"><span>' + esc(b.name ? dn(b.name) : b.group) + '・' + esc(it.label) + (b.count > 1 ? ' ×' + b.count : '') + '　<b>+' + it.pts * (b.count || 1) + '</b></span>' + (isBoss(S.role) ? '<button data-del="' + esc(b.id) + '">刪除</button>' : '') + '</div>';
     });
     else h += '<div class="done">還沒有</div>';
-    h += '<button class="btn ghost" id="addB">＋ 補登 邀約／綠燈／轉換／拍照／組聚</button></div>';
+    h += isBoss(S.role) ? '<button class="btn ghost" id="addB">＋ 補登 邀約／綠燈／轉換／拍照／組聚</button></div>'
+                        : '<p class="hint" style="text-align:left">加分由副主席／管理者登記，有要加的請告訴他們。</p></div>';
     $('app').innerHTML = h;
     bind();
   }
@@ -104,7 +106,8 @@ function bind() {
   document.querySelectorAll('[data-del]').forEach(function (b) {
     twoTap(b, '刪除', function () { busy(b); api({ a: 'bonusDel', pass: S.pass, group: S.group, meeting: S.meeting, id: b.dataset.del }).then(function (r) { toast(r.ok ? '已刪除' : r.error); if (r.ok) show(r); else render(); }); });
   });
-  $('addB').onclick = bonusSheet;
+  if ($('addB')) $('addB').onclick = bonusSheet;
+  document.querySelectorAll('[data-fix]').forEach(function (b) { b.onclick = function () { fixSheet(b.dataset.fix); }; });
   document.querySelectorAll('[data-img]').forEach(function (b) {
     b.onclick = function () {
       var w = document.createElement('div'); w.className = 'sheet';
@@ -118,6 +121,25 @@ function bind() {
       });
     };
   });
+}
+// 副主席／管理者：幫來不及上傳的人補登（算分也算抽獎的籤）
+function fixSheet(name) {
+  var wrap = document.createElement('div'); wrap.className = 'sheet';
+  wrap.innerHTML = '<div class="box"><div class="h">補登 ' + esc(dn(name)) + '</div><div class="k">' + mdw(S.meeting) + ' 例會・直接計分，也算抽獎的籤</div>' +
+    '<div class="row2"><div><div class="lab">引薦</div><input class="field" id="fR" type="number" inputmode="numeric" min="0" value="0"></div>' +
+    '<div><div class="lab">一對一</div><input class="field" id="fO" type="number" inputmode="numeric" min="0" value="0"></div></div>' +
+    '<button class="btn" id="fOk">補登</button><button class="btn ghost" id="fNo">取消</button></div>';
+  wrap.onclick = function (e) { if (e.target === wrap) wrap.remove(); };
+  document.body.appendChild(wrap);
+  wrap.querySelector('#fNo').onclick = function () { wrap.remove(); };
+  wrap.querySelector('#fOk').onclick = function () {
+    var btn = this; busy(btn);
+    api({ a: 'fix', pass: S.pass, group: S.group, meeting: S.meeting,
+          items: [{ name: name, refs: +wrap.querySelector('#fR').value || 0, oto: +wrap.querySelector('#fO').value || 0 }] }).then(function (r) {
+      if (!r.ok) { busy(btn, false); return toast(r.error); }
+      wrap.remove(); toast(dn(name) + ' 已補登 ✓'); show(r);
+    });
+  };
 }
 function bonusSheet() {
   var st = { item: 'guest', name: '', group: S.group || S.init.groups[0], count: 1 };
@@ -158,7 +180,7 @@ gate('小組長／管理者', 'leader', function (role, pass, r) {   // 登入�
     if (S.group == null || (S.group && r.groups.indexOf(S.group) < 0)) {
       var me = ''; try { me = localStorage.getItem('daheng-kpi-me') || ''; } catch (e) {}
       var m = r.members.filter(function (x) { return x.name === me; })[0];
-      S.group = m ? m.group : (role === 'admin' ? '' : r.groups[0]);
+      S.group = m ? m.group : (isBoss(role) ? '' : r.groups[0]);
     }
     if (role === 'group') S.group = r.group;   // 組長：固定看自己那一組
     render();

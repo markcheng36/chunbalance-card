@@ -27,7 +27,7 @@ function demoSeed() {
   ];
   var members = [];
   names.forEach(function (list, gi) { list.forEach(function (n, i) { members.push({ name: n, group: groups[gi], leader: i === 0, active: true }); }); });
-  var db = { settings: { chapter: '大恆白金分會', adminPass: 'admin', leaderPass: 'leader' },
+  var db = { settings: { chapter: '大恆白金分會', adminPass: 'admin', vicePass: 'vice', leaderPass: 'leader' },
              groups: groups.map(function (g, i) { var n = String(i + 1); return { name: g, pass: n + n + n + n + n + n }; }), members: members,
              meetings: dates.map(function (d, i) { return { date: d, deadline: KPI.defaultDeadline(d), speakers: i === 3 ? '王小明, 周怡君' : '', prizes: '' }; }),
              uploads: [], bonus: [], draws: [] };
@@ -49,7 +49,7 @@ function demoSeed() {
   return db;
 }
 function demoDb() {
-  try { var s = JSON.parse(localStorage.getItem(DEMO_KEY)); if (s && s.members) return s; } catch (e) {}
+  try { var s = JSON.parse(localStorage.getItem(DEMO_KEY)); if (s && s.members) { if (!('vicePass' in s.settings)) s.settings.vicePass = 'vice'; return s; } } catch (e) {}
   var db = demoSeed(); localStorage.setItem(DEMO_KEY, JSON.stringify(db)); return db;
 }
 function demoReset() { localStorage.removeItem(DEMO_KEY); localStorage.removeItem(IMG_KEY); }
@@ -145,6 +145,8 @@ function nav(active) {
   document.body.appendChild(n);
 }
 // 登入畫面：密碼對了才呼叫 cb(role, pass, info)；info 裡有 init 的資料（例會、小組、名單）
+function isBoss(r) { return r === 'admin' || r === 'vice'; }
+function roleName(r, g) { return r === 'admin' ? '管理者' : r === 'vice' ? '副主席' : r === 'group' ? (g || '') + ' 組長' : '主持人'; }
 function gate(title, need, cb0) {
   var p = getPass();
   function cb(role, pass, r) {   // 後台還是舊版（登入沒帶 init 資料）時，自己補問一次
@@ -154,7 +156,7 @@ function gate(title, need, cb0) {
   function ask(msg) {
     $('app').innerHTML = '<div class="pg"><div class="k">' + esc(title) + '</div><div class="h">請輸入密碼</div>' +
       '<input id="pw" class="field" type="password" autocomplete="current-password" placeholder="密碼">' +
-      '<button class="btn" id="pwGo">進入</button><p class="hint" id="pwMsg">' + esc(msg || (DEMO ? '示範密碼：管理者 admin、主持人 leader、第 1 組組長 111111' : '')) + '</p></div>';
+      '<button class="btn" id="pwGo">進入</button><p class="hint" id="pwMsg">' + esc(msg || (DEMO ? '示範密碼：管理者 admin、副主席 vice、主持人 leader、第 1 組組長 111111' : '')) + '</p></div>';
     $('pwGo').onclick = function () { tryPass($('pw').value.trim(), $('pwGo')); };
     $('pw').onkeydown = function (e) { if (e.key === 'Enter') tryPass($('pw').value.trim()); };
   }
@@ -163,11 +165,11 @@ function gate(title, need, cb0) {
     busy(btn || $('pwGo'));
     api({ a: 'login', pass: x }).then(function (r) {
       if (!r.ok) return ask(r.error);
-      if (need === 'admin' && r.role !== 'admin') return ask('這裡要管理者密碼');
+      if (need === 'admin' && !isBoss(r.role)) return ask('這裡要管理者或副主席密碼');
       setPass(x); cb(r.role, x, r);
     });
   }
-  if (p) api({ a: 'login', pass: p }).then(function (r) { if (r.ok && (need !== 'admin' || r.role === 'admin')) cb(r.role, p, r); else ask(r.ok ? '' : (/密碼/.test(r.error) ? '' : r.error)); });
+  if (p) api({ a: 'login', pass: p }).then(function (r) { if (r.ok && (need !== 'admin' || isBoss(r.role))) cb(r.role, p, r); else ask(r.ok ? '' : (/密碼/.test(r.error) ? '' : r.error)); });
   else ask();
 }
 
