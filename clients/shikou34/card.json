@@ -1,0 +1,64 @@
+{
+  "altText": "陳佳雯｜數位名片",
+  "size": "kilo",
+  "ratio": "9:16",
+  "btnLayout": "horizontal",
+  "btnStyle": "pill",
+  "credit": {
+    "text": "電子名片製作：鈞衡舍｜我也想做一張 ›",
+    "link": "https://chunbalance.com/card-maker.html"
+  },
+  "cards": [
+    {
+      "bgColor": "#f1f3ee",
+      "image": "https://chunbalance.com/clients/shikou34/card1.png?v=mxe6ymd1",
+      "link": "https://line.me/R/ti/p/@884zmhjv",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        },
+        {
+          "color": "#2c3a2e",
+          "text": "分享",
+          "link": "https://chunbalance.com/clients/shikou34/share.html"
+        }
+      ]
+    },
+    {
+      "bgColor": "#f1f3ee",
+      "image": "https://chunbalance.com/clients/shikou34/card2.png?v=mxe6ymd1",
+      "link": "https://line.me/R/ti/p/@884zmhjv",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        }
+      ]
+    },
+    {
+      "bgColor": "#f1f3ee",
+      "image": "https://chunbalance.com/clients/shikou34/card3.png?v=mxe6ymd1",
+      "link": "tel:0989306672",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        },
+        {
+          "color": "#a85a7e",
+          "text": "追蹤 IG",
+          "link": "https://www.instagram.com/shikou_34?cnvx=cnI3dmE2ajBmYW5o"
+        },
+        {
+          "color": "#4f6f9e",
+          "text": "追蹤 FB",
+          "link": "https://www.facebook.com/share/1CqZMF6sKB/?mibextid=wwXIfr"
+        }
+      ]
+    }
+  ]
+}
