@@ -25,7 +25,7 @@ header{color:#fff;padding:22px 16px 8px;max-width:1180px;margin:0 auto}
 header h1{margin:0 0 4px;font-size:22px}
 header p{margin:0;color:#aab3c2;font-size:14px;line-height:1.6}
 .wrap{max-width:1180px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:22px;align-items:start}
-@media (max-width:860px){.wrap{grid-template-columns:1fr}}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
 .panel{background:var(--panel);border-radius:14px;padding:18px 16px;margin-bottom:16px}
 .panel h2{margin:0 0 12px;font-size:17px}
 .panel h2 small{font-weight:normal;color:var(--muted);font-size:13px;margin-left:6px}
@@ -50,8 +50,8 @@ textarea{min-height:110px;resize:vertical}
 .bub canvas{display:block;width:100%;height:auto}
 .bub .credit{background:var(--cbg,#f3f2ee);color:#8b8478;font-size:10px;text-align:center;padding:7px 4px}
 .bub img.own{display:block;width:100%;object-fit:cover}
-.oi{display:grid;grid-template-columns:92px 1fr auto;gap:8px;align-items:center;margin-top:8px}
-.oi b{font-size:14px}.oi input{font-size:13px;padding:6px 0;border:0;background:none}
+.oi{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
+.oi b{font-size:14px}.oi input{font-size:13px;padding:6px 0;border:0;background:none;min-width:0;width:100%}
 .oi .st{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-4px}
 .bar{display:flex;height:44px}
 .bar div{flex:1;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;text-align:center;padding:0 2px}
@@ -77,6 +77,10 @@ textarea{min-height:110px;resize:vertical}
 .btn.line{background:#4a9a6a}
 .steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
 .ok{color:#3f8f6b;font-weight:700}
+.err{display:block;color:#c62828;font-weight:700;font-size:15px;background:#fdecea;border:1px solid #f3b8b2;border-radius:8px;padding:8px 10px}
+.bad{border:2px solid #c62828!important;background:#fff6f5!important}
+.oi.bad{border-radius:8px;padding:6px}
+.fieldErr{color:#c62828;font-size:13px;font-weight:700;margin:4px 0 0}
 </style>
 </head>
 <body>
@@ -115,7 +119,7 @@ textarea{min-height:110px;resize:vertical}
   <section class="panel">
     <h2>3. 聯絡方式</h2>
     <div class="row2">
-      <div><label>官方 LINE 連結 *</label><input type="url" id="line" placeholder="https://line.me/R/ti/p/@xxxx"></div>
+      <div><label>官方 LINE *（連結或 @ID 都可以）</label><input type="url" id="line" placeholder="https://line.me/R/ti/p/@xxxx"></div>
       <div><label>電話</label><input type="tel" id="tel" placeholder="0912-345-678"></div>
     </div>
     <div class="row2">
@@ -246,7 +250,20 @@ function chips (box, map, key, label) {
   }
 }
 const val = id => (F(id).value || '').trim()
-const data = () => { const d = { theme: state.theme, size: state.size, ratio: state.ratio, btnLayout: state.btnLayout, btnStyle: state.btnStyle, custom: state.custom, extra: state.extra, hide: state.hide }; fields.forEach(f => d[f] = val(f)); return d }
+// 官方 LINE 填 @xxxx 或 ID 也可以，自動轉成加好友連結；其他網址沒寫 https:// 自動補上
+function normLine (v) {
+  v = v.replace(/\s+/g, '')
+  if (!v) return ''
+  if (/^https?:\/\//i.test(v)) return v
+  if (/^(line\.me|lin\.ee|page\.line\.me)\//i.test(v)) return 'https://' + v
+  if (/^@[\w.\-]+$/.test(v)) return 'https://line.me/R/ti/p/' + v
+  if (/^[\w.\-]+$/.test(v)) return 'https://line.me/R/ti/p/~' + v
+  return v
+}
+const normUrl = v => !v || /^(https?:|tel:|mailto:)/i.test(v) ? v : (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(v) ? 'https://' + v : v)
+const URL_FIELDS = ['book', 'ig', 'fb', 'web']
+const fixLink = v => (v = (v || '').trim(), /^@/.test(v) ? normLine(v) : normUrl(v))
+const data = () => { const d = { theme: state.theme, size: state.size, ratio: state.ratio, btnLayout: state.btnLayout, btnStyle: state.btnStyle, custom: state.custom, extra: state.extra, hide: state.hide }; fields.forEach(f => d[f] = val(f)); d.line = normLine(d.line); URL_FIELDS.forEach(f => { d[f] = normUrl(d[f]) }); return d }
 const services = d => d.services.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 5)
 const slugOk = s => /^[a-z0-9][a-z0-9-]{1,40}$/.test(s)
 
@@ -440,7 +457,7 @@ function makeVcard (d, cards) {
     size: d.size, ratio: d.ratio,
     btnLayout: d.btnLayout, btnStyle: d.btnStyle,
     credit: CREDIT,
-    cards: cards.map(c => ({ bgColor: THEMES[d.theme].bg, image: `${SITE}${d.slug}/${c.key}.${c.own ? c.own.ext : 'png'}?v=${version}`, ...(c.own && c.own.anim ? { animated: true } : {}), link: c.link, btns: c.btns })),
+    cards: cards.map(c => ({ bgColor: THEMES[d.theme].bg, image: `${SITE}${d.slug}/${c.key}.${c.own ? c.own.ext : 'png'}?v=${version}`, ...(c.own && c.own.anim ? { animated: true } : {}), link: fixLink(c.link), btns: c.btns.map(b => ({ ...b, link: fixLink(b.link) })) })),
   }
 }
 async function makeLink (d, cards) {
@@ -476,9 +493,20 @@ function shareHtml (d, link) {
 }
 F('dl').onclick = async () => {
   const d = data()
-  if (!d.name || !slugOk(d.slug) || !d.line) { F('status').textContent = '請先填名字、網址代號（英文小寫）和官方 LINE 連結。'; return }
+  clearErr()
+  const errs = []
+  if (!d.name) errs.push(['name', '請填名字'])
+  if (!d.slug) errs.push(['slug', '請填網址代號（英文小寫，例如 amy-lin）'])
+  else if (!slugOk(d.slug)) errs.push(['slug', '網址代號只能用英文小寫、數字和 -，至少 2 個字'])
+  if (!d.line) errs.push(['line', '請填官方 LINE 連結或 @ID'])
+  else if (!/^https:\/\//i.test(d.line)) errs.push(['line', '官方 LINE 格式不對，請填 @ID（例如 @chunbalance）或 https:// 開頭的連結'])
+  if (errs.length) { showErr(errs.map(([id, m]) => [F(id), m])); return }
   const miss = build(d).cards.filter(c => /card[4-6]/.test(c.key) && !c.own).map(c => CARD_NAMES[c.key])
-  if (miss.length) { F('status').textContent = `${miss.join('、')} 還沒上傳圖片，請上傳或刪除這張。`; return }
+  if (miss.length) {
+    const rows = [...F('ownImgs').querySelectorAll('.oi')]
+    showErr(rows.filter(r => miss.includes(r.querySelector('b').textContent)).map(r => [r, r.querySelector('b').textContent + ' 還沒上傳圖片，請上傳或刪除這張']))
+    return
+  }
   F('dl').disabled = true
   try {
     version = Date.now().toString(36)
@@ -513,6 +541,23 @@ F('dl').onclick = async () => {
     updateLink()
   } catch (e) { F('status').textContent = '下載失敗：' + e.message }
   F('dl').disabled = false
+}
+// 沒填完：紅框標出那一格、底下寫原因、下載按鈕下面列出全部，並捲到第一個
+function clearErr () {
+  document.querySelectorAll('.bad').forEach(e => e.classList.remove('bad'))
+  document.querySelectorAll('.fieldErr').forEach(e => e.remove())
+}
+function showErr (list) {
+  list.forEach(([el, m]) => {
+    el.classList.add('bad')
+    const p = document.createElement('p'); p.className = 'fieldErr'; p.textContent = '⚠ ' + m
+    el.insertAdjacentElement('afterend', p)
+    const fix = () => { el.classList.remove('bad'); p.remove(); el.removeEventListener('input', fix); el.removeEventListener('change', fix) }
+    el.addEventListener('input', fix); el.addEventListener('change', fix)
+  })
+  F('status').innerHTML = '<span class="err">還不能產出，請先補上：<br>' + list.map(([, m]) => '・' + m).join('<br>') + '</span>'
+  const first = list[0][0]; first.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  if (first.focus && first.tagName === 'INPUT') setTimeout(() => first.focus({ preventScroll: true }), 400)
 }
 F('copyMsg').onclick = async () => {
   const t = F('msgText').value
@@ -640,6 +685,8 @@ function init () {
   renderOwn()
   render()
 }
+F('line').addEventListener('blur', () => { const v = normLine(val('line')); if (v !== val('line')) { F('line').value = v; render() } })
+URL_FIELDS.forEach(f => F(f).addEventListener('blur', () => { const v = normUrl(val(f)); if (v !== val(f)) { F(f).value = v; render() } }))
 fields.forEach(f => F(f).addEventListener('input', () => { render(); if (f === 'services') renderOwn() }))
 try { const s = JSON.parse(localStorage.getItem('card-maker-draft') || 'null'); if (s) fields.forEach(f => { if (s[f] != null) F(f).value = s[f] }), THEMES[s.theme] && (state.theme = s.theme), SIZES[s.size] && (state.size = s.size), RATIOS[s.ratio] && (state.ratio = s.ratio), LAYOUTS[s.btnLayout] && (state.btnLayout = s.btnLayout), STYLES[s.btnStyle] && (state.btnStyle = s.btnStyle), s.custom && (state.custom = s.custom), s.hide && (state.hide = s.hide), s.extra && (state.extra = Math.min(3, s.extra | 0)), s && s.savedAt && s.name && (F('draftMsg').innerHTML = `<span class="ok">已載入上次暫存（${hm(s.savedAt)}）</span>，可以接著填。`) } catch (e) {}
 init()
