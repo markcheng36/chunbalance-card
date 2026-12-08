@@ -26,7 +26,17 @@
       }],
     }
   }
-  function renderCard (card, vcard) {
+  // 最後一張卡下面的小字：製作者＋製作頁連結
+  function creditRow (vcard, card) {
+    const c = vcard.credit
+    return {
+      type: 'box', layout: 'vertical', paddingTop: '7px', paddingBottom: '7px',
+      backgroundColor: c.bg || card.bgColor || '#f3f2ee',
+      action: { type: 'uri', label: 'credit', uri: c.link || DEFAULT_LINK },
+      contents: [{ type: 'text', text: c.text || '電子名片製作：鈞衡舍', size: 'xxs', color: c.color || '#8b8478', align: 'center', wrap: true }],
+    }
+  }
+  function renderCard (card, vcard, last) {
     const uri = trim(card.link) || DEFAULT_LINK
     const btns = card.btns || []
     const vertical = (card.btnLayout || vcard.btnLayout) === 'vertical'
@@ -64,6 +74,7 @@
             action: { type: 'uri', label: 'open', uri },
           },
           ...(row.length ? [bar] : []),
+          ...(last && vcard.credit ? [creditRow(vcard, card)] : []),
         ],
       },
     }
@@ -72,7 +83,7 @@
     return {
       type: 'flex',
       altText: vcard.altText || '請在手機上查看數位版名片。',
-      contents: { type: 'carousel', contents: (vcard.cards || []).map(c => renderCard(c, vcard)) },
+      contents: { type: 'carousel', contents: (vcard.cards || []).map((c, i, all) => renderCard(c, vcard, i === all.length - 1)) },
     }
   }
   // 名片資料 ⇄ 網址參數（JSON → gzip → base64url）

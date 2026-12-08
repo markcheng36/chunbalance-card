@@ -103,5 +103,9 @@
       "animated": true
     }
   ],
-  "altText": "鄭鴻鈞 馬克｜鈞衡舍 數位名片"
+  "altText": "鄭鴻鈞 馬克｜鈞衡舍 數位名片",
+  "credit": {
+    "text": "電子名片製作：鈞衡舍｜我也想做一張 ›",
+    "link": "https://chunbalance.com/card-maker.html"
+  }
 }
