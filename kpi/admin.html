@@ -45,8 +45,10 @@ function render() {
     d.groups.forEach(function (g, gi) {
       var ms = d.members.filter(function (m) { return m.group === g.name && m.active !== false; });
       h += '<div class="grp"><div class="gh"><span>' + esc(g.name) + '</span><span><small>' + ms.length + ' 人</small><button data-ge="' + gi + '">編輯</button></span></div><div class="mem">' +
+        // 「＋ 新增」固定放第一個：新加的人排在後面，不會跑到原本按鈕的位置被誤點
+        '<span class="add" data-add="' + esc(g.name) + '">＋ 新增</span>' +
         ms.map(function (m) { return '<span' + (m.leader ? ' class="ld"' : '') + ' data-m="' + esc(m.name) + '">' + (m.leader ? '★ ' : '') + esc(m.name) + '</span>'; }).join('') +
-        '<span class="add" data-add="' + esc(g.name) + '">＋ 新增</span></div></div>';
+        '</div></div>';
     });
     var orphans = d.members.filter(function (m) { return m.active !== false && !d.groups.some(function (g) { return g.name === m.group; }); });
     if (orphans.length) h += '<div class="grp"><div class="gh">沒有小組</div><div class="mem">' + orphans.map(function (m) { return '<span data-m="' + esc(m.name) + '">' + esc(m.name) + '</span>'; }).join('') + '</div></div>';
@@ -94,10 +96,10 @@ function memberSheet(name, group) {
   var st = { name: m.name, group: m.group, leader: !!m.leader };
   function html() {
     return '<div class="h">' + (name ? '編輯會員' : '新增會員') + '</div>' +
-      '<div class="lab">名字</div><input class="field" id="nm" value="' + esc(st.name) + '" placeholder="例如 王小明">' +
+      '<div class="lab">名字</div><input class="field" id="nm" autocomplete="off" value="' + esc(st.name) + '" placeholder="例如 王小明">' +
       '<div class="lab">小組</div><div class="chips">' + S.d.groups.map(function (g) { return '<span class="chip' + (st.group === g.name ? ' on' : '') + '" data-g="' + esc(g.name) + '">' + esc(g.name) + '</span>'; }).join('') + '</div>' +
       '<div class="tog"><span>★ 這組的組長</span><div class="sw' + (st.leader ? ' on' : '') + '" id="ld"></div></div>' +
-      '<button class="btn" id="ok">儲存</button>' + (name ? '<button class="btn ghost danger" id="del">移除這位會員</button>' : '') + '<button class="btn ghost" id="no">取消</button>';
+      '<button class="btn" id="ok">儲存</button>' + (name ? '<button class="btn ghost danger" id="del">移除這位會員</button>' : '<button class="btn ghost" id="more">儲存，再新增一位</button>') + '<button class="btn ghost" id="no">取消</button>';
   }
   sheet(html(), function bindS(w, close) {
     var re = function () { st.name = w.querySelector('#nm').value; w.querySelector('.box').innerHTML = html(); bindS(w, close); };
@@ -107,15 +109,22 @@ function memberSheet(name, group) {
     if (w.querySelector('#del')) twoTap(w.querySelector('#del'), '移除這位會員', function () {
       S.d.members = S.d.members.filter(function (x) { return x.name !== name; }); close(); saveAll('已移除');
     });
-    w.querySelector('#ok').onclick = function () {
+    function save(more) {
       var nn = w.querySelector('#nm').value.trim();
       if (!nn) return toast('請填名字');
       if (nn !== name && S.d.members.some(function (x) { return x.name === nn; })) return toast('已經有叫「' + nn + '」的會員');
       if (!st.group) return toast('請選小組');
       if (st.leader) S.d.members.forEach(function (x) { if (x.group === st.group) x.leader = false; });  // 一組一位組長
       if (name) { m.name = nn; m.group = st.group; m.leader = st.leader; } else S.d.members.push({ name: nn, group: st.group, leader: st.leader, active: true });
+      if (more) {   // 同一組連續加：視窗留著、名字清空
+        saveAll('已加入「' + nn + '」✓');
+        st.name = ''; st.leader = false; w.querySelector('.box').innerHTML = html(); bindS(w, close); w.querySelector('#nm').focus();
+        return;
+      }
       close(); saveAll();
-    };
+    }
+    w.querySelector('#ok').onclick = function () { save(false); };
+    if (w.querySelector('#more')) w.querySelector('#more').onclick = function () { save(true); };
   });
 }
 function groupSheet(i) {
