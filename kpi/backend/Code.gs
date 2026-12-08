@@ -287,7 +287,7 @@ var KPI = (function () {
     });
     // BNI App 的本週清單固定 4 列、每列數字後面有「+」：剛好 4 列就照順序對（標籤字讀錯也沒關係）
     var plus = [];
-    lines.slice(start >= 0 ? 1 : 0).forEach(function (line) { var pm = line.match(/(\d+)\s*[+＋,，.、]?\s*$/); if (pm) plus.push(+pm[1]); });
+    lines.slice(start >= 0 ? 1 : 0).forEach(function (line) { var pm = line.replace(/\s*十\s*$/, '+').match(/(\d+)\s*[+＋,，.、]?\s*$/); if (pm) plus.push(+pm[1]); });
     if (plus.length === 4) { found.tyfcb = plus[0]; found.refs = plus[1]; found.ceu = plus[2]; found.oto = plus[3]; }
     // 標籤和數字分開成兩串時，照順序配對
     if (labelOrder.length && nums.length) {
