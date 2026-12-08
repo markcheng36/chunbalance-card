@@ -34,7 +34,15 @@ function pickName() {
           return '<span data-n="' + esc(m.name) + '">' + esc(dn(m.name)) + '</span>'; }).join('') + '</div></div>';
     }).join('') + '</div>';
   document.querySelectorAll('.mem span').forEach(function (el) {
-    el.onclick = function () { S.me = el.dataset.n; try { localStorage.setItem(NAME_KEY, S.me); } catch (e) {} main(); };
+    el.onclick = function () {
+      if (S.picking) return; S.picking = true;
+      el.classList.add('sel');   // 點了馬上變紅，再顯示「讀取中」，不會像卡住
+      S.me = el.dataset.n; try { localStorage.setItem(NAME_KEY, S.me); } catch (e) {}
+      setTimeout(function () {
+        $('app').innerHTML = '<div class="pg"><div class="empty"><div class="spin"></div>嗨，' + esc(dn(S.me)) + '<br>正在打開你的上傳頁…</div></div>';
+        main(); S.picking = false;
+      }, 180);
+    };
   });
 }
 

@@ -122,3 +122,5 @@ button:disabled{opacity:.6}
 .det .sum{margin-top:8px;font-size:12px;color:var(--mute);text-align:right}
 .det .sum b{color:var(--ink)}
 .det{padding:2px 2px 16px;color:var(--ink)}
+.mem span:active{transform:scale(.94);background:var(--red-soft)}
+.mem span{transition:transform .08s,background .15s}
