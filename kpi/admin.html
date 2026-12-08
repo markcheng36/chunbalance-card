@@ -39,7 +39,7 @@ function sheet(html, bindFn) {
 }
 function render() {
   var d = S.d; NICK = {}; setNicks(d.members);
-  var h = '<div class="pg"><div class="k">' + esc(d.settings.chapter || '大恆白金分會') + '・管理者</div><div class="h">維護後台</div>' +
+  var h = '<div class="pg"><div class="k">' + esc(d.settings.chapter || '大恆白金分會') + '・' + roleName(S.role || 'admin') + '</div><div class="h">維護後台</div>' +
     '<div class="seg"><button data-t="members"' + (S.tab === 'members' ? ' class="on"' : '') + '>小組成員</button>' +
     '<button data-t="meetings"' + (S.tab === 'meetings' ? ' class="on"' : '') + '>例會設定</button>' +
     '<button data-t="sys"' + (S.tab === 'sys' ? ' class="on"' : '') + '>系統</button></div>';
@@ -68,6 +68,7 @@ function render() {
   } else {
     var base = location.href.replace(/admin\.html.*$/, '');
     h += '<div class="lab">分會名稱</div><input class="field" id="chap" value="' + esc(d.settings.chapter) + '">' +
+      '<div class="lab">副主席密碼（權限和管理者一樣：後台、加分、補登籤數）</div><input class="field" id="vp" placeholder="還沒設定，填了才能用" value="' + esc(d.settings.vicePass || '') + '">' +
       '<div class="lab">主持人密碼（看得到全部小組，抽獎也用這個）</div><input class="field" id="lp" value="' + esc(d.settings.leaderPass) + '">' +
       '<p class="hint" style="text-align:left">各組組長的密碼在「小組成員」每一組的 🔑，按小組的「編輯」可以改。</p>' +
       '<button class="btn" id="sysOk">儲存</button>' +
@@ -93,7 +94,8 @@ function bind() {
   if ($('bulk')) $('bulk').onclick = bulkSheet;
   if ($('addM')) $('addM').onclick = function () { meetingSheet(null); };
   if ($('sysOk')) $('sysOk').onclick = function () {
-    S.d.settings.chapter = $('chap').value.trim(); if ($('lp').value.trim()) S.d.settings.leaderPass = $('lp').value.trim(); saveAll('', ['settings']);
+    S.d.settings.chapter = $('chap').value.trim(); if ($('lp').value.trim()) S.d.settings.leaderPass = $('lp').value.trim();
+    S.d.settings.vicePass = $('vp').value.trim(); saveAll('', ['settings']);
   };
 }
 // 每組自己的組長密碼＋一鍵用 LINE 傳給組長
@@ -157,7 +159,7 @@ function groupSheet(i) {
     });
     w.querySelector('#ok').onclick = function () {
       var n = w.querySelector('#gn').value.trim(), gp = w.querySelector('#gp').value.trim(); if (!n) return;
-      if (gp && (gp === S.d.settings.leaderPass || S.d.groups.some(function (x) { return x !== g && x.pass === gp; }))) return toast('這個密碼別人在用了，換一個');
+      if (gp && (gp === S.d.settings.leaderPass || gp === S.d.settings.vicePass || S.d.groups.some(function (x) { return x !== g && x.pass === gp; }))) return toast('這個密碼別人在用了，換一個');
       if (g) { S.d.members.forEach(function (m) { if (m.group === g.name) m.group = n; }); g.name = n; g.pass = gp; } else S.d.groups.push({ name: n, pass: gp });
       close(); saveAll('', ['groups', 'members']);
     };
@@ -227,7 +229,7 @@ function meetingSheet(date) {
 }
 demoBar(); nav('admin.html');
 gate('維護後台', 'admin', function (role, pass) {
-  S.pass = pass;
+  S.pass = pass; S.role = role;
   reload();
   // 切回這個分頁（例如剛去試算表改過）就重新讀一次，畫面不會停在舊資料
   document.addEventListener('visibilitychange', function () { if (!document.hidden && !document.querySelector('.sheet')) reload(); });

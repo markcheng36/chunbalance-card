@@ -36,6 +36,12 @@ body.dk{background:#141416;color:#fff}
 .sw{width:50px;height:30px;border-radius:15px;background:#3a3a3e;position:relative;flex-shrink:0}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
 .sw.on{background:var(--red)}.sw.on::after{left:23px}
+.fx{display:grid;grid-template-columns:1fr 64px 64px 46px;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #2a2a2e;font-size:14px}
+.fx .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fx small.st{font-size:11px;margin-left:6px;color:#8e8e93}.fx small.pending{color:#ffb84d}.fx small.missing,.fx small.rejected{color:#ff6b7f}
+.fx label{font-size:10px;color:#8e8e93;display:flex;flex-direction:column;gap:2px}
+.fx input{width:100%;background:#141416;border:1px solid #3a3a3e;color:#fff;border-radius:8px;padding:6px;font-size:16px;text-align:center}
+.fx button{font-size:13px;border:1px solid #3a3a3e;border-radius:8px;padding:6px 0;color:#d1d1d6}.fx button.on{background:var(--red);border-color:var(--red);color:#fff}
 </style>
 </head>
 <body class="dk">
@@ -93,19 +99,20 @@ function render() {
     return new Array(e.tickets + 1).join('<i' + cls + ' data-n="' + esc(e.name) + '"></i>');
   }).join('') + '</div></div>';
   if (!t.length && !done) h += '<div class="warnbox" style="margin-top:10px">獎池是空的：這週還沒有人上傳引薦，或都被排除了。</div>';
-  if (S.pending) h += '<p class="hint" style="color:#ffb84d">還有 ' + S.pending + ' 筆上傳等小組長確認，確認前不在獎池裡。</p>';
+  if (S.pending) h += '<p class="hint" style="color:#ffb84d">還有 ' + S.pending + ' 筆上傳等小組長確認，確認前不在獎池裡。' + (isBoss(S.role) ? '可以按下面「補登／調整籤數」直接算。' : '') + '</p>';
   h += '<button class="btn" id="go"' + (!t.length || done ? ' disabled' : '') + '>' + (done ? '禮物都抽完了' : '抽' + esc(nextPrize())) + '</button>';
   h += '<div class="log">' + S.prizes.map(function (p, k) {
     var w = S.winners[k];
     return '<div' + (w ? '' : ' class="w8"') + '><span>🎁 ' + esc(p) + '</span><span>' + (w ? esc(dn(w.name)) + '（' + w.tickets + ' 籤）' : '待抽') + '</span></div>';
   }).join('') + S.winners.slice(S.prizes.length).map(function (w) { return '<div><span>🎁 ' + esc(w.prize) + '</span><span>' + esc(dn(w.name)) + '</span></div>'; }).join('') + '</div>';
-  h += '<div class="links">' + (S.winners.length ? '<button id="undo">收回上一個</button>' : '') + '<button id="set">設定（專講人、禮物）</button>' +
+  h += '<div class="links">' + (S.winners.length ? '<button id="undo">收回上一個</button>' : '') + '<button id="set">設定（專講人、禮物）</button>' + (isBoss(S.role) ? '<button id="fix">補登／調整籤數</button>' : '') +
     (S.winners.length ? '<button id="reset">全部重抽</button>' : '') + '</div></div>';
   $('app').innerHTML = h;
   $('prev').onclick = function () { if (i > 0 && !S.rolling) { S.meeting = S.init.meetings[i - 1]; load(); } };
   $('next').onclick = function () { if (i < S.init.meetings.length - 1 && !S.rolling) { S.meeting = S.init.meetings[i + 1]; load(); } };
   $('go').onclick = go;
   $('set').onclick = settings;
+  if ($('fix')) $('fix').onclick = fixSheet;
   if ($('undo')) twoTap($('undo'), '收回上一個', function () { S.winners.pop(); S.shown = null; save(); render(); });
   if ($('reset')) twoTap($('reset'), '全部重抽', function () { S.winners = []; S.shown = null; save(); render(); });
 }
@@ -134,6 +141,49 @@ function go() {
 function save() {
   api({ a: 'drawSave', pass: S.pass, meeting: S.meeting, winners: S.winners }).then(function (r) { if (!r.ok) toast('中獎紀錄沒存到：' + r.error); });
 }
+// 副主席／管理者：來不及上傳的人在這裡補登，或改籤數（引薦＝籤數）
+function fixSheet() {
+  var wrap = document.createElement('div'); wrap.className = 'sheet';
+  wrap.innerHTML = '<div class="box"><div class="h">補登／調整籤數</div><div class="spin"></div></div>';
+  wrap.onclick = function (e) { if (e.target === wrap) wrap.remove(); };
+  document.body.appendChild(wrap);
+  api({ a: 'leader', pass: S.pass, meeting: S.meeting, group: '' }).then(function (r) {
+    if (!r.ok) { wrap.remove(); return toast(r.error); }
+    var TAG = { ok: '已計分', pending: '待確認', rejected: '退回', missing: '沒交' };
+    var h = '<div class="box" style="max-height:86vh;overflow:auto"><div class="h">補登／調整籤數</div>' +
+      '<div class="k">' + mdw(S.meeting) + '・引薦 1 張＝1 籤。改了數字或按「算」就會直接計分、進獎池。</div>';
+    var last = '';
+    r.list.forEach(function (x, k) {
+      if (x.group !== last) { h += '<div class="lab">' + esc(x.group) + '</div>'; last = x.group; }
+      var has = x.status !== 'missing';
+      h += '<div class="fx" data-k="' + k + '"><span class="nm">' + esc(dn(x.name)) + '<small class="st ' + x.status + '">' + TAG[x.status] + '</small></span>' +
+        '<label>引薦<input type="number" inputmode="numeric" min="0" class="fR" value="' + (has ? x.refs : '') + '" placeholder="–"></label>' +
+        '<label>一對一<input type="number" inputmode="numeric" min="0" class="fO" value="' + (has ? x.oto : '') + '" placeholder="–"></label>' +
+        (x.status === 'pending' || x.status === 'rejected' ? '<button class="fOkOne">算</button>' : '<span class="sp"></span>') + '</div>';
+    });
+    h += '<button class="btn" id="fxOk">儲存</button><button class="btn ghost" id="fxNo">取消</button></div>';
+    wrap.innerHTML = h;
+    var force = {};
+    wrap.querySelectorAll('.fOkOne').forEach(function (b) { b.onclick = function () {
+      var k = b.parentNode.dataset.k; force[k] = !force[k]; b.classList.toggle('on', !!force[k]); b.textContent = force[k] ? '✓ 算' : '算'; }; });
+    wrap.querySelector('#fxNo').onclick = function () { wrap.remove(); };
+    wrap.querySelector('#fxOk').onclick = function () {
+      var items = [];
+      wrap.querySelectorAll('.fx').forEach(function (row) {
+        var x = r.list[+row.dataset.k], fr = row.querySelector('.fR').value, fo = row.querySelector('.fO').value;
+        var has = x.status !== 'missing';
+        var changed = has ? (fr !== String(x.refs) || fo !== String(x.oto)) : (fr !== '' || fo !== '');
+        if (changed || force[row.dataset.k]) items.push({ name: x.name, refs: +fr || 0, oto: +fo || 0 });
+      });
+      if (!items.length) { wrap.remove(); return; }
+      var btn = this; busy(btn);
+      api({ a: 'fix', pass: S.pass, meeting: S.meeting, items: items }).then(function (x) {
+        if (!x.ok) { busy(btn, false); return toast(x.error); }
+        wrap.remove(); toast('已更新 ' + items.length + ' 位 ✓'); load();
+      });
+    };
+  });
+}
 function settings() {
   var wrap = document.createElement('div'); wrap.className = 'sheet';
   function draw() {
@@ -159,7 +209,7 @@ function settings() {
 demoBar(); nav('draw.html');
 gate('專講抽獎（主持人）', 'leader', function (role, pass, r) {   // 登入時一起拿到例會資料
   S.init = r; S.meeting = r.meeting ? r.meeting.date : r.meetings[r.meetings.length - 1];
-  S.pass = pass; load();
+  S.pass = pass; S.role = role; load();
 });
 </script>
 </body>
