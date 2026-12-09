@@ -30,13 +30,13 @@ function renderBtn (ctx) {
   }
 }
 // 最後一張卡下面的小字：製作者＋製作頁連結
-function creditRow (vcard, card) {
+function creditRow (vcard, card, blank) {
   const c = vcard.credit
   return {
     type: 'box', layout: 'vertical', paddingTop: '7px', paddingBottom: '7px',
     backgroundColor: c.bg || card.bgColor || '#f3f2ee',
-    action: { type: 'uri', label: 'credit', uri: c.link || DEFAULT_LINK },
-    contents: [{ type: 'text', text: c.text || '電子名片製作：鈞衡舍', size: 'xxs', color: c.color || '#8b8478', align: 'center', wrap: true }],
+    ...(blank ? {} : { action: { type: 'uri', label: 'credit', uri: c.link || DEFAULT_LINK } }),
+    contents: [{ type: 'text', text: blank ? '　' : (c.text || '電子名片製作：鈞衡舍'), size: 'xxs', color: c.color || '#8b8478', align: 'center', wrap: true }],
   }
 }
 function renderCard (ctx) {
@@ -79,7 +79,8 @@ function renderCard (ctx) {
           action: { type: 'uri', label: 'open', uri },
         },
         ...(row.length ? [bar] : []),
-        ...(last && vcard.credit ? [creditRow(vcard, card)] : []),
+        // 輪播裡每張卡高度一樣：最後一張有小字，其他張放同高度的空白列（同卡片底色），按鈕下面才不會被撐出一條按鈕色
+          ...(vcard.credit ? [creditRow(vcard, card, !last)] : []),
       ],
     },
   }
