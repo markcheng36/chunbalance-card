@@ -7,6 +7,16 @@
 <title>大恆分會 小組競賽排名</title>
 <link rel="icon" href="../favicon-32.png">
 <link rel="stylesheet" href="style.css">
+<style>
+.tot{background:var(--charcoal);color:#fff;border-radius:18px;padding:14px 16px;margin:4px 0 12px}
+.tot .tl{font-size:13px;color:#d9d1c3;font-weight:700}
+.tot .tg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+.tot .tg div{text-align:center}
+.tot .tg b{display:block;font-size:30px;font-weight:900;line-height:1.2}
+.tot .tg b small{font-size:15px;color:#bdb3a4;font-weight:700}
+.tot .tg span{font-size:12px;color:#d9d1c3}
+.tot .tn{font-size:12px;color:#ffc56b;margin-top:8px;text-align:center}
+</style>
 </head>
 <body>
 <div id="app"><div class="pg"><div class="empty"><div class="spin"></div>載入中…</div></div></div>
@@ -38,6 +48,14 @@ function render() {
       '<button id="prev" style="font-size:22px;padding:4px 12px;color:' + (i > 0 ? 'var(--ink)' : '#ddd') + '">‹</button>' +
       '<b style="font-size:17px">' + label + '</b>' +
       '<button id="next" style="font-size:22px;padding:4px 12px;color:' + (i < list.length - 1 ? 'var(--ink)' : '#ddd') + '">›</button></div>';
+    // 整個分會的總數（已計分的）
+    var T = { refs: 0, oto: 0, sub: 0, exp: 0, pend: 0 };
+    rows.forEach(function (x) { T.refs += x.refs; T.oto += x.oto; T.sub += x.submitted; T.exp += x.expected;
+      (x.people || []).forEach(function (p) { if (p.pending) T.pend++; }); });
+    if (rows.length) h += '<div class="tot"><div class="tl">全分會' + (S.scope === 'month' ? '本月' : '本週') + '合計</div>' +
+      '<div class="tg"><div><b>' + T.refs + '</b><span>引薦單</span></div><div><b>' + T.oto + '</b><span>一對一</span></div>' +
+      '<div><b>' + T.sub + '<small>/' + T.exp + '</small></b><span>已交</span></div></div>' +
+      (T.pend ? '<div class="tn">另有 ' + T.pend + ' 筆待確認，確認後才算進來</div>' : '') + '</div>';
     rows.forEach(function (x, k) {
       h += '<div class="lb' + (k === 0 && x.total > 0 ? ' first' : '') + (x.group === mine ? ' me' : '') + '" data-g="' + esc(x.group) + '">' +
         '<div class="n">' + (k + 1) + '</div><div class="bar"><b>' + esc(x.group) + '</b><small>' + x.size + ' 人・已交 ' + x.submitted + '/' + x.expected + '</small>' +
