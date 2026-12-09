@@ -86,6 +86,7 @@ iframe{border:0;width:100%;height:100%;display:block;background:var(--cream)}
 .strip .credit img{flex:none;width:54px;border:0;border-radius:0}.strip .credit b{color:var(--ink);font-size:15px}
 .pl{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1ede4;font-size:15px;font-weight:800}
 .pl:last-child{border:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.chip{font:inherit;font-size:14px;font-weight:800;padding:7px 14px;border-radius:20px;background:#fff;border:1px solid var(--line);color:var(--mute)}.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .note{font-size:13px;color:var(--mute);line-height:1.7}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
@@ -103,26 +104,24 @@ iframe{border:0;width:100%;height:100%;display:block;background:var(--cream)}
 
 <script>
 // ===== 會員與方案 =====
-// 網址 chunbalance.com/me/?u=名片代號。plans 裡有的 header 才開通，沒有的顯示鎖頭＋加購。
-// 之後改成從後台「個人」表讀取；現在先寫在這裡。
-var PEOPLE = {
-  chunbalance: {
-    name: '鄭鴻鈞', nick: '馬克', title: '身體結構平衡教練・鈞衡舍', photo: '../images/bni-headshot-cutout-crop.png',
-    card: 'chunbalance', gains: 'https://chunbalance.com/gains.html', invite: true,
-    plans: ['card', 'anim', 'gains', 'invite'], until: ''
-  },
-  demo: { name: '示範會員', title: '只開通電子名片', card: 'chunbalance', plans: ['card'], demo: true }
+// 網址 chunbalance.com/me/?u=代號。會員資料、方案、名片、AI 代邀上限都在後台試算表「會員」分頁（馬克在那裡開通）。
+// plans 裡有的 header 才開通，沒有的顯示鎖頭＋加購。
+var API = 'https://script.google.com/macros/s/AKfycbx_56N9SIkSwHRssfQOkgi_HKcTvHjMyGyZckW91BqpF4kGoDAR80EMSjaD0eQZmH9sRA/exec';
+var FALLBACK = {   // 後台連不上時用
+  chunbalance: { u: 'chunbalance', name: '鄭鴻鈞', nick: '馬克', title: '身體結構平衡教練・鈞衡舍', plans: ['card', 'anim', 'gains', 'invite'],
+                 cards: [{ slug: 'chunbalance', label: '一般版' }, { slug: 'chunbalance-bni', label: 'BNI 版' }], limit: 99, until: '' },
+  demo: { u: 'demo', name: '示範會員', nick: '', title: '只開通電子名片', plans: ['card'], cards: [{ slug: 'chunbalance', label: '一般版' }], limit: 3, until: '', demo: true }
 };
+var PHOTO = { chunbalance: '../images/bni-headshot-cutout-crop.png' };
 var ALIAS = { 'mark-cheng': 'chunbalance', mark: 'chunbalance' };
 var LINE_URL = 'https://line.me/R/ti/p/@chunbalance';
 var LIFF = 'https://liff.line.me/2013001793-35YXoAR5?c=';
 var u = (new URLSearchParams(location.search).get('u') || 'chunbalance').toLowerCase();
 u = ALIAS[u] || u;
-var P = PEOPLE[u] || PEOPLE.chunbalance;
-if (!PEOPLE[u]) u = 'chunbalance';
+var P = null, CARD = 0, INV = null;
 function full(p) { return p.nick ? p.name + ' ' + p.nick : p.name; }
-document.getElementById('meName').textContent = full(P);
-document.title = full(P) + '｜分會小幫手・個人版';
+function gainsUrl() { return u === 'chunbalance' ? 'https://chunbalance.com/gains.html' : 'https://chunbalance.com/g/?u=' + encodeURIComponent(u); }
+function cardSlug() { return ((P.cards || [])[CARD] || (P.cards || [])[0] || { slug: u }).slug; }
 
 var PLAN_NAMES = { card: '電子名片', anim: '名片動畫', gains: 'GAINS 網頁', invite: 'AI 代邀' };
 var TABS = [
@@ -132,12 +131,12 @@ var TABS = [
   { id: 'gains', label: 'GAINS', plan: 'gains', pitch: '把你的 GAINS 表變成一頁網頁<br>121 前先傳給對方看<br>對方更快認識你、知道怎麼幫你',
     subs: [['view', '預覽'], ['edit', '修改內容']] },
   { id: 'invite', label: 'AI 代邀', plan: 'invite', pitch: '不好意思開口的邀請，交給 AI 小幫手<br>早餐會、121、市集、調身體…<br>每個情境一頁，改成你自己的話',
-    subs: [['all', '全部情境', '../ai-invite/index.html']] },
+    subs: [['mine', '我的邀約']] },
   { id: 'set', label: '⚙', g: true, free: true }
 ];
 function has(plan) { return !plan || P.plans.indexOf(plan) >= 0; }
 function tabOpen(t) { return t.free || has(t.plan); }
-function cardLink() { return LIFF + encodeURIComponent(P.card); }
+function cardLink(slug) { return LIFF + encodeURIComponent(slug || cardSlug()); }
 function myUrl() { return 'https://chunbalance.com/me/?u=' + u; }
 
 var cur = { tab: 'home', sub: '' };
@@ -179,6 +178,7 @@ function render() {
   if (t.id === 'card' && s[0] === 'mine') return cardPage(main);
   if (t.id === 'card' && s[0] === 'anim') return animPage(main);
   if (t.id === 'gains') return s[0] === 'view' ? gainsView(main) : gainsEdit(main);
+  if (t.id === 'invite') return frame(main, 'invite.html?u=' + encodeURIComponent(u), 'AI 代邀');
   frame(main, s[2], s[1]);
 }
 function frame(main, src, title) {
@@ -209,38 +209,52 @@ function lockPage(main, t) {
 
 // ===== 首頁 =====
 function homePage(main) {
-  var av = P.photo ? '<div class="av" style="background-image:url(' + P.photo + ')"></div>' : '<div class="av">' + esc(P.name.slice(0, 1)) + '</div>';
+  var ph = PHOTO[u], av = ph ? '<div class="av" style="background-image:url(' + ph + ')"></div>' : '<div class="av">' + esc(P.name.slice(0, 1)) + '</div>';
   var tags = ['card', 'gains', 'invite'].map(function (k) { return '<span class="tag' + (has(k) ? '' : ' off') + '">' + PLAN_NAMES[k] + '</span>'; }).join('');
   var links = '';
-  if (has('card')) links += linkRow('電子名片', 'LINE 分享連結', cardLink());
-  if (has('gains') && P.gains) links += linkRow('GAINS 個人網頁', '', P.gains);
-  if (has('invite') && P.invite) {
-    links += linkRow('AI 代邀・BNI 早餐會', '傳給來賓的邀請頁', 'https://chunbalance.com/ai-invite/bni.html');
-    links += linkRow('AI 代邀・121 一對一', '約會員一對一', 'https://chunbalance.com/ai-invite/121.html');
-  }
+  if (has('card')) (P.cards || []).forEach(function (c) { links += linkRow('電子名片' + ((P.cards || []).length > 1 ? '・' + esc(c.label) : ''), 'LINE 分享連結', cardLink(c.slug)); });
+  if (has('gains')) links += linkRow('GAINS 個人網頁', '', gainsUrl());
+  if (has('invite')) links += '<div id="invLinks"></div>';
   var h = '<div class="card prof">' + av + '<div><b>' + esc(full(P)) + '</b><small>' + esc(P.title || '') + '</small>' + tags + '</div></div>';
   if (links) h += '<div class="card"><div class="sec">我的連結</div>' + links + '</div>';
   if (has('card')) h += '<a class="btn" href="' + cardLink() + '">在 LINE 分享我的電子名片</a>';
   page(main, h);
+  if (has('invite')) loadInv(function () {
+    var el = document.getElementById('invLinks'); if (!el) return;
+    el.innerHTML = INV.list.map(function (x) { return linkRow('AI 代邀・' + esc(x.title), '傳給對方的邀請頁', 'https://chunbalance.com/ai-invite/p.html?u=' + encodeURIComponent(u) + '&s=' + encodeURIComponent(x.s)); }).join('') ||
+      '<div class="lk2"><span>AI 代邀<small>還沒建立邀約</small></span><a class="cp" href="#invite">去設定</a></div>';
+    bindCopy(el);
+  });
+}
+function loadInv(cb) {
+  if (INV) return cb();
+  if (P.demo) { INV = { list: [], limit: P.limit }; return cb(); }
+  fetch(API + '?u=' + encodeURIComponent(u) + '&list=1&t=' + Date.now()).then(function (r) { return r.json(); })
+    .then(function (j) { INV = j.ok ? j : { list: [], limit: P.limit }; cb(); }).catch(function () { INV = { list: [], limit: P.limit }; cb(); });
 }
 
 // ===== 電子名片 =====
-var cardData = null;
+var cardData = {};
 function cardPage(main) {
-  page(main, '<div class="k">左右滑看全部，最後一張是「我也想做一張」</div><div class="h">我的名片</div><div class="card"><div class="strip" id="strip"><div class="empty">載入名片中…</div></div></div>' +
+  var cs = P.cards || [], chips = cs.length > 1 ? '<div class="chips">' + cs.map(function (c, i) {
+    return '<button type="button" class="chip' + (i === CARD ? ' on' : '') + '" data-card="' + i + '">' + esc(c.label) + '</button>'; }).join('') + '</div>' : '';
+  page(main, '<div class="k">左右滑看全部，最後一張是「我也想做一張」</div><div class="h">我的名片</div>' + chips + '<div class="card"><div class="strip" id="strip"><div class="empty">載入名片中…</div></div></div>' +
     '<a class="btn line" href="' + cardLink() + '">在 LINE 分享名片</a>' +
     '<button type="button" class="btn ghost" data-copy="' + esc(cardLink()) + '">複製分享連結</button>' +
     '<a class="btn ghost" href="#card/edit">修改名片內容</a>' +
-    '<div class="card note">修改後按下載，把壓縮檔傳給官方 LINE「鈞衡舍」，確認後上架，大約 1 天內更新。</div>');
+    '<div class="card note">修改後按下載，把壓縮檔傳給官方 LINE「鈞衡舍」，確認後上架，大約 1 天內更新。</div>' +
+    (cs.length < 2 ? '<div class="card note"><b>想要第二張名片？</b><br>例如一般版＋BNI 版，各放不同的服務和按鈕，分享時選要哪一張。<br>每多一張另外加價，找官方 LINE「鈞衡舍」。</div>' : ''));
+  main.querySelectorAll('[data-card]').forEach(function (b) { b.onclick = function () { CARD = +b.dataset.card; cardPage(main); }; });
   var show = function (d) {
     var el = document.getElementById('strip'); if (!el) return;
     if (!d || !d.cards) { el.innerHTML = '<div class="empty">名片還沒上架</div>'; return; }
     el.innerHTML = d.cards.map(function (c) { return '<img src="' + esc(c.image) + '" alt="" loading="lazy">'; }).join('') +
       '<div class="credit"><img src="../images/logo.png" alt=""><b>想要一張這樣的名片？</b>電子名片製作：鈞衡舍<span class="tag">我也想做一張</span></div>';
   };
-  if (cardData) return show(cardData);
-  fetch('../clients/' + encodeURIComponent(P.card) + '/card.json').then(function (r) { return r.ok ? r.json() : null; })
-    .catch(function () { return null; }).then(function (d) { cardData = d; show(d); });
+  var slug = cardSlug();
+  if (cardData[slug] !== undefined) return show(cardData[slug]);
+  fetch('../clients/' + encodeURIComponent(slug) + '/card.json').then(function (r) { return r.ok ? r.json() : null; })
+    .catch(function () { return null; }).then(function (d) { cardData[slug] = d; show(d); });
 }
 function animPage(main) {
   var on = has('anim');
@@ -252,16 +266,12 @@ function animPage(main) {
 }
 
 // ===== GAINS =====
-function gainsView(main) {
-  if (!P.gains) return page(main, '<div class="h">GAINS 網頁</div><div class="card note">你的 GAINS 網頁製作中，完成後會出現在這裡。</div>');
-  frame(main, P.gains.replace('https://chunbalance.com/', '../'), 'GAINS 網頁');
-}
+function gainsView(main) { frame(main, u === 'chunbalance' ? '../gains.html' : '../g/?u=' + encodeURIComponent(u), 'GAINS 網頁'); }
 function gainsEdit(main) {
-  var h = '<div class="k">GAINS 網頁</div><div class="h">修改內容</div>' +
-    '<div class="card note">把要改的地方（哪一段、改成什麼）傳給官方 LINE「鈞衡舍」，<br>確認後更新，網址不會變。</div>' +
-    '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">傳給官方 LINE「鈞衡舍」</a>';
-  if (P.gains) h += '<button type="button" class="btn ghost" data-copy="' + esc(P.gains) + '">複製網頁連結</button>';
-  page(main, h);
+  if (u !== 'chunbalance') return frame(main, 'gains-edit.html?u=' + encodeURIComponent(u), '修改 GAINS');
+  page(main, '<div class="k">GAINS 網頁</div><div class="h">修改內容</div>' +
+    '<div class="card note">你的 GAINS 網頁（chunbalance.com/gains.html）還是用原本的「GAINS網頁內容」試算表改。<br>會員的 GAINS 網頁在這裡自己填、自己存。</div>' +
+    '<button type="button" class="btn ghost" data-copy="' + esc(gainsUrl()) + '">複製網頁連結</button>');
 }
 
 // ===== ⚙ 我的設定 =====
@@ -270,14 +280,24 @@ function setPage(main) {
     return '<div class="pl">' + PLAN_NAMES[k] + '<span class="tag' + (has(k) ? '' : ' off') + '">' + (has(k) ? '已開通' : '未開通') + '</span></div>';
   }).join('');
   page(main, '<div class="h">我的設定</div>' +
-    '<div class="card"><div class="pl">名片代號<span>' + esc(u) + '</span></div><div class="pl">方案到期<span>' + esc(P.until || '—') + '</span></div></div>' +
+    '<div class="card"><div class="pl">代號<span>' + esc(u) + '</span></div><div class="pl">方案到期<span>' + esc(P.until || '—') + '</span></div>' +
+    (has('card') ? '<div class="pl">電子名片<span>' + (P.cards || []).length + ' 張</span></div>' : '') +
+    (has('invite') ? '<div class="pl">AI 代邀<span>可設 ' + P.limit + ' 個</span></div>' : '') + '</div>' +
     '<div class="card"><div class="sec">我的工具網址</div>' + linkRow('這一頁', '', myUrl()) + '</div>' +
     '<div class="card"><div class="sec">我的方案</div>' + plans + '</div>' +
     '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">加官方 LINE「鈞衡舍」問加購</a>');
 }
 
-readHash();
-render();
+function boot(m) {
+  P = m; P.plans = P.plans || []; P.cards = P.cards && P.cards.length ? P.cards : [{ slug: u, label: '一般版' }];
+  document.getElementById('meName').textContent = full(P);
+  document.title = full(P) + '｜分會小幫手・個人版';
+  readHash(); render();
+}
+if (FALLBACK[u] && FALLBACK[u].demo) boot(FALLBACK[u]);
+else fetch(API + '?m=' + encodeURIComponent(u) + '&t=' + Date.now()).then(function (r) { return r.json(); })
+  .then(function (j) { if (j.ok && j.member) boot(j.member); else if (FALLBACK[u]) boot(FALLBACK[u]); else document.getElementById('main').innerHTML = '<div class="pg"><div class="empty">找不到這個代號</div></div>'; })
+  .catch(function () { if (FALLBACK[u]) boot(FALLBACK[u]); else document.getElementById('main').innerHTML = '<div class="pg"><div class="empty">連不上，請重新整理</div></div>'; });
 </script>
 </body>
 </html>
