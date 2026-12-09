@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>大恆白金分會｜分會工具</title>
+<title>大恆白金分會｜分會小幫手</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
@@ -90,7 +90,7 @@ var LINE_URL = 'https://line.me/R/ti/p/@chunbalance';
 var code = (new URLSearchParams(location.search).get('c') || 'daheng').toLowerCase();
 var CH = CHAPTERS[code] || CHAPTERS.daheng;
 document.getElementById('chName').textContent = CH.name;
-document.title = CH.name + '｜分會工具';
+document.title = CH.name + '｜分會小幫手';
 
 // ===== header 與子項目 =====
 var TABS = [
@@ -182,7 +182,7 @@ var weekData = null;
 function weekPage(main) {
   main.dataset.src = '';
   if (!has('kpi')) {   // 沒有例會競賽：首頁只放快速入口
-    main.innerHTML = '<div class="pg"><div class="k">' + esc(CH.name) + '</div><div class="h">分會工具</div>' +
+    main.innerHTML = '<div class="pg"><div class="k">' + esc(CH.name) + '</div><div class="h">分會小幫手</div>' +
       '<a class="btn" href="#promo/invite">做本週邀請函</a><a class="btn ghost" href="#promo/cross">做跨分會宣傳單</a><a class="btn ghost" href="#draw/ticket">券號抽獎</a></div>';
     return;
   }
@@ -215,7 +215,7 @@ function weekView(main, d) {
       return '<div class="lb"><span class="nm">' + (['🥇', '🥈', '🥉'][i] || '') + esc(r.group) + '</span><div class="bar"><i style="width:' + Math.max(4, (r.total || 0) / max * 100) + '%"></i></div><span class="n">' + v + '</span></div>';
     }).join('') + '<a class="btn ghost" style="margin:12px 0 0;height:44px;font-size:15px" href="#kpi/rank">看完整排名</a></div>';
   }
-  h += '<div class="foot">' + esc(CH.name) + ' × 鈞衡舍</div></div>';
+  h += '<div class="foot">' + esc(CH.name) + '・分會小幫手 by 鈞衡舍</div></div>';
   main.innerHTML = h;
 }
 
