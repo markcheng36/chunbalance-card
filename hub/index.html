@@ -98,7 +98,7 @@ var TABS = [
   { id: 'kpi', label: '例會競賽', plan: 'kpi', pitch: '會員上傳截圖自動計分<br>小組排名、組長收件<br>主席不用再手算',
     subs: [['upload', '上傳截圖', '../kpi/index.html'], ['rank', '小組排名', '../kpi/rank.html'], ['leader', '組長收件', '../kpi/leader.html']] },
   { id: 'draw', label: '抽獎', plan: 'draw', pitch: '專講禮物依引薦數抽<br>活動用券號抽獎<br>投影模式，現場氣氛好',
-    subs: [['pick', '選擇抽獎', null], ['gift', '專講禮物', '../kpi/draw.html', 'kpi'], ['ticket', '券號抽獎', '../draw.html']] },
+    home: true, subs: [['gift', '專講禮物', '../kpi/draw.html', 'kpi'], ['ticket', '券號抽獎', '../draw.html']] },
   { id: 'promo', label: '宣傳', plan: 'promo', pitch: '每週例會邀請函<br>跨分會交流會宣傳單<br>手機填一填就出圖',
     subs: [['invite', '週會邀請函', '../invite-bni.html'], ['cross', '跨分會宣傳單', '../invite-cross.html']] },
   { id: 'admin', label: '⚙', g: true, plan: 'kpi', pitch: '成員與小組、例會與專講人<br>主席／副主席管理用',
@@ -112,7 +112,8 @@ function readHash() {
   var h = location.hash.replace('#', '').split('/');
   var t = TABS.filter(function (x) { return x.id === h[0]; })[0] || TABS[0];
   cur.tab = t.id;
-  cur.sub = (t.subs && t.subs.filter(function (s) { return s[0] === h[1]; })[0] || (t.subs || [])[0] || [''])[0];
+  var hit = t.subs && t.subs.filter(function (s) { return s[0] === h[1]; })[0];
+  cur.sub = hit ? hit[0] : t.home ? '' : ((t.subs || [])[0] || [''])[0];   // 有自己首頁的 header：沒選子項目就先看首頁
 }
 function go(tab, sub) {
   var h = '#' + tab + (sub ? '/' + sub : '');
@@ -130,7 +131,7 @@ function render() {
 
   var sub = document.getElementById('sub');
   var open = tabOpen(t);
-  if (t.subs && t.subs.length > 1 && open) {
+  if (t.subs && (t.subs.length > 1 || t.home) && open) {
     sub.hidden = false;
     sub.innerHTML = t.subs.map(function (s) {
       var lk = s[3] && !has(s[3]);
@@ -142,9 +143,9 @@ function render() {
   var main = document.getElementById('main');
   if (!open) return lockPage(main, t);
   if (t.id === 'week') return weekPage(main);
+  if (t.home && !cur.sub) return drawPick(main);
   var s = t.subs.filter(function (x) { return x[0] === cur.sub; })[0] || t.subs[0];
   if (s[3] && !has(s[3])) return lockPage(main, TABS[1], s[1] + ' 要搭配「例會競賽」');
-  if (!s[2]) return drawPick(main);
   if (main.dataset.src !== s[2]) {
     main.dataset.src = s[2];
     main.innerHTML = '<iframe src="' + s[2] + '" title="' + s[1] + '"></iframe>';
