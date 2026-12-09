@@ -315,3 +315,60 @@ function thumbOf(img) {
   c.getContext('2d').drawImage(img, 0, 0, w, h);
   return c.toDataURL('image/jpeg', 0.6);
 }
+
+// ===== 登記來賓（組長頁、抽獎頁共用）=====
+// 來賓名字＋誰帶來的 → 後台記一筆「邀約來賓 +50」到那位會員那一組，也進專講抽獎的來賓組
+// opt = { pass, meeting, members:[{name,group}], guests:[...] (可省略), done(r) }
+function guestSheet(opt) {
+  var st = { name: '', guest: '', guests: opt.guests || null, last: null };
+  var wrap = document.createElement('div'); wrap.className = 'sheet';
+  var groups = []; opt.members.forEach(function (m) { if (groups.indexOf(m.group) < 0) groups.push(m.group); });
+  function draw() {
+    var h = '<div class="box" style="max-height:88vh;overflow:auto"><div class="h">登記來賓</div><div class="k">' + mdw(opt.meeting) + ' 例會・帶來的會員自動加「邀約來賓 +50」</div>' +
+      '<div class="lab">來賓名字</div><input class="field" id="gN" placeholder="例：王大明" value="' + esc(st.guest) + '" autocomplete="off">' +
+      '<div class="lab">誰帶來的？</div>';
+    groups.forEach(function (g) {
+      if (groups.length > 1) h += '<div class="k" style="margin:6px 0 2px">' + esc(g) + '</div>';
+      h += '<div class="chips">' + opt.members.filter(function (m) { return m.group === g; }).map(function (m) {
+        return '<span class="chip' + (st.name === m.name ? ' on' : '') + '" data-p="' + esc(m.name) + '">' + esc(dn(m.name)) + '</span>'; }).join('') + '</div>';
+    });
+    h += '<button class="btn" id="gOk">登記</button>';
+    if (st.guests) {
+      h += '<div class="lab">這場已登記（' + st.guests.length + ' 位來賓）</div>';
+      h += st.guests.length ? st.guests.map(function (x) {
+        return '<div class="bl"><span>' + esc(x.guest) + '<span style="opacity:.6">　←　' + esc(dn(x.name)) + '</span></span><button data-gd="' + esc(x.id) + '">刪除</button></div>'; }).join('')
+        : '<div class="done">還沒有</div>';
+    }
+    h += '<button class="btn ghost" id="gNo">完成</button></div>';
+    wrap.innerHTML = h;
+    var inp = wrap.querySelector('#gN');
+    inp.oninput = function () { st.guest = inp.value; };
+    wrap.querySelectorAll('[data-p]').forEach(function (c) { c.onclick = function () { st.guest = inp.value; st.name = c.dataset.p; draw(); }; });
+    wrap.querySelector('#gNo').onclick = close;
+    wrap.querySelector('#gOk').onclick = function () {
+      st.guest = inp.value.trim();
+      if (!st.guest) return toast('請填來賓名字');
+      if (!st.name) return toast('請選帶來賓的會員');
+      var btn = this; busy(btn);
+      api({ a: 'guestAdd', pass: opt.pass, meeting: opt.meeting, name: st.name, guest: st.guest, group: opt.group || '' }).then(function (r) {
+        if (!r.ok) { busy(btn, false); return toast(r.error); }
+        toast(st.guest + ' 已登記 ✓（' + dn(st.name) + ' +50）');
+        st.last = r; st.guest = ''; st.name = ''; if (st.guests) st.guests = r.guests || [];
+        draw();
+      });
+    };
+    wrap.querySelectorAll('[data-gd]').forEach(function (b) {
+      twoTap(b, '刪除', function () {
+        busy(b);
+        api({ a: 'guestDel', pass: opt.pass, meeting: opt.meeting, id: b.dataset.gd, group: opt.group || '' }).then(function (r) {
+          if (!r.ok) return toast(r.error);
+          st.last = r; st.guests = r.guests || []; draw();
+        });
+      });
+    });
+  }
+  function close() { wrap.remove(); if (st.last && opt.done) opt.done(st.last); }
+  wrap.onclick = function (e) { if (e.target === wrap) close(); };
+  draw(); document.body.appendChild(wrap);
+  setTimeout(function () { var i = wrap.querySelector('#gN'); if (i) i.focus(); }, 50);
+}
