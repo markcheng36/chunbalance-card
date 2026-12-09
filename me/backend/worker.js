@@ -1,0 +1,186 @@
+// 分會小幫手・個人版 後台（Cloudflare Workers + D1）
+// 跟原本 Google Apps Script（Code_v5）一模一樣的網址參數和動作，只是快很多。
+// 綁定：D1 資料庫，變數名稱 DB（資料表見 schema.sql）
+//
+// 讀取（GET，所有人）：
+//   ?m=代號            會員公開資料（工具網站用）
+//   ?u=代號&list=1     這位會員的 AI 代邀清單
+//   ?u=代號&s=格       一個 AI 代邀頁
+//   ?g=代號            GAINS 網頁內容
+//   ?k=情境 / 無參數    馬克原本的 6 個 AI 代邀（舊版）
+// 寫入（POST，要密碼）：act = login / inviteSave / inviteDel / gainsGet / gainsSave / adminList / adminSave / adminDel
+//   沒有 act ＝ 舊版 {key, k, d}
+
+const KEY = 'chun-invite';         // 舊版 6 個情境的儲存密碼
+const ADMIN = 'chunbalance';       // 會員管理：用這個代號的密碼
+const BASES = ['date', 'body', 'bni', 'volunteer', 'market', 'one21'];
+const CELL = 45000;
+
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST,OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type' };
+const out = (o, cache) => new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cache ? 'public, max-age=' + cache : 'no-store', ...CORS } });
+const s_ = v => String(v == null ? '' : v).trim();
+const now_ = () => new Date(Date.now() + 8 * 3600e3).toISOString().replace('T', ' ').slice(0, 19);   // 台灣時間
+const J = (t, d) => { try { return JSON.parse(t); } catch (e) { return d; } };
+
+function mem(r) {
+  return { u: r.u, name: r.name || '', nick: r.nick || '', title: r.title || '', pass: r.pass || '',
+           plans: J(r.plans, []), cards: J(r.cards, []), limit: +r.lim || 3, until: r.until || '', note: r.note || '' };
+}
+const pub = m => ({ u: m.u, name: m.name, nick: m.nick, title: m.title, plans: m.plans, cards: m.cards, limit: m.limit, until: m.until });
+async function member(db, u) { const r = await db.prepare('SELECT * FROM members WHERE u=?').bind(s_(u).toLowerCase()).first(); return r ? mem(r) : null; }
+async function backup(db, what, old, t) {
+  await db.batch([
+    db.prepare('INSERT INTO backup(what,old,at) VALUES(?,?,?)').bind(what, old || '', t),
+    db.prepare('DELETE FROM backup WHERE what=? AND id NOT IN (SELECT id FROM backup WHERE what=? ORDER BY id DESC LIMIT 10)').bind(what, what)
+  ]);
+}
+async function adminAll(db) {
+  const [ms, cnt] = await db.batch([
+    db.prepare('SELECT * FROM members ORDER BY rowid'),
+    db.prepare('SELECT u, COUNT(*) n FROM invites GROUP BY u')
+  ]);
+  const used = {}; cnt.results.forEach(r => { used[r.u] = r.n; });
+  return ms.results.map(r => { const m = mem(r), o = pub(m); o.pass = m.pass; o.note = m.note; o.used = used[m.u] || 0; return o; });
+}
+async function gainsOf(db, u) {
+  const r = await db.prepare('SELECT * FROM gains WHERE u=?').bind(u).first();
+  if (!r) return { ok: true, data: null };
+  const c = J(r.data, {});
+  if (r.photo) c.photo_url = r.photo;
+  if (r.logo) c.logo_url = r.logo;
+  return { ok: true, data: c, at: r.at || '' };
+}
+
+async function doGet(db, p) {
+  if (p.get('m')) { const m = await member(db, p.get('m')); return m ? { ok: true, member: pub(m) } : { ok: false, msg: '找不到這個代號' }; }
+  const u = s_(p.get('u')).toLowerCase();
+  if (u && p.get('list')) {
+    const [m, l] = await Promise.all([member(db, u), db.prepare('SELECT s,base,title,at FROM invites WHERE u=? ORDER BY CAST(s AS INTEGER)').bind(u).all()]);
+    return { ok: true, limit: m ? m.limit : 0, list: l.results };
+  }
+  if (u && p.get('s')) {
+    const h = await db.prepare('SELECT * FROM invites WHERE u=? AND s=?').bind(u, s_(p.get('s'))).first();
+    return h ? { ok: true, base: h.base, title: h.title, data: J(h.d, null) } : { ok: false, msg: '找不到這個邀約' };
+  }
+  if (p.get('g')) return gainsOf(db, s_(p.get('g')).toLowerCase());
+  const rows = (await db.prepare('SELECT k,d FROM legacy').all()).results, data = {};
+  rows.forEach(r => { data[r.k] = J(r.d, {}); });
+  const k = p.get('k') || '';
+  return { ok: true, data: k ? (data[k] || null) : data };
+}
+
+async function doPost(db, b) {
+  const t = now_();
+  if (!b.act) {                                    // 舊版 6 個情境
+    if (b.key !== KEY) return { ok: false, msg: '密碼不對' };
+    if (!/^[a-z0-9]+$/.test(b.k || '')) return { ok: false, msg: '情境代號不對' };
+    const json = JSON.stringify(b.d || {});
+    if (json.length > CELL) return { ok: false, msg: '內容太長' };
+    const old = await db.prepare('SELECT d FROM legacy WHERE k=?').bind(b.k).first();
+    if (old) await backup(db, b.k, old.d, t);
+    await db.prepare('INSERT INTO legacy(k,d,at) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET d=excluded.d, at=excluded.at').bind(b.k, json, t).run();
+    return { ok: true, time: t };
+  }
+  const m = await member(db, b.u);
+  if (!m) return { ok: false, msg: '找不到這個代號' };
+  if (!b.pw || s_(b.pw) !== m.pass) return { ok: false, msg: '密碼不對' };
+
+  switch (b.act) {
+    case 'login': return { ok: true, member: pub(m) };
+
+    // ===== 會員管理（只有馬克）=====
+    case 'adminList':
+      if (m.u !== ADMIN) return { ok: false, msg: '只有管理者可以用' };
+      return { ok: true, list: await adminAll(db) };
+    case 'adminSave': {
+      if (m.u !== ADMIN) return { ok: false, msg: '只有管理者可以用' };
+      const x = b.member || {}, code = s_(x.u).toLowerCase();
+      if (!/^[a-z0-9][a-z0-9-]{1,29}$/.test(code)) return { ok: false, msg: '代號只能用英文小寫、數字、-（2–30 字）' };
+      if (!s_(x.name)) return { ok: false, msg: '請填名字' };
+      if (!s_(x.pass)) return { ok: false, msg: '請設密碼' };
+      const had = await db.prepare('SELECT u FROM members WHERE u=?').bind(code).first();
+      if (b.isNew && had) return { ok: false, msg: '這個代號已經有人用了' };
+      const plans = (x.plans || []).map(s_).filter(Boolean);
+      const cards = (x.cards || []).filter(c => s_(c.slug)).map(c => ({ slug: s_(c.slug).toLowerCase(), label: s_(c.label) || s_(c.slug) }));
+      await db.prepare(`INSERT INTO members(u,name,nick,title,pass,plans,cards,lim,until,note) VALUES(?,?,?,?,?,?,?,?,?,?)
+        ON CONFLICT(u) DO UPDATE SET name=excluded.name,nick=excluded.nick,title=excluded.title,pass=excluded.pass,plans=excluded.plans,cards=excluded.cards,lim=excluded.lim,until=excluded.until,note=excluded.note`)
+        .bind(code, s_(x.name), s_(x.nick), s_(x.title), s_(x.pass), JSON.stringify(plans), JSON.stringify(cards), +x.limit || 3, s_(x.until), s_(x.note)).run();
+      return { ok: true, time: t, list: await adminAll(db) };
+    }
+    case 'adminDel': {
+      if (m.u !== ADMIN) return { ok: false, msg: '只有管理者可以用' };
+      const dc = s_(b.code).toLowerCase();
+      if (dc === ADMIN) return { ok: false, msg: '不能刪自己' };
+      const row = await db.prepare('SELECT * FROM members WHERE u=?').bind(dc).first();
+      if (!row) return { ok: false, msg: '找不到這位' };
+      await backup(db, '會員（刪除）', JSON.stringify(row), t);
+      await db.prepare('DELETE FROM members WHERE u=?').bind(dc).run();
+      return { ok: true, list: await adminAll(db) };
+    }
+
+    // ===== AI 代邀 =====
+    case 'inviteSave': {
+      if (m.plans.indexOf('invite') < 0) return { ok: false, msg: '還沒開通 AI 代邀' };
+      if (BASES.indexOf(b.base) < 0) return { ok: false, msg: '情境不對' };
+      const js = JSON.stringify(b.d || {});
+      if (js.length > CELL) return { ok: false, msg: '內容太長' };
+      const list = (await db.prepare('SELECT s,title,d FROM invites WHERE u=?').bind(m.u).all()).results;
+      const hit = b.s ? list.find(y => y.s === s_(b.s)) : null;
+      if (!hit) {
+        if (list.length >= m.limit) return { ok: false, msg: '已經用了 ' + m.limit + ' 個，要再加請聯繫鈞衡舍' };
+        let n = 1; while (list.some(y => y.s === String(n))) n++;
+        await db.prepare('INSERT INTO invites(u,s,base,title,d,at) VALUES(?,?,?,?,?,?)').bind(m.u, String(n), b.base, s_(b.title).slice(0, 30), js, t).run();
+        return { ok: true, s: String(n), time: t };
+      }
+      await backup(db, m.u + '/' + hit.s, hit.d, t);
+      await db.prepare('UPDATE invites SET base=?, title=?, d=?, at=? WHERE u=? AND s=?').bind(b.base, s_(b.title || hit.title).slice(0, 30), js, t, m.u, hit.s).run();
+      return { ok: true, s: hit.s, time: t };
+    }
+    case 'inviteDel': {
+      const h = await db.prepare('SELECT d FROM invites WHERE u=? AND s=?').bind(m.u, s_(b.s)).first();
+      if (!h) return { ok: false, msg: '找不到這個邀約' };
+      await backup(db, m.u + '/' + s_(b.s) + '（刪除）', h.d, t);
+      await db.prepare('DELETE FROM invites WHERE u=? AND s=?').bind(m.u, s_(b.s)).run();
+      return { ok: true };
+    }
+
+    // ===== GAINS =====
+    case 'gainsGet': {
+      const r = await gainsOf(db, m.u);
+      if (r.data) { r.data.photo_url = r.data.photo_url || ''; r.data.logo_url = r.data.logo_url || ''; }
+      return r;
+    }
+    case 'gainsSave': {
+      if (m.plans.indexOf('gains') < 0) return { ok: false, msg: '還沒開通 GAINS 網頁' };
+      const c = b.data || {}, photo = String(c.photo_url || ''), logo = String(c.logo_url || '');
+      delete c.photo_url; delete c.logo_url;
+      const gj = JSON.stringify(c);
+      if (gj.length > CELL) return { ok: false, msg: '內容太長，請刪減一些' };
+      if (photo.length > CELL * 4) return { ok: false, msg: '照片太大' };
+      if (logo.length > CELL * 2) return { ok: false, msg: 'Logo 太大' };
+      const old = await db.prepare('SELECT data FROM gains WHERE u=?').bind(m.u).first();
+      if (old) await backup(db, m.u + '/GAINS', old.data, t);
+      await db.prepare('INSERT INTO gains(u,data,photo,logo,at) VALUES(?,?,?,?,?) ON CONFLICT(u) DO UPDATE SET data=excluded.data, photo=excluded.photo, logo=excluded.logo, at=excluded.at')
+        .bind(m.u, gj, photo, logo, t).run();
+      return { ok: true, time: t };
+    }
+  }
+  return { ok: false, msg: '不認得的動作' };
+}
+
+export default {
+  async fetch(req, env) {
+    if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    try {
+      if (req.method === 'GET') return out(await doGet(env.DB, new URL(req.url).searchParams));
+      if (req.method === 'POST') {
+        const b = J(await req.text(), null);
+        if (!b) return out({ ok: false, msg: '資料格式不對' });
+        return out(await doPost(env.DB, b));
+      }
+      return out({ ok: false, msg: '不支援' });
+    } catch (e) {
+      return out({ ok: false, msg: '後台出錯：' + (e && e.message || e) });
+    }
+  }
+};

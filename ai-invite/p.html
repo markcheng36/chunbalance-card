@@ -23,7 +23,7 @@
 <script>
 // 個人版邀約：chunbalance.com/ai-invite/p.html?u=會員代號&s=第幾個
 (function () {
-  var API = 'https://script.google.com/macros/s/AKfycbx_56N9SIkSwHRssfQOkgi_HKcTvHjMyGyZckW91BqpF4kGoDAR80EMSjaD0eQZmH9sRA/exec';
+  var API = 'https://chun-hub.a89524005-e3c.workers.dev/';
   var q = new URLSearchParams(location.search), u = (q.get('u') || '').toLowerCase(), s = q.get('s') || '';
   var cacheKey = 'ai-invite-p-' + u + '-' + s;
   function boot(j) {
@@ -32,7 +32,7 @@
     document.getElementById('wait').remove();
     window.AI_INVITE_PRESET = j.data || null;
     document.body.dataset.scenario = j.base;
-    var sc = document.createElement('script'); sc.src = 'engine.js?v=4'; document.body.appendChild(sc);
+    var sc = document.createElement('script'); sc.src = 'engine.js?v=5'; document.body.appendChild(sc);
   }
   fetch(API + '?u=' + encodeURIComponent(u) + '&s=' + encodeURIComponent(s) + '&t=' + Date.now())
     .then(function (r) { return r.json(); })

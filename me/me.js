@@ -1,5 +1,5 @@
 // 分會小幫手・個人版：共用小工具（GAINS 編輯、AI 代邀設定）
-var API = 'https://script.google.com/macros/s/AKfycbx_56N9SIkSwHRssfQOkgi_HKcTvHjMyGyZckW91BqpF4kGoDAR80EMSjaD0eQZmH9sRA/exec';
+var API = 'https://chun-hub.a89524005-e3c.workers.dev/';
 var LINE_URL = 'https://line.me/R/ti/p/@chunbalance';
 function $(id) { return document.getElementById(id); }
 function esc(v) { return String(v == null ? '' : v).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
