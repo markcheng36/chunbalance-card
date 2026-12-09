@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>鄭鴻鈞 馬克｜分會小幫手・個人版</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+:root{--red:#6b7355;--red-soft:#eef0e6;--ink:#2e2a27;--mute:#8a8178;--line:#e4dccd;--soft:#efe9de;--olive:#7e9150;--cream:#f7f3ec;--charcoal:#4a4441}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;display:flex;flex-direction:column}
+button,a,.nav,.sub{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.top{flex-shrink:0;position:relative;z-index:5}
+.cobrand{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 14px;background:#fffdf9;border-bottom:3px solid var(--red)}
+.cobrand .l,.cobrand .r{display:flex;align-items:center;gap:8px}
+.cobrand .bni{font-weight:900;color:var(--red);font-size:20px;letter-spacing:.5px;font-family:Arial,Helvetica,sans-serif;line-height:1}
+.cobrand .t,.cobrand .t2{font-size:13px;font-weight:800;color:var(--charcoal);letter-spacing:1px;white-space:nowrap}
+.cobrand .t{padding-left:8px;border-left:1px solid var(--line)}
+.cobrand img{height:36px;width:auto;display:block}
+.nav{display:flex;background:#fff;border-bottom:1px solid var(--line)}
+.nav button{flex:1;text-align:center;font-size:15px;font-weight:800;color:var(--mute);padding:12px 0 9px;border-bottom:3px solid transparent;position:relative;white-space:nowrap}
+.nav button.on{color:var(--red);border-bottom-color:var(--red)}
+.nav button.g{flex:0 0 48px;font-size:19px}
+.nav button.lk{color:#b9b0a3}
+.nav button.lk::after{content:"🔒";font-size:10px;position:absolute;top:5px;right:4px}
+.sub{display:flex;gap:8px;padding:10px 14px;background:var(--cream);overflow-x:auto;border-bottom:1px solid var(--line)}
+.sub[hidden]{display:none}
+.sub button{flex-shrink:0;font-size:14px;font-weight:800;padding:8px 14px;border-radius:20px;background:#fff;border:1px solid var(--line);color:var(--mute)}
+.sub button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sub button.lk{opacity:.55}
+main{flex:1;min-height:0;position:relative}
+iframe{border:0;width:100%;height:100%;display:block;background:var(--cream)}
+.pg{max-width:560px;margin:0 auto;padding:18px 16px 40px;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.scroll{height:100%;overflow-y:auto}
+.k{font-size:13px;color:var(--mute)}
+.h{font-size:26px;font-weight:900;margin:2px 0 12px}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px}
+.sec{font-size:13px;font-weight:900;color:var(--mute);margin-bottom:8px}
+.dead{display:flex;justify-content:space-between;background:var(--red-soft);color:var(--red);border-radius:12px;padding:11px 14px;font-size:14px;font-weight:800;margin-bottom:12px}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:54px;border-radius:16px;background:var(--red);color:#fff;font-size:17px;font-weight:900;margin-bottom:12px;text-decoration:none}
+.btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
+.btn.line{background:#06c755}
+.btn.sm{height:44px;font-size:15px}
+.spk{display:flex;gap:10px;flex-wrap:wrap}
+.spk>div{flex:1;min-width:120px;background:var(--soft);border-radius:14px;padding:12px 10px;text-align:center}
+.spk b{display:block;font-size:17px}
+.spk .av{width:50px;height:50px;border-radius:50%;background:#cbbfa9;color:#fff;font-weight:900;font-size:20px;display:grid;place-items:center;margin:0 auto 6px}
+.lb{display:flex;align-items:center;gap:8px;margin:9px 0;font-size:14px;font-weight:800}
+.lb .nm{width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb .bar{flex:1;height:12px;background:#ece4d6;border-radius:6px;overflow:hidden}
+.lb .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--olive),var(--red))}
+.lb .n{width:48px;text-align:right}
+.empty{text-align:center;color:var(--mute);padding:40px 0;font-size:14px}
+.opt{display:flex;gap:12px;align-items:center;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;width:100%;text-align:left}
+.opt .ic{width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font-size:26px;background:var(--soft);flex-shrink:0}
+.opt b{font-size:17px;display:block}.opt small{font-size:13px;color:var(--mute);line-height:1.5}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;background:#eef2e2;color:#5e6e3a;margin-left:6px;vertical-align:2px}
+.tag.r{background:var(--red-soft);color:var(--red)}
+.lock{max-width:420px;margin:30px auto;background:#fff;border:1.5px dashed #d8c9b0;border-radius:22px;padding:26px 20px;text-align:center}
+.lock .big{font-size:46px}.lock b{display:block;font-size:20px;margin:6px 0}.lock p{font-size:14px;color:var(--mute);line-height:1.7;margin-bottom:14px}
+.foot{text-align:center;font-size:12px;color:var(--mute);margin-top:18px}
+.foot a{color:var(--mute)}
+@media (min-width:700px){.cobrand{padding:10px max(24px,calc((100vw - 1100px)/2))}.cobrand .bni{font-size:26px}.cobrand .t,.cobrand .t2{font-size:16px}.cobrand img{height:44px}.nav{padding:0 max(0px,calc((100vw - 900px)/2))}.sub{justify-content:center}}
+
+.cobrand{border-bottom-color:var(--red)}
+.cobrand .ttl{font-size:15px;font-weight:900;color:var(--charcoal);letter-spacing:1px}
+.cobrand .ttl small{font-size:11px;font-weight:800;color:#fff;background:var(--red);border-radius:8px;padding:2px 7px;margin-left:6px;vertical-align:2px;letter-spacing:0}
+.cobrand .me{font-size:14px;font-weight:800;color:#8b7355;white-space:nowrap}
+.prof{display:flex;gap:14px;align-items:center}
+.prof .av{width:68px;height:68px;border-radius:50%;background:#d9cfbf center/cover no-repeat;flex-shrink:0;display:grid;place-items:center;color:#fff;font-size:26px;font-weight:900}
+.prof b{font-size:21px}.prof small{display:block;color:var(--mute);font-size:13px;margin:2px 0 4px}
+.tag.off{background:#f1ede4;color:#a8a093}
+.lk2{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #f1ede4;font-size:15px;font-weight:800}
+.lk2:last-child{border:0}.lk2 small{display:block;color:var(--mute);font-weight:400;font-size:12px;word-break:break-all}
+.cp{flex-shrink:0;font-size:13px;font-weight:800;padding:7px 12px;border-radius:10px;border:1px solid var(--line);background:#fff}
+.strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.strip img,.strip .credit{flex:0 0 62%;max-width:240px;border-radius:14px;border:1px solid var(--line);scroll-snap-align:start;background:#fff;display:block}
+.strip .credit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px;text-align:center;font-size:13px;color:var(--mute);min-height:180px}
+.strip .credit img{flex:none;width:54px;border:0;border-radius:0}.strip .credit b{color:var(--ink);font-size:15px}
+.pl{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1ede4;font-size:15px;font-weight:800}
+.pl:last-child{border:0}
+.note{font-size:13px;color:var(--mute);line-height:1.7}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:99px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="cobrand"><div class="l"><img src="../images/logo.png" alt="鈞衡舍 logo"><span class="ttl">分會小幫手<small>個人版</small></span></div>
+    <span class="me" id="meName"></span></div>
+  <nav class="nav" id="nav"></nav>
+  <div class="sub" id="sub" hidden></div>
+</div>
+<main id="main"></main>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 會員與方案 =====
+// 網址 chunbalance.com/me/?u=名片代號。plans 裡有的 header 才開通，沒有的顯示鎖頭＋加購。
+// 之後改成從後台「個人」表讀取；現在先寫在這裡。
+var PEOPLE = {
+  chunbalance: {
+    name: '鄭鴻鈞', nick: '馬克', title: '身體結構平衡教練・鈞衡舍', photo: '../images/bni-headshot-cutout-crop.png',
+    card: 'chunbalance', gains: 'https://chunbalance.com/gains.html', invite: true,
+    plans: ['card', 'anim', 'gains', 'invite'], until: ''
+  },
+  demo: { name: '示範會員', title: '只開通電子名片', card: 'chunbalance', plans: ['card'], demo: true }
+};
+var ALIAS = { 'mark-cheng': 'chunbalance', mark: 'chunbalance' };
+var LINE_URL = 'https://line.me/R/ti/p/@chunbalance';
+var LIFF = 'https://liff.line.me/2013001793-35YXoAR5?c=';
+var u = (new URLSearchParams(location.search).get('u') || 'chunbalance').toLowerCase();
+u = ALIAS[u] || u;
+var P = PEOPLE[u] || PEOPLE.chunbalance;
+if (!PEOPLE[u]) u = 'chunbalance';
+function full(p) { return p.nick ? p.name + ' ' + p.nick : p.name; }
+document.getElementById('meName').textContent = full(P);
+document.title = full(P) + '｜分會小幫手・個人版';
+
+var PLAN_NAMES = { card: '電子名片', anim: '名片動畫', gains: 'GAINS 網頁', invite: 'AI 代邀' };
+var TABS = [
+  { id: 'home', label: '首頁', free: true },
+  { id: 'card', label: '電子名片', plan: 'card', pitch: '一張 LINE 就能轉傳的滿版名片<br>服務、預約、聯絡方式一次看完',
+    subs: [['mine', '我的名片'], ['edit', '修改名片', '../card-maker.html'], ['anim', '動畫加購']] },
+  { id: 'gains', label: 'GAINS', plan: 'gains', pitch: '把你的 GAINS 表變成一頁網頁<br>121 前先傳給對方看<br>對方更快認識你、知道怎麼幫你',
+    subs: [['view', '預覽'], ['edit', '修改內容']] },
+  { id: 'invite', label: 'AI 代邀', plan: 'invite', pitch: '不好意思開口的邀請，交給 AI 小幫手<br>早餐會、121、市集、調身體…<br>每個情境一頁，改成你自己的話',
+    subs: [['all', '全部情境', '../ai-invite/index.html']] },
+  { id: 'set', label: '⚙', g: true, free: true }
+];
+function has(plan) { return !plan || P.plans.indexOf(plan) >= 0; }
+function tabOpen(t) { return t.free || has(t.plan); }
+function cardLink() { return LIFF + encodeURIComponent(P.card); }
+function myUrl() { return 'https://chunbalance.com/me/?u=' + u; }
+
+var cur = { tab: 'home', sub: '' };
+function readHash() {
+  var h = location.hash.replace('#', '').split('/');
+  var t = TABS.filter(function (x) { return x.id === h[0]; })[0] || TABS[0];
+  cur.tab = t.id;
+  cur.sub = (t.subs && t.subs.filter(function (s) { return s[0] === h[1]; })[0] || (t.subs || [])[0] || [''])[0];
+}
+function go(tab, sub) {
+  var h = '#' + tab + (sub ? '/' + sub : '');
+  if (location.hash !== h) location.hash = h; else render();
+}
+window.addEventListener('hashchange', function () { readHash(); render(); });
+
+function render() {
+  var t = TABS.filter(function (x) { return x.id === cur.tab; })[0];
+  var nav = document.getElementById('nav');
+  nav.innerHTML = TABS.map(function (x) {
+    return '<button type="button" data-t="' + x.id + '" class="' + (x.id === cur.tab ? 'on ' : '') + (x.g ? 'g ' : '') + (tabOpen(x) ? '' : 'lk') + '">' + x.label + '</button>';
+  }).join('');
+  nav.querySelectorAll('button').forEach(function (b) { b.onclick = function () { go(b.dataset.t); }; });
+
+  var sub = document.getElementById('sub');
+  var open = tabOpen(t);
+  if (t.subs && t.subs.length > 1 && open) {
+    sub.hidden = false;
+    sub.innerHTML = t.subs.map(function (s) {
+      return '<button type="button" data-s="' + s[0] + '" class="' + (s[0] === cur.sub ? 'on' : '') + '">' + s[1] + '</button>';
+    }).join('');
+    sub.querySelectorAll('button').forEach(function (b) { b.onclick = function () { go(t.id, b.dataset.s); }; });
+  } else { sub.hidden = true; sub.innerHTML = ''; }
+
+  var main = document.getElementById('main');
+  if (!open) return lockPage(main, t);
+  if (t.id === 'home') return homePage(main);
+  if (t.id === 'set') return setPage(main);
+  var s = t.subs.filter(function (x) { return x[0] === cur.sub; })[0] || t.subs[0];
+  if (t.id === 'card' && s[0] === 'mine') return cardPage(main);
+  if (t.id === 'card' && s[0] === 'anim') return animPage(main);
+  if (t.id === 'gains') return s[0] === 'view' ? gainsView(main) : gainsEdit(main);
+  frame(main, s[2], s[1]);
+}
+function frame(main, src, title) {
+  if (main.dataset.src !== src) { main.dataset.src = src; main.innerHTML = '<iframe src="' + src + '" title="' + title + '"></iframe>'; }
+}
+function page(main, html) { main.dataset.src = ''; main.innerHTML = '<div class="pg">' + html + '<div class="foot">分會小幫手・個人版 by 鈞衡舍</div></div>'; bindCopy(main); }
+function esc(v) { return String(v == null ? '' : v).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
+function linkRow(title, sub, url) {
+  return '<div class="lk2"><span>' + title + '<small>' + esc(sub || url) + '</small></span><button type="button" class="cp" data-copy="' + esc(url) + '">複製</button></div>';
+}
+var tt;
+function toast(msg) { var t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(function () { t.classList.remove('on'); }, 1800); }
+function bindCopy(root) {
+  root.querySelectorAll('[data-copy]').forEach(function (b) {
+    b.onclick = function () {
+      var v = b.dataset.copy;
+      (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(function () { toast('已複製連結'); }, function () { prompt('長按複製', v); });
+    };
+  });
+}
+
+function lockPage(main, t) {
+  main.dataset.src = '';
+  main.innerHTML = '<div class="scroll"><div class="lock"><div class="big">🔒</div><b>' + t.label + ' 是加值方案</b><p>' + (t.pitch || '') + '</p>' +
+    '<a class="btn ghost" href="?u=chunbalance#' + t.id + '">看馬克的範例</a>' +
+    '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">加官方 LINE「鈞衡舍」詢問加購</a></div></div>';
+}
+
+// ===== 首頁 =====
+function homePage(main) {
+  var av = P.photo ? '<div class="av" style="background-image:url(' + P.photo + ')"></div>' : '<div class="av">' + esc(P.name.slice(0, 1)) + '</div>';
+  var tags = ['card', 'gains', 'invite'].map(function (k) { return '<span class="tag' + (has(k) ? '' : ' off') + '">' + PLAN_NAMES[k] + '</span>'; }).join('');
+  var links = '';
+  if (has('card')) links += linkRow('電子名片', 'LINE 分享連結', cardLink());
+  if (has('gains') && P.gains) links += linkRow('GAINS 個人網頁', '', P.gains);
+  if (has('invite') && P.invite) {
+    links += linkRow('AI 代邀・BNI 早餐會', '傳給來賓的邀請頁', 'https://chunbalance.com/ai-invite/bni.html');
+    links += linkRow('AI 代邀・121 一對一', '約會員一對一', 'https://chunbalance.com/ai-invite/121.html');
+  }
+  var h = '<div class="card prof">' + av + '<div><b>' + esc(full(P)) + '</b><small>' + esc(P.title || '') + '</small>' + tags + '</div></div>';
+  if (links) h += '<div class="card"><div class="sec">我的連結</div>' + links + '</div>';
+  if (has('card')) h += '<a class="btn" href="' + cardLink() + '">在 LINE 分享我的電子名片</a>';
+  page(main, h);
+}
+
+// ===== 電子名片 =====
+var cardData = null;
+function cardPage(main) {
+  page(main, '<div class="k">左右滑看全部，最後一張是「我也想做一張」</div><div class="h">我的名片</div><div class="card"><div class="strip" id="strip"><div class="empty">載入名片中…</div></div></div>' +
+    '<a class="btn line" href="' + cardLink() + '">在 LINE 分享名片</a>' +
+    '<button type="button" class="btn ghost" data-copy="' + esc(cardLink()) + '">複製分享連結</button>' +
+    '<a class="btn ghost" href="#card/edit">修改名片內容</a>' +
+    '<div class="card note">修改後按下載，把壓縮檔傳給官方 LINE「鈞衡舍」，確認後上架，大約 1 天內更新。</div>');
+  var show = function (d) {
+    var el = document.getElementById('strip'); if (!el) return;
+    if (!d || !d.cards) { el.innerHTML = '<div class="empty">名片還沒上架</div>'; return; }
+    el.innerHTML = d.cards.map(function (c) { return '<img src="' + esc(c.image) + '" alt="" loading="lazy">'; }).join('') +
+      '<div class="credit"><img src="../images/logo.png" alt=""><b>想要一張這樣的名片？</b>電子名片製作：鈞衡舍<span class="tag">我也想做一張</span></div>';
+  };
+  if (cardData) return show(cardData);
+  fetch('../clients/' + encodeURIComponent(P.card) + '/card.json').then(function (r) { return r.ok ? r.json() : null; })
+    .catch(function () { return null; }).then(function (d) { cardData = d; show(d); });
+}
+function animPage(main) {
+  var on = has('anim');
+  page(main, '<div class="k">名片加購</div><div class="h">名片動畫</div>' +
+    '<div class="card"><div class="pl">目前狀態<span class="tag' + (on ? '' : ' off') + '">' + (on ? '已開通' : '未開通') + '</span></div></div>' +
+    '<div class="card note">讓名片的圖片動起來（字浮出、按鈕閃一下）。<br>每張動畫控制在 300KB 以內，LINE 裡打開不卡頓。<br>' +
+    (on ? '要換動畫效果，傳訊息給官方 LINE「鈞衡舍」。' : '想加購，傳訊息給官方 LINE「鈞衡舍」。') + '</div>' +
+    '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">加官方 LINE「鈞衡舍」' + (on ? '' : '詢問加購') + '</a>');
+}
+
+// ===== GAINS =====
+function gainsView(main) {
+  if (!P.gains) return page(main, '<div class="h">GAINS 網頁</div><div class="card note">你的 GAINS 網頁製作中，完成後會出現在這裡。</div>');
+  frame(main, P.gains.replace('https://chunbalance.com/', '../'), 'GAINS 網頁');
+}
+function gainsEdit(main) {
+  var h = '<div class="k">GAINS 網頁</div><div class="h">修改內容</div>' +
+    '<div class="card note">把要改的地方（哪一段、改成什麼）傳給官方 LINE「鈞衡舍」，<br>確認後更新，網址不會變。</div>' +
+    '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">傳給官方 LINE「鈞衡舍」</a>';
+  if (P.gains) h += '<button type="button" class="btn ghost" data-copy="' + esc(P.gains) + '">複製網頁連結</button>';
+  page(main, h);
+}
+
+// ===== ⚙ 我的設定 =====
+function setPage(main) {
+  var plans = ['card', 'anim', 'gains', 'invite'].map(function (k) {
+    return '<div class="pl">' + PLAN_NAMES[k] + '<span class="tag' + (has(k) ? '' : ' off') + '">' + (has(k) ? '已開通' : '未開通') + '</span></div>';
+  }).join('');
+  page(main, '<div class="h">我的設定</div>' +
+    '<div class="card"><div class="pl">名片代號<span>' + esc(u) + '</span></div><div class="pl">方案到期<span>' + esc(P.until || '—') + '</span></div></div>' +
+    '<div class="card"><div class="sec">我的工具網址</div>' + linkRow('這一頁', '', myUrl()) + '</div>' +
+    '<div class="card"><div class="sec">我的方案</div>' + plans + '</div>' +
+    '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">加官方 LINE「鈞衡舍」問加購</a>');
+}
+
+readHash();
+render();
+</script>
+</body>
+</html>
