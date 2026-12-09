@@ -35,3 +35,11 @@ details.sec summary{font-size:17px;font-weight:900;padding:10px 0;cursor:pointer
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick button{font:inherit;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:10px;font-weight:800;cursor:pointer}
 .pick button.on{border-color:var(--ol);background:#eef0e6}.pick small{display:block;font-weight:400}
 .meter{font-size:14px;font-weight:800;color:var(--ol)}
+
+/* GAINS 匯入 */
+.card.imp{border:1.5px dashed #b9c49a;background:#fbfcf6}.card.imp.done{border-style:solid;background:#f6f8ef}
+.fld.got{border-left:4px solid #7e9150;padding-left:10px;background:#f6f8ef}
+.fld.miss{border-left:4px solid #e0954f;padding-left:10px;background:#fff8f1}
+.tg2{display:inline-block;margin-left:6px;font-size:11px;font-weight:800;padding:1px 8px;border-radius:10px;background:#fde3cc;color:#a4541c;vertical-align:1px}
+.tg2.ok{background:#e3ebcf;color:#4f5f2c}
+.hint{font-size:12.5px;color:#a4541c;line-height:1.6;margin:2px 0 6px}
