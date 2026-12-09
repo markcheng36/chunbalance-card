@@ -15,6 +15,9 @@
 .tot .tg b{display:block;font-size:30px;font-weight:900;line-height:1.2}
 .tot .tg b small{font-size:15px;color:#bdb3a4;font-weight:700}
 .tot .tg span{font-size:12px;color:#d9d1c3}
+.tot .tp{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.15);text-align:center;font-size:14px;color:#e9e2d5}
+.tot .tp b{font-size:22px;color:#fff;margin:0 2px}
+.tot .tp small{display:block;font-size:12px;color:#bdb3a4;margin-top:2px}
 .tot .tn{font-size:12px;color:#ffc56b;margin-top:8px;text-align:center}
 </style>
 </head>
@@ -55,6 +58,7 @@ function render() {
     if (rows.length) h += '<div class="tot"><div class="tl">全分會' + (S.scope === 'month' ? '本月' : '本週') + '合計</div>' +
       '<div class="tg"><div><b>' + T.refs + '</b><span>引薦單</span></div><div><b>' + T.oto + '</b><span>一對一</span></div>' +
       '<div><b>' + T.sub + '<small>/' + T.exp + '</small></b><span>已交</span></div></div>' +
+      '<div class="tp" id="tp">抽獎籤數計算中…</div>' +
       (T.pend ? '<div class="tn">另有 ' + T.pend + ' 筆待確認，確認後才算進來</div>' : '') + '</div>';
     rows.forEach(function (x, k) {
       h += '<div class="lb' + (k === 0 && x.total > 0 ? ' first' : '') + (x.group === mine ? ' me' : '') + '" data-g="' + esc(x.group) + '">' +
@@ -75,17 +79,34 @@ function render() {
     h += '<div class="card" style="margin-top:18px;font-size:13px;line-height:1.7;color:#555">🏆 每月第一名 <b style="color:var(--ink)">現金 2,000 元</b><br>' +
       '小組分數＝組員個人 KPI 加總 ÷ 小組人數 ＋ 小組加分<br>沒交的人以 0 分計，仍算在人數裡。個人分數＝引薦×10＋一對一×10＋個人加分（邀約來賓、綠燈、轉換）。</div></div>';
     $('app').innerHTML = h;
+    if (rows.length) poolTotal(list, cur, T.refs);
     document.querySelectorAll('.seg button').forEach(function (b) { b.onclick = function () { S.scope = b.dataset.s; render(); }; });
     $('prev').onclick = function () { if (i > 0) { set(list[i - 1]); render(); } };
     $('next').onclick = function () { if (i < list.length - 1) { set(list[i + 1]); render(); } };
 
   });
 }
+// 抽獎籤數＝引薦總數扣掉專講人的引薦（和抽獎頁同一套算法）
+function poolTotal(list, cur, allRefs) {
+  var dates = S.scope === 'month' ? S.init.meetings.filter(function (d) { return d.slice(0, 7) === cur; }) : [cur];
+  Promise.all(dates.map(function (d) { return api({ a: 'pool', meeting: d, onePrize: false }); })).then(function (rs) {
+    if (!$('tp')) return;
+    var tk = 0, sp = [];
+    rs.forEach(function (r) {
+      if (!r.ok) return;
+      (r.entries || []).forEach(function (e) { tk += e.tickets; });
+      (r.speakers || []).forEach(function (n) { if (sp.indexOf(n) < 0) sp.push(n); });
+    });
+    var cut = allRefs - tk;
+    $('tp').innerHTML = '抽獎籤數 <b>' + tk + '</b> 籤' +
+      (sp.length ? '<small>（扣掉專講人 ' + esc(sp.map(dn).join('、')) + ' 的 ' + cut + ' 張引薦）</small>' : '<small>（還沒設定專講人）</small>');
+  });
+}
 function set(v) { if (S.scope === 'month') S.month = v; else S.meeting = v; }
 demoBar(); nav('rank.html');
 (function () { var d = new Date(), m = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); S.pre = { month: m, p: api({ a: 'rank', month: m }) }; })();
 api({ a: 'init' }).then(function (r) {
-  S.init = r;
+  S.init = r; setNicks(r.members);
   S.meeting = r.meeting ? r.meeting.date : (r.meetings[r.meetings.length - 1] || '');
   S.month = S.meeting.slice(0, 7);
   render();
