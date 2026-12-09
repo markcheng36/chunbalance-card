@@ -51,13 +51,17 @@ function render() {
       '<button id="prev" style="font-size:22px;padding:4px 12px;color:' + (i > 0 ? 'var(--ink)' : '#ddd') + '">‹</button>' +
       '<b style="font-size:17px">' + label + '</b>' +
       '<button id="next" style="font-size:22px;padding:4px 12px;color:' + (i < list.length - 1 ? 'var(--ink)' : '#ddd') + '">›</button></div>';
+    // 應交次數只算到這週為止（還沒開的例會不算），不然本月會變成「21/88」這種怪數字
+    var curM = S.init.meeting ? S.init.meeting.date : '9999';
+    var nExp = S.scope === 'month' ? S.init.meetings.filter(function (d) { return d.slice(0, 7) === cur && d <= curM; }).length : 1;
+    rows.forEach(function (x) { x.expected = x.size * nExp; });
     // 整個分會的總數（已計分的）
     var T = { refs: 0, oto: 0, sub: 0, exp: 0, pend: 0 };
     rows.forEach(function (x) { T.refs += x.refs; T.oto += x.oto; T.sub += x.submitted; T.exp += x.expected;
       (x.people || []).forEach(function (p) { if (p.pending) T.pend++; }); });
     if (rows.length) h += '<div class="tot"><div class="tl">全分會' + (S.scope === 'month' ? '本月' : '本週') + '合計</div>' +
       '<div class="tg"><div><b>' + T.refs + '</b><span>引薦單</span></div><div><b>' + T.oto + '</b><span>一對一</span></div>' +
-      '<div><b>' + T.sub + '<small>/' + T.exp + '</small></b><span>已交</span></div></div>' +
+      '<div><b>' + T.sub + '<small>/' + T.exp + '</small></b><span>' + (S.scope === 'month' ? '已交（人次）' : '已交') + '</span></div></div>' +
       '<div class="tp" id="tp">抽獎籤數計算中…</div>' +
       (T.pend ? '<div class="tn">另有 ' + T.pend + ' 筆待確認，確認後才算進來</div>' : '') + '</div>';
     rows.forEach(function (x, k) {
