@@ -48,7 +48,7 @@ textarea{min-height:110px;resize:vertical}
 .cards{display:flex;flex-direction:column;gap:14px;align-items:center}
 .bub{border-radius:16px;overflow:hidden;background:#3a362f;max-width:100%}
 .bub canvas{display:block;width:100%;height:auto}
-.bub .credit{background:var(--cbg,#f3f2ee);color:#8b8478;font-size:10px;text-align:center;padding:7px 4px}
+.bub.credit-bub{display:flex;flex-direction:column;background:#f3f2ee}.credit-bub .cb-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:20px;text-align:center;color:#3a362f}.credit-bub img{width:56px}.credit-bub b{font-size:15px}.credit-bub small{font-size:11px;color:#8b8478;line-height:1.6}.credit-bub .cb-btn{height:44px;display:flex;align-items:center;justify-content:center;background:#6b7355;color:#fff;font-weight:700;font-size:13px}
 .bub img.own{display:block;width:100%;object-fit:cover}
 .oi{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:8px}
 .oi b{font-size:14px}.oi input{font-size:13px;padding:6px 0;border:0;background:none;min-width:0;width:100%}
@@ -396,9 +396,10 @@ function render () {
       c.btns.forEach(x => { const e = document.createElement('div'); e.style.background = x.color; e.textContent = x.text; bar.appendChild(e) })
       b.appendChild(bar)
     }
-    if (c === cards[cards.length - 1]) { const cr = document.createElement('div'); cr.className = 'credit'; cr.style.setProperty('--cbg', THEMES[d.theme].bg); cr.textContent = CREDIT.text; b.appendChild(cr) }
     box.appendChild(b)
   }
+  // 最後多一張「我也想做一張」卡（跟 LINE 上一樣）
+  { const b = document.createElement('div'); b.className = 'bub credit-bub'; b.style.width = w + 'px'; b.innerHTML = '<div class="cb-body"><img src="images/logo.png" alt=""><b>想要一張這樣的名片？</b><small>電子名片製作：鈞衡舍<br>自己填資料，幾分鐘完成</small></div><div class="cb-btn">我也想做一張</div>'; box.appendChild(b); const h = Math.max(...[...box.children].slice(0, -1).map(x => x.offsetHeight), 0); if (h) b.style.minHeight = h + 'px' }
   save(d)
   updateLink()
   if (!F('btnEditor').contains(document.activeElement)) renderEditor()
