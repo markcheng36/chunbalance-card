@@ -97,38 +97,38 @@ textarea{min-height:110px;resize:vertical}
   <section class="panel">
     <h2>1. 客人資料</h2>
     <div class="row2">
-      <div><label>名字 *</label><input type="text" id="name" placeholder="林小美"></div>
-      <div><label>小名／英文名</label><input type="text" id="nick" placeholder="Amy"></div>
+      <div><label>名字 *</label><input type="text" id="name" placeholder="鄭鴻鈞"></div>
+      <div><label>小名／英文名</label><input type="text" id="nick" placeholder="馬克"></div>
     </div>
     <div class="row2">
-      <div><label>頭銜</label><input type="text" id="title" placeholder="芳療師"></div>
-      <div><label>店名／品牌</label><input type="text" id="brand" placeholder="小美芳療工作室"></div>
+      <div><label>頭銜</label><input type="text" id="title" placeholder="身體結構平衡教練"></div>
+      <div><label>店名／品牌</label><input type="text" id="brand" placeholder="鈞衡舍"></div>
     </div>
-    <label>一句話標語</label><input type="text" id="slogan" placeholder="讓香氣陪你好好休息">
+    <label>一句話標語</label><input type="text" id="slogan" placeholder="站得穩才走得久">
     <label>照片（建議正方形、臉在中間）</label><input type="file" id="photo" accept="image/*">
     <label>名片代號 *（不能跟別人重複）</label>
-    <input type="text" id="slug" placeholder="例如 amy-lin" autocapitalize="off" autocomplete="off" spellcheck="false">
-    <p class="hint" style="margin:6px 0 0">這是你這張名片專屬的英文名字，用來分辨每個人的名片。建議用<b>名字拼音</b>或<b>店名英文</b>，例如 amy-lin、xiaomei-spa。只能用英文小寫、數字和 -（大寫和空白會自動轉換）。</p>
+    <input type="text" id="slug" placeholder="例如 mark-cheng" autocapitalize="off" autocomplete="off" spellcheck="false">
+    <p class="hint" style="margin:6px 0 0">這是你這張名片專屬的英文名字，用來分辨每個人的名片。建議用<b>名字拼音</b>或<b>店名英文</b>，例如 mark-cheng、chunbalance。只能用英文小寫、數字和 -（大寫和空白會自動轉換）。</p>
     <p class="hint" id="slugMsg" style="margin:4px 0 0;font-weight:700"></p>
   </section>
 
   <section class="panel">
     <h2>2. 服務項目 <small>一行一個，最多 5 個；空白就不做這張卡</small></h2>
-    <textarea id="services" placeholder="精油按摩&#10;芳療諮詢&#10;客製精油"></textarea>
-    <label>預約連結（有填就多一顆「點擊預約」）</label><input type="url" id="book" placeholder="https://">
+    <textarea id="services" placeholder="結構調整&#10;運動按摩&#10;運動訓練&#10;能量平衡&#10;足弓平衡"></textarea>
+    <label>預約連結（有填就多一顆「點擊預約」）</label><input type="url" id="book" placeholder="https://chunbalance.com/book.html">
   </section>
 
   <section class="panel">
     <h2>3. 聯絡方式</h2>
     <div class="row2">
-      <div><label>官方 LINE *（連結或 @ID 都可以）</label><input type="url" id="line" placeholder="https://line.me/R/ti/p/@xxxx"></div>
-      <div><label>電話</label><input type="tel" id="tel" placeholder="0912-345-678"></div>
+      <div><label>官方 LINE *（連結或 @ID 都可以）</label><input type="url" id="line" placeholder="@chunbalance"></div>
+      <div><label>電話</label><input type="tel" id="tel" placeholder="0928-058-314"></div>
     </div>
     <div class="row2">
-      <div><label>IG 連結</label><input type="url" id="ig" placeholder="https://www.instagram.com/..."></div>
-      <div><label>FB 連結</label><input type="url" id="fb" placeholder="https://www.facebook.com/..."></div>
+      <div><label>IG 連結</label><input type="url" id="ig" placeholder="https://www.instagram.com/chunbalance"></div>
+      <div><label>FB 連結</label><input type="url" id="fb" placeholder="https://www.facebook.com/chunbalance"></div>
     </div>
-    <label>官網連結</label><input type="url" id="web" placeholder="https://">
+    <label>官網連結</label><input type="url" id="web" placeholder="https://chunbalance.com">
   </section>
 
   <section class="panel">
@@ -499,7 +499,7 @@ F('dl').onclick = async () => {
   clearErr()
   const errs = []
   if (!d.name) errs.push(['name', '請填名字'])
-  if (!d.slug) errs.push(['slug', '請填名片代號（例如 amy-lin）'])
+  if (!d.slug) errs.push(['slug', '請填名片代號（例如 mark-cheng）'])
   else if (!slugOk(d.slug)) errs.push(['slug', '名片代號只能用英文小寫、數字和 -，至少 2 個字'])
   else if (await slugTaken(d.slug)) errs.push(['slug', `「${d.slug}」已經有人用了，請換一個`])
   if (!d.line) errs.push(['line', '請填官方 LINE 連結或 @ID'])
