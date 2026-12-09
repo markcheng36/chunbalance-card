@@ -156,3 +156,6 @@ body{background:var(--cream)}
 body.dk{background:#26221f}
 .dk .cobrand{background:#2e2a27;border-bottom-color:var(--red)}.dk .cobrand .t,.dk .cobrand .t2{color:#e9e2d5}.dk .cobrand .t{border-color:#4a4441}
 .dk .cobrand img{background:#f7f3ec;border-radius:8px;padding:2px 4px;box-sizing:content-box;height:38px}
+
+/* 嵌在 hub 外框裡：拿掉底部選單留白 */
+.embed body{padding-bottom:24px!important}

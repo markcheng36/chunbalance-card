@@ -2,6 +2,9 @@
 // 後台網址：部署 Apps Script 後，把 /exec 網址貼在這裡。空白＝示範模式（資料只存在這台裝置）
 var API_URL = 'https://script.google.com/macros/s/AKfycby26qMP-vzufsohbZF1F2v_uuBifWNyKuRmjSMoLcwspytD-2PPzE0G-LzHAfcVFgHE9A/exec';
 
+// 放在分會工具網站（hub/）的框框裡時：不顯示自己的抬頭和底部選單，由外框負責
+var EMBED = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
+if (EMBED) document.documentElement.className += ' embed';
 var DEMO = !API_URL || /[?&]demo=1/.test(location.search);
 var DEMO_KEY = 'daheng-kpi-demo-v1';
 
@@ -138,6 +141,7 @@ function dn(name) { return NICK[name] ? name + '（' + NICK[name] + '）' : name
 function getPass() { try { return localStorage.getItem('daheng-kpi-pass') || ''; } catch (e) { return ''; } }
 function setPass(p) { try { localStorage.setItem('daheng-kpi-pass', p); } catch (e) {} }
 function nav(active) {
+  if (EMBED) return;
   var items = [['index.html', '上傳'], ['rank.html', '排名'], ['leader.html', '小組長'], ['draw.html', '抽獎'], ['admin.html', '後台']];
   var n = document.createElement('nav');
   n.className = 'tabbar';
@@ -147,6 +151,7 @@ function nav(active) {
 }
 // 聯名抬頭：BNI 大恆白金分會 × 鈞衡舍
 function cobrand() {
+  if (EMBED) return;
   if (document.querySelector('.cobrand')) return;
   var c = document.createElement('div');
   c.className = 'cobrand';
