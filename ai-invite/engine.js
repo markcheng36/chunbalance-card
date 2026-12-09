@@ -92,7 +92,7 @@
     }
     x[ks[ks.length - 1]] = v;
   }
-  window.AIInvite = { pack, unpack, diff, apply, clone, loadSaved, save, hasApi: !!API };
+  window.AIInvite = { pack, unpack, diff, apply, clone, loadSaved, save, hasApi: !!API, API };
 
   const key = document.body.dataset.scenario;
   if (!key) return; // 編輯頁只用上面的工具
@@ -353,7 +353,7 @@
     let d = null;
     const p = new URLSearchParams(location.search).get("d");
     if (p) { try { d = await unpack(p); } catch (e) { d = null; } }
-    if (!d) d = await loadSaved(key);
+    if (!d) d = window.AI_INVITE_PRESET !== undefined ? window.AI_INVITE_PRESET : await loadSaved(key);   // 個人版：p.html 先讀好
     S = d ? apply(base, d) : clone(base);
     WHO = S.who || "";
     document.title = fillPlain(S.brand);

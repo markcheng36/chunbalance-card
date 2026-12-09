@@ -53,7 +53,7 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
 </head>
 <body data-editor="1">
 <div class="wrap">
-  <a class="back" href="./">← 回到全部邀約</a>
+  <a class="back" id="back" href="./">← 回到全部邀約</a>
   <h1 id="h">編輯邀約內容</h1>
   <p class="hint">改好後按「儲存」。之後任何人打開這個邀約的網址，看到的都是你存好的版本，下次回來也會接著改。<br>
   可以用的代號：<code>{who}</code> 邀請人名字、<code>{a}</code><code>{b}</code><code>{c}</code> 第一、二、三題的答案、<code>{n}</code> 按「不要」的次數。多行的欄位，一行就是一句。</p>
@@ -69,17 +69,21 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
 </div><div class="link" id="link"></div></div>
 
 <script src="scenarios.js?v=3"></script>
-<script src="engine.js?v=3"></script>
+<script src="engine.js?v=4"></script>
 <script>
 (function () {
   const FILES = { date: "date", body: "body", bni: "bni", volunteer: "volunteer", market: "market", one21: "121" };
   const params = new URLSearchParams(location.search);
-  const key = FILES[params.get("k")] ? params.get("k") : "date";
-  const BASE = window.AI_INVITE_DEFAULTS[key];
-  const PW = "ai-invite-pw";
-  let S = AIInvite.clone(BASE);
+  // 個人版：edit.html?u=會員代號&s=第幾個（存到該會員自己的邀約，密碼跟工具網站同一組）
+  const U = (params.get("u") || "").toLowerCase(), SL = params.get("s") || "", PERSONAL = !!(U && SL);
+  let key = FILES[params.get("k")] ? params.get("k") : "date";
+  let BASE = window.AI_INVITE_DEFAULTS[key];
+  const PW = PERSONAL ? "me-pw-" + U : "ai-invite-pw";
+  let S = AIInvite.clone(BASE), TITLE = "";
   let resetArmed = false, dirty = false, saving = false;
-  const pageUrl = new URL(FILES[key] + ".html", location.href).toString();
+  let pageUrl = PERSONAL ? new URL("p.html?u=" + encodeURIComponent(U) + "&s=" + encodeURIComponent(SL), location.href).toString()
+                         : new URL(FILES[key] + ".html", location.href).toString();
+  if (PERSONAL) document.getElementById("back").href = "../me/invite.html?u=" + encodeURIComponent(U);
 
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let uid = 0;
@@ -95,8 +99,9 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
   function sec(title, body, open) { return "<details" + (open ? " open" : "") + "><summary>" + title + '</summary><div class="sec">' + body + "</div></details>"; }
   function render() {
     uid = 0;
-    document.getElementById("h").textContent = "編輯：" + BASE.label;
+    document.getElementById("h").textContent = "編輯：" + (TITLE || BASE.label);
     let h = "";
+    if (PERSONAL) h += sec("這個邀約的名稱", '<label for="titleIn">只有你看得到，用來分辨是哪個場合（例：週三早餐會、板橋市集）<input id="titleIn" maxlength="30" value="' + esc(TITLE) + '"></label>', true);
     h += sec("基本設定", field("邀請人名字（填進 {who}）", "who") + field("左上角名稱", "brand"), true);
     h += sec("開場對話", field("開場的幾句話", "intro", false, true) + field("主要問題", "ask", true) + field("問題下方的小字", "sub0"));
     h += sec("按不到的「不要」", field("「不要」按鈕依序變成（6 行）", "noText", false, true) +
@@ -135,7 +140,9 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
   document.getElementById("preview").href = pageUrl;
 
   document.getElementById("form").addEventListener("input", e => {
-    const el = e.target; if (!el.dataset.path) return;
+    const el = e.target;
+    if (el.id === "titleIn") { TITLE = el.value.trim(); dirty = true; showState("有改動還沒儲存", true); return; }
+    if (!el.dataset.path) return;
     if (el.dataset.lines) {
       const arr = el.value.split("\n"); while (arr.length > 1 && !arr[arr.length - 1].trim()) arr.pop();
       setPath(el.dataset.path, arr);
@@ -151,7 +158,10 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
     if (!pw) { pwRow.hidden = false; pwIn.focus(); status.textContent = "第一次儲存，請先輸入密碼。"; return; }
     saving = true; status.textContent = "儲存中…";
     try {
-      const j = await AIInvite.save(key, AIInvite.diff(BASE, S), pw);
+      const j = PERSONAL
+        ? await fetch(AIInvite.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ act: "inviteSave", u: U, pw: pw, s: SL, base: key, title: TITLE, d: AIInvite.diff(BASE, S) }) }).then(r => r.json())
+        : await AIInvite.save(key, AIInvite.diff(BASE, S), pw);
       if (j.ok) {
         setPw(pw); pwRow.hidden = true; dirty = false;
         status.textContent = "已儲存（" + j.time + "）。打開網址就是這個版本。";
@@ -175,7 +185,15 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
 
   (async function init() {
     status.textContent = "讀取已儲存的內容…";
-    const d = await AIInvite.loadSaved(key, 6000);
+    let d = null;
+    if (PERSONAL) {
+      try {
+        const j = await fetch(AIInvite.API + "?u=" + encodeURIComponent(U) + "&s=" + encodeURIComponent(SL) + "&t=" + Date.now()).then(r => r.json());
+        if (!j.ok || !window.AI_INVITE_DEFAULTS[j.base]) { status.textContent = "找不到這個邀約。"; return; }
+        key = j.base; BASE = window.AI_INVITE_DEFAULTS[key]; S = AIInvite.clone(BASE); TITLE = j.title || ""; d = j.data;
+        if (d && !Object.keys(d).length) d = null;
+      } catch (e) { status.textContent = "讀取失敗，請重新整理。"; return; }
+    } else d = await AIInvite.loadSaved(key, 6000);
     if (d) S = AIInvite.apply(BASE, d);
     render();
     status.textContent = d ? "這是你上次儲存的版本。" : "目前是預設內容。";

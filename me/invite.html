@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>AI 代邀設定｜分會小幫手</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="me.css">
+</head>
+<body>
+<div class="pg" id="app"><div class="empty">載入中…</div></div>
+<div class="toast" id="toast"></div>
+<script src="../ai-invite/scenarios.js?v=3"></script>
+<script src="me.js"></script>
+<script>
+// AI 代邀設定：每位會員自己建立邀約（選情境＋取名字），基礎版 3 個，再多要加購（上限在後台「會員」表）
+var U = param('u'), M = null, LIST = [], LIMIT = 3, NEW = null;
+var BASES = [['bni', '☕', 'BNI 早餐會', '邀來賓參加例會'], ['one21', '🤝', '121 一對一', '約會員一對一'], ['market', '🛍️', '市集', '邀人來攤位'],
+             ['body', '💆', '邀客人預約', '邀朋友來找你（可改成你的服務）'], ['volunteer', '🙋', '活動／志工', '邀人一起參加活動'], ['date', '💌', '約會', '好玩用']];
+function baseOf(k) { return BASES.filter(function (b) { return b[0] === k; })[0] || ['', '✨', k, '']; }
+function url(s) { return 'https://chunbalance.com/ai-invite/p.html?u=' + encodeURIComponent(U) + '&s=' + encodeURIComponent(s); }
+function load() {
+  get('u=' + encodeURIComponent(U) + '&list=1').then(function (r) {
+    if (!r.ok) return $('app').innerHTML = '<div class="empty">' + esc(r.msg) + '</div>';
+    LIST = r.list; LIMIT = r.limit; draw();
+  });
+}
+function draw() {
+  var full = LIST.length >= LIMIT;
+  var h = '<div class="k">' + esc(M.name) + '</div><div class="h">AI 代邀小幫手</div>' +
+    '<div class="card note">每個場合一個邀請網頁（「不要」按鈕會躲），改成你自己的話，把連結傳給對方。<br><span class="meter">已用 ' + LIST.length + ' / ' + LIMIT + ' 個</span></div>';
+  LIST.forEach(function (x) {
+    var b = baseOf(x.base);
+    h += '<div class="it"><div class="ic">' + b[1] + '</div><div class="tx"><b>' + esc(x.title || b[2]) + '</b><small>' + esc(b[2]) + (x.at ? '・' + esc(x.at.slice(5, 16)) : '') + '</small></div><div class="acts">' +
+      '<a class="mini" href="../ai-invite/edit.html?u=' + encodeURIComponent(U) + '&s=' + encodeURIComponent(x.s) + '">編輯</a>' +
+      '<a class="mini" href="' + url(x.s) + '" target="_blank" rel="noopener">開啟</a>' +
+      '<button type="button" class="mini" data-copy="' + esc(url(x.s)) + '">複製連結</button>' +
+      '<button type="button" class="mini del" data-del="' + esc(x.s) + '">刪除</button></div></div>';
+  });
+  if (!full) {
+    h += '<div class="card"><div class="h" style="font-size:19px">＋ 新增一個邀約</div><label>1. 選一個情境當底稿</label><div class="pick">' +
+      BASES.map(function (b) { return '<button type="button" data-b="' + b[0] + '" class="' + (NEW && NEW.base === b[0] ? 'on' : '') + '">' + b[1] + ' ' + b[2] + '<small>' + b[3] + '</small></button>'; }).join('') + '</div>' +
+      '<label for="nt">2. 取個名字（哪個場合／地點，只有你看得到）</label><input id="nt" maxlength="30" placeholder="例：週三大恆早餐會、板橋市集" value="' + esc(NEW ? NEW.title : '') + '">' +
+      '<button type="button" class="btn" id="add">建立，開始改內容</button></div>';
+  } else {
+    h += '<div class="card note">基礎版可以設 ' + LIMIT + ' 個。想再多一個場合，找鈞衡舍加購（每多一個另計）。' +
+      '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">加官方 LINE「鈞衡舍」詢問加購</a></div>';
+  }
+  $('app').innerHTML = h;
+  document.querySelectorAll('[data-b]').forEach(function (b) { b.onclick = function () { NEW = { base: b.dataset.b, title: $('nt').value }; draw(); }; });
+  document.querySelectorAll('[data-copy]').forEach(function (b) { b.onclick = function () {
+    (navigator.clipboard ? navigator.clipboard.writeText(b.dataset.copy) : Promise.reject()).then(function () { toast('已複製連結'); }, function () { prompt('長按複製', b.dataset.copy); }); }; });
+  document.querySelectorAll('[data-del]').forEach(function (b) {
+    var armed = false;
+    b.onclick = function () {
+      if (!armed) { armed = true; b.textContent = '再按確認'; setTimeout(function () { armed = false; b.textContent = '刪除'; }, 3000); return; }
+      busy(b, true);
+      post({ act: 'inviteDel', u: U, pw: getPw(U), s: b.dataset.del }).then(function (r) { if (!r.ok) { busy(b, false); return toast(r.msg); } toast('已刪除'); load(); });
+    };
+  });
+  if ($('add')) $('add').onclick = function () {
+    var t = $('nt').value.trim();
+    if (!NEW) return toast('先選一個情境');
+    if (!t) return toast('取個名字，之後比較好找');
+    var btn = this; busy(btn, true);
+    post({ act: 'inviteSave', u: U, pw: getPw(U), base: NEW.base, title: t, d: { who: M.nick || M.name } }).then(function (r) {
+      if (!r.ok) { busy(btn, false); return toast(r.msg); }
+      location.href = '../ai-invite/edit.html?u=' + encodeURIComponent(U) + '&s=' + encodeURIComponent(r.s);
+    });
+  };
+}
+login(U, 'AI 代邀小幫手', function (m) {
+  M = m;
+  if (m.plans.indexOf('invite') < 0) { $('app').innerHTML = '<div class="empty">還沒開通 AI 代邀</div>'; return; }
+  load();
+});
+</script>
+</body>
+</html>

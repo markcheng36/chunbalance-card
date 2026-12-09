@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>修改 GAINS 網頁｜分會小幫手</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="me.css">
+</head>
+<body>
+<div class="pg" id="app"><div class="empty">載入中…</div></div>
+<div class="bar" id="bar" hidden><div class="bar-in">
+  <button type="button" class="btn" id="save">儲存</button>
+  <a class="btn ghost" id="view" target="_blank" rel="noopener">看網頁</a>
+</div><div class="st" id="st"></div></div>
+<div class="toast" id="toast"></div>
+<script src="me.js"></script>
+<script>
+var SCHEMA = [{"t": "基本資料", "f": [{"k": "name", "l": "姓名", "t": "text", "ex": "鄭鴻鈞"}, {"k": "nick", "l": "暱稱／英文名", "t": "text", "ex": "馬克"}, {"k": "title_line", "l": "頭銜", "t": "text", "ex": "身體結構平衡教練．武醫北部分會執行長"}, {"k": "brand", "l": "品牌名稱（左上角）", "t": "text", "ex": "鈞衡舍 ChunBalance"}, {"k": "chapter", "l": "BNI 分會．組別", "t": "text", "ex": "大恆白金分會．品味生活組"}]}, {"t": "照片與配色", "f": [{"k": "photo_url", "l": "大頭照", "t": "img"}, {"k": "logo_url", "l": "Logo（可不放）", "t": "img"}, {"k": "color_main", "l": "主色（色碼，可留空用預設）", "t": "color", "ex": "#5E6E3A"}, {"k": "color_accent", "l": "強調色（色碼，可留空用預設）", "t": "color", "ex": "#D4554B"}]}, {"t": "最上面", "f": [{"k": "slogan", "l": "大標語（換行的最後一行會變強調色）", "t": "area", "ex": "身體平衡找馬克，\n站得穩才走的久。"}, {"k": "keyword", "l": "關鍵字（一列一個）", "t": "list", "ex": "結構調整\n運動按摩\n運動訓練"}, {"k": "slogan_sub", "l": "標語下的一句話", "t": "area", "ex": "先聽懂問題，再給解決方案和維持計畫。"}, {"k": "scroll_q", "l": "往下看的提問", "t": "text", "ex": "你身邊有人常喊站不久、身體緊痠痛麻嗎？往下看"}]}, {"t": "第 1 區：招牌", "f": [{"k": "sec1_title", "l": "第 1 區標題", "t": "text", "ex": "站得穩，從腳開始"}, {"k": "sec1_lead", "l": "第 1 區副標", "t": "text", "ex": "很多痠痛的源頭在下面，腳站穩了，上面才會跟著鬆"}]}, {"t": "第 2 區：服務", "f": [{"k": "sec2_title", "l": "第 2 區標題", "t": "text", "ex": "我能為你做什麼"}, {"k": "sec2_lead", "l": "第 2 區副標", "t": "text", "ex": "從結構、肌肉到身心，找到原因再處理"}, {"k": "svc", "l": "服務（圖示｜名稱｜說明；第一列是招牌）", "t": "parts", "p": ["圖示", "名稱", "說明"], "ex": [["★", "獨門絕活", "調整 4 根腳趾頭，身體就能鬆一半"], ["⚖", "結構調整", "身體歪了在代償，把結構調回平衡"]]}]}, {"t": "第 3 區：流程", "f": [{"k": "sec3_title", "l": "第 3 區標題", "t": "text", "ex": "調整流程"}, {"k": "process_sub", "l": "第 3 區副標", "t": "text", "ex": "調整我來，維持交給你"}, {"k": "report_title", "l": "流程框標題", "t": "text", "ex": "BODY BALANCE REPORT"}, {"k": "report_status", "l": "流程框狀態字", "t": "text", "ex": "● 系統正常運作中"}, {"k": "step", "l": "步驟（名稱｜說明）", "t": "parts", "p": ["名稱", "說明"], "ex": [["聽懂", "先聽懂你哪裡不舒服、生活怎麼過"], ["找原因", "痛的地方，不一定是痛的原因"]]}]}, {"t": "關於我", "f": [{"k": "about", "l": "關於我（一列一段，**粗體**）", "t": "list", "ex": "我是**鈞衡舍 ChunBalance 創辦人**鄭鴻鈞 馬克，**身體結構平衡教練**。\n以前在資訊業做了 **10 年**，工作就是幫公司和客戶解決問題。\n大學開始就喜歡重訓，不過後來疫情停了訓練，身材走樣、身體也很多地方不舒服，肩緊腰酸酸痛樣樣找上我；後來重新回到訓練並重新結合飲食及休息慢慢一步一步調回來，也考取**國家級健美裁判、健身教練**，並規劃進入健康產業。"}, {"k": "num", "l": "數字（數字｜說明）", "t": "parts", "p": ["數字", "說明"], "ex": [["10 年", "IT 解決問題經驗"], ["國家級", "健美裁判．教練"]]}, {"k": "client", "l": "合作過的單位", "t": "list", "ex": "IFBB PRO 健美職業選手 蔡勇峰\n泰山三鐵工作室\n內湖炎洲集團 員工福利"}]}, {"t": "引薦卡", "f": [{"k": "ref", "l": "引薦卡（圖示｜對象｜對方可能會說｜說明｜標籤）", "t": "parts", "p": ["圖示", "對象", "對方可能會說", "說明", "標籤"], "ex": [["🪑", "上班族／久坐族", "「我同事每天都喊站不久、肩頸好緊…」", "常覺得「站不久」、身體「緊、痠、痛、麻」，願意花時間調整改善的人。", "好引薦"], ["🏠", "社區管委會／工作室", "「我們社區想辦一場健康活動…」", "有場地、能號召人潮，我們可以到場辦大健康體驗會。", "理想引薦"]]}]}, {"t": "聯絡方式", "f": [{"k": "phone", "l": "電話", "t": "text", "ex": "0928-058-314"}, {"k": "line_url", "l": "LINE 連結（可留空）", "t": "text", "ex": "https://line.me/R/ti/p/@chunbalance"}, {"k": "ig_url", "l": "IG 連結（可留空）", "t": "text", "ex": "https://www.instagram.com/chunbalance"}, {"k": "fb_url", "l": "FB 連結（可留空）", "t": "text", "ex": "https://www.facebook.com/chunbalance"}, {"k": "site_url", "l": "官網網址（可留空）", "t": "text", "ex": "https://chunbalance.com/"}, {"k": "site_name", "l": "官網名稱", "t": "text", "ex": "鈞衡舍官網 chunbalance.com"}]}, {"t": "GAINS 表：商業與個人", "f": [{"k": "gw_company", "l": "公司", "t": "text", "ex": "駐點：結構X獵人／品牌：鈞衡舍 ChunBalance"}, {"k": "gw_job", "l": "職業", "t": "text", "ex": "武醫協會北部分會執行長／身體結構平衡教練／足弓墊經銷商／品牌創辦人"}, {"k": "gw_exp", "l": "經驗", "t": "text", "ex": "前一份工作：資訊業產品經理（10 年 IT，系統分析師 → 專案、產品經理）"}, {"k": "gw_location", "l": "地點", "t": "text", "ex": "新北市板橋區"}, {"k": "gw_personal", "l": "個人資訊", "t": "list", "ex": "家人：父 退休代書、計程車；母 家管；弟 直播經紀、經營直播設備販售｜孩子：無｜寵物：無\n業餘愛好：重訓、公益義整推廣體驗會\n感興趣的活動：手作課程工作坊、體驗會活動"}, {"k": "gw_secret", "l": "不為人知的秘密", "t": "list", "ex": "國小每學期開學第一天，都會緊張到拉肚子、頭痛，然後就回家了\n天生 i 人、內向，大學為了挑戰自我跑去金融實習，順便考了產壽險，還以第 2 名完成實習，但也更確認……我真的無法\n大學在爭鮮打工當壽司師傅，也當數學家教"}, {"k": "gw_wish", "l": "強烈的願望", "t": "area", "ex": "2036 年之前，讓結構X獵人與武醫大健康理念傳遞全台 14 個區域，培養 108 位認同「身體平衡」理念的種子教練／夥伴，成為經銷商，一起推廣「足部是健康根基」的大健康教育；同時鈞衡舍 ChunBalance品牌年營業額突破 1,000 萬，成為上班族／久坐族在身體平衡的第一品牌。"}, {"k": "gw_key", "l": "成功的關鍵", "t": "list", "ex": "雖然是個 i 人，但卻以 e 人的方式享受世界，努力學習，永不自滿\n凡事以好玩為出發，才能做得好、走的久"}]}, {"t": "GAINS 表：G A I N S", "f": [{"k": "gw_goal_bni", "l": "BNI 目標", "t": "list", "ex": "2026/10 前完成相關產業的 121\n每週至少 2 場 121，送出 2 個引薦\n2028 年開自己的身體平衡工作室，讓「鈞衡舍 ChunBalance」品牌變成招牌事業"}, {"k": "gw_goal_long", "l": "1／3／10 年目標", "t": "list", "ex": "2026 年底前辦 10 場大健康體驗會，分享理念（已完成 4 場）\n2027 年底前月入 20 萬，辦 100 場大健康體驗會，讓 20 位認同我們的人加入\n2029 年底前月入 50 萬，讓 108 位認同我們的人加入"}, {"k": "gw_a", "l": "成就", "t": "list", "ex": "IFBB PRO 健美職業選手 蔡勇峰：賽前結構調整，改善代償問題，搭配足弓墊提升運動時重量表現，助攻上台狀態\n台灣健康久久協會：公益義整合作單位，提供志工身體保養及專業技術支援，讓公益服務更到位\n泰山三鐵工作室：三鐵選手賽前、賽後放鬆及提升運動表現"}, {"k": "gw_i", "l": "興趣", "t": "list", "ex": "運動訓練\n藝文展覽"}, {"k": "gw_n", "l": "人脈", "t": "list", "ex": "健身／健美圈：國家級健美裁判資格，認識選手、教練、賽事籌辦方\n武醫／公益協會：北部分會執行長身分，連結師資與公益團體（如台灣健康久久協會）\n醫護／運動社群：護理師、跑者聯盟成員"}, {"k": "gw_s", "l": "技能", "t": "list", "ex": "統計程式證照：SPSS、SAS 初／進階\n產壽險、全方位人力資源管理證照\n資訊業專案／產品經理背景：專案管理、產品規劃、跨團隊溝通"}]}, {"t": "GAINS 表：引薦指南", "f": [{"k": "gw_client", "l": "最近的客戶（名稱｜做了什麼）", "t": "parts", "p": ["名稱", "做了什麼"], "ex": [["台灣健康久久協會", "公益義整合作單位，提供志工身體保養及專業技術支援"], ["健美職業選手 蔡勇峰", "賽前結構調整，改善代償，搭配足弓墊提升重量表現"]]}, {"k": "gw_good", "l": "好的引薦", "t": "list", "ex": "上班族／久坐族，常覺得身體不適、體態失衡，願意花時間調整改善的人"}, {"k": "gw_bad", "l": "不適合的引薦", "t": "list", "ex": "只想要「快速診斷、快速治療」、希望一次見效，不願意花時間了解身體根本問題的人，或只在意最低價格的人"}, {"k": "gw_best", "l": "最適合的客戶", "t": "list", "ex": "【夢幻】雙北市具規模企業的人資／福委會窗口、護理師、營養師：能促成員工健康講座或團體結構調整方案；或連鎖健身房／運動品牌的高層窗口：能促成長期異業合作及健康講座推廣\n【理想】有場地、能號召人潮的社區管委會或工作室：我們可到場辦大健康體驗會\n【一般】常覺得「站不久」、身體「緊、痠、痛、麻」的上班族／久坐族"}, {"k": "gw_circle", "l": "業務人脈圈（產業｜怎麼合作）", "t": "parts", "p": ["產業", "怎麼合作"], "ex": [["身心靈產業", "聯合辦「身心平衡工作坊」，對方顧心／能量端，我顧身體結構端，雙方互轉客戶"], ["健身產業", "教練把因代償／姿勢問題卡關的學員轉來調整；我調整完的客戶轉去重訓維持成果"]]}]}, {"t": "GAINS 表：Dance Card", "f": [{"k": "gw_dance", "l": "Dance Card 一句話", "t": "text", "ex": "「身體平衡找馬克，站得穩才走的久。」"}, {"k": "gw_product_title", "l": "主要產品名稱", "t": "text", "ex": "身體平衡方案"}, {"k": "gw_product", "l": "主要產品", "t": "list", "ex": "結構調整、運動按摩、運動訓練\n能量療癒（聖火靈氣／生物能頭薦骨）\n足部力學分析、足弓墊支撐"}, {"k": "gw_usp", "l": "獨特銷售主張", "t": "list", "ex": "一樣是純徒手，但我不是用力揉、也不是喬骨頭，而是以極度輕柔卻深層的手法，調動 4 根腳趾頭就可以讓肩膀鬆一半\n透過足部拓印圖，看見並找到身體卡住的關鍵點，輕輕轉一轉，引導並恢復平衡\n以心法而非固定手法，因人而異找到最適合的調整方式，讓身體有「回到家」的均衡感，達到真正的身體、心靈平衡"}, {"k": "gw_script", "l": "怎麼幫我介紹", "t": "list", "ex": "「我認識一位做身體平衡調整的教練馬克，以極度輕柔卻深層的手法，調動 4 根腳趾頭就可以讓僵硬的肩膀鬆一半，你要不要試試看？」\n「他可以透過足部拓印圖，看見並找到身體卡住的關鍵點，你去找他報我的名字，就可以免費體驗原價 $800 的足部力學檢測哦！」\n「你有沒有 30 分鐘？他可以提供你一場快速有感的放鬆體驗，原價 $1,000，報我名字可以折 $200，一定要報我名字哦！」"}]}];
+// ===== GAINS 編輯頁：欄位都在 SCHEMA（灰字範例＝馬克自己的內容）=====
+var U = param('u'), C = {}, dirty = false;
+function fieldHtml(f) {
+  var v = C[f.k], id = 'f_' + f.k, h = '<div class="fld" data-k="' + f.k + '"><label for="' + id + '">' + esc(f.l) + '</label>';
+  if (f.t === 'text') h += '<input id="' + id + '" value="' + esc(v || '') + '" placeholder="' + esc(f.ex || '') + '">';
+  else if (f.t === 'area') h += '<textarea id="' + id + '" rows="3" placeholder="' + esc(f.ex || '') + '">' + esc(v || '') + '</textarea>';
+  else if (f.t === 'color') { h = h.replace('<div class="fld"', '<div class="fld"' + (v ? '' : ' data-def="1"')); h += '<div class="row"><input type="color" id="' + id + '" value="' + esc(v || f.ex || '#5E6E3A') + '"><button type="button" class="mini" data-clr="' + f.k + '">用預設</button><small>' + (v ? '' : '目前用預設色') + '</small></div>'; }
+  else if (f.t === 'list') h += '<textarea id="' + id + '" rows="4" data-list="1" placeholder="' + esc(f.ex || '') + '">' + esc((v || []).join('\n')) + '</textarea><small>一行一個</small>';
+  else if (f.t === 'img') h += '<div class="row"><img class="thumb" src="' + esc(v || '') + '"' + (v ? '' : ' hidden') + '><label class="mini up">選照片<input type="file" accept="image/*" data-img="' + f.k + '" hidden></label>' +
+      (v ? '<button type="button" class="mini" data-rmimg="' + f.k + '">拿掉</button>' : '') + '</div>';
+  else if (f.t === 'parts') {
+    var rows = (v || []).map(function (x) { return String(x).split('｜'); });
+    if (!rows.length) rows = [[]];
+    h += '<div class="parts">' + rows.map(function (r, i) {
+      return '<div class="pr">' + f.p.map(function (p, j) {
+        var ex = (f.ex[i] || f.ex[0] || [])[j] || '';
+        return '<input data-pi="' + j + '" placeholder="' + esc(p + (ex ? '：' + ex : '')) + '" value="' + esc(r[j] || '') + '">';
+      }).join('') + '<button type="button" class="mini del" data-delrow="1">刪除這張</button></div>';
+    }).join('') + '</div><button type="button" class="mini" data-addrow="' + f.k + '">＋ 再加一張</button>';
+  }
+  return h + '</div>';
+}
+function collect() {
+  SCHEMA.forEach(function (sec) { sec.f.forEach(function (f) {
+    var box = document.querySelector('.fld[data-k="' + f.k + '"]'); if (!box) return;
+    if (f.t === 'text' || f.t === 'area') C[f.k] = box.querySelector('input,textarea').value.trim();
+    else if (f.t === 'color') { if (!box.dataset.def) C[f.k] = box.querySelector('input').value; }
+    else if (f.t === 'list') C[f.k] = box.querySelector('textarea').value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    else if (f.t === 'parts') C[f.k] = [].map.call(box.querySelectorAll('.pr'), function (r) {
+      return [].map.call(r.querySelectorAll('input'), function (i) { return i.value.trim().replace(/｜/g, '|'); });
+    }).filter(function (a) { return a.join(''); }).map(function (a) { while (a.length && !a[a.length - 1]) a.pop(); return a.join('｜'); });
+  }); });
+}
+function form() {
+  var h = '<div class="k">' + esc(U) + '</div><div class="h">修改 GAINS 網頁</div>' +
+    '<div class="card note">灰色字是範例（馬克的內容），沒填的區塊網頁上就不會出現。<br>改完按下面「儲存」，網址不會變：<b>chunbalance.com/g/?u=' + esc(U) + '</b></div>';
+  SCHEMA.forEach(function (sec, i) {
+    h += '<details class="sec"' + (i < 2 ? ' open' : '') + '><summary>' + esc(sec.t) + '</summary>' + sec.f.map(fieldHtml).join('') + '</details>';
+  });
+  $('app').innerHTML = h;
+  $('bar').hidden = false;
+  $('view').href = '../g/?u=' + encodeURIComponent(U);
+  bindForm();
+}
+function bindForm() {
+  var app = $('app');
+  app.oninput = function () { dirty = true; status('有改動還沒儲存', true); };
+  app.onclick = function (e) {
+    var t = e.target;
+    if (t.dataset.addrow) { collect(); var k = t.dataset.addrow; C[k] = (C[k] || []).concat(['']); keepOpen(form); dirty = true; }
+    else if (t.dataset.delrow) { var pr = t.closest('.pr'); if (pr.parentNode.children.length > 1) pr.remove(); else pr.querySelectorAll('input').forEach(function (i) { i.value = ''; }); dirty = true; status('有改動還沒儲存', true); }
+    else if (t.dataset.rmimg) { collect(); C[t.dataset.rmimg] = ''; keepOpen(form); dirty = true; }
+    else if (t.dataset.clr) { var b = t.closest('.fld'); b.dataset.def = '1'; collect(); delete C[t.dataset.clr]; toast('改回預設顏色'); dirty = true; }
+  };
+  app.querySelectorAll('input[type=color]').forEach(function (i) { i.oninput = function () { delete i.closest('.fld').dataset.def; }; });
+  app.querySelectorAll('[data-img]').forEach(function (inp) {
+    inp.onchange = function () {
+      var f = inp.files[0]; if (!f) return; var k = inp.dataset.img;
+      shrink(f, k === 'photo_url' ? 520 : 240, k === 'photo_url' ? 'image/jpeg' : 'image/png').then(function (url) {
+        collect(); C[k] = url; keepOpen(form); dirty = true; status('有改動還沒儲存', true);
+      });
+    };
+  });
+}
+function keepOpen(fn) {   // 重畫時保留展開的區塊和捲動位置
+  var open = [].map.call(document.querySelectorAll('details.sec'), function (d) { return d.open; }), y = window.scrollY;
+  fn(); document.querySelectorAll('details.sec').forEach(function (d, i) { d.open = open[i]; }); window.scrollTo(0, y);
+}
+// 照片縮小（存在試算表裡，要小）
+function shrink(file, max, type) {
+  return new Promise(function (ok) {
+    var img = new Image(); img.onload = function () {
+      var r = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var q = 0.82, out = c.toDataURL(type, q);
+      while (type === 'image/jpeg' && out.length > 85000 && q > 0.4) { q -= 0.1; out = c.toDataURL(type, q); }
+      if (type === 'image/png' && out.length > 44000) out = c.toDataURL('image/jpeg', 0.8);
+      ok(out);
+    };
+    img.src = URL.createObjectURL(file);
+  });
+}
+function status(t, warn) { var s = $('st'); s.textContent = t; s.className = 'st' + (warn ? ' warn' : ''); }
+window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+$('save').onclick = function () {
+  collect(); var btn = this; busy(btn, true); status('儲存中…');
+  post({ act: 'gainsSave', u: U, pw: getPw(U), data: C }).then(function (r) {
+    busy(btn, false);
+    if (!r.ok) return status('沒有存成功：' + r.msg, true);
+    dirty = false; status('已儲存（' + r.time + '），打開網頁就是新的內容'); toast('已儲存 ✓');
+  });
+};
+
+login(U, 'GAINS 網頁', function () {
+  post({ act: 'gainsGet', u: U, pw: getPw(U) }).then(function (r) {
+    if (!r.ok) return $('app').innerHTML = '<div class="empty">' + esc(r.msg) + '</div>';
+    C = r.data || {}; form(); status(r.at ? '上次儲存：' + r.at : '還沒有內容，照灰字範例填就好');
+  });
+});
+</script>
+</body>
+</html>
