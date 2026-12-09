@@ -596,7 +596,7 @@ var KPI = (function () {
           db.draws.forEach(function (x) { if (x.meeting === req.meeting) found = x; });
           if (!found) { found = { meeting: req.meeting }; db.draws.push(found); }
           found.winners = (req.winners || []).map(function (w) { return { name: clean(w.name), prize: clean(w.prize), tickets: num(w.tickets), pool: num(w.pool),
-                                                               kind: w.kind === 'guest' ? 'guest' : '', note: clean(w.note) }; });
+                                                               kind: w.kind === 'guest' || w.kind === 'host' ? w.kind : '', note: clean(w.note) }; });
           found.at = nowStr(now); dirty = true;
           return { ok: true };
         }

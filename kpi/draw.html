@@ -97,28 +97,26 @@ var S = { init: null, pass: '', meeting: '', base: [], pending: 0, speakers: [],
           ex: false, one: true, rolling: false, shown: null };
 var DEFAULT_PRIZES = ['專講人禮物 1', '專講人禮物 2'];
 
-// 來賓組的籤：person＝來賓、帶來賓的會員每人各一籤（帶 2 位來賓＝2 籤），抽到誰送誰
-//              pair＝一位來賓＋帶他的會員算一組一籤，兩人一起領
-var GUEST_MODE = 'person';
-function isGuestPrize(p) { return /來賓/.test(p || ''); }
+// 有來賓的那週，兩份「禮物 2」：一份從來賓抽（每位來賓 1 籤），一份從帶來賓的會員抽（帶幾位就幾籤）
+// 禮物名稱有「帶來賓」→ 帶來賓的會員；只有「來賓」→ 來賓
+function prizeKind(p) { p = p || ''; return /帶來賓/.test(p) ? 'host' : /來賓/.test(p) ? 'guest' : ''; }
+function isGuestPrize(p) { return !!prizeKind(p); }
 function guestPrizeNow() { return isGuestPrize(nextPrize()) && S.guests.length > 0; }
-function guestBase() {
+function guestBase(kind) {
   var out = [], byName = {};
   S.guests.forEach(function (g) {
-    if (GUEST_MODE === 'pair') { out.push({ name: g.guest + ' ＋ ' + g.name, label: g.guest + ' ＋ ' + dn(g.name), tickets: 1, kind: 'guest', mem: g.name, guest: g.guest }); return; }
-    out.push({ name: g.guest, label: g.guest + '（來賓）', tickets: 1, kind: 'guest' });
+    if (kind === 'guest') { out.push({ name: g.guest, label: g.guest + '（來賓）', tickets: 1, kind: 'guest' }); return; }
     if (byName[g.name]) byName[g.name].tickets++;
-    else { byName[g.name] = { name: g.name, label: dn(g.name), tickets: 1, kind: 'guest' }; out.push(byName[g.name]); }
+    else { byName[g.name] = { name: g.name, label: dn(g.name), tickets: 1, kind: 'host' }; out.push(byName[g.name]); }
   });
   return out;
 }
-function curBase() { return guestPrizeNow() ? guestBase() : S.base; }
+function curBase() { return guestPrizeNow() ? guestBase(prizeKind(nextPrize())) : S.base; }
 function lab(e) { return e.label || dn(e.name); }
 function wname(w) { return w.kind === 'guest' && w.note ? w.note : dn(w.name); }
 function entries() {
   var won = S.winners.map(function (w) { return w.name; });
   return curBase().filter(function (e) {
-    if (e.mem && won.indexOf(e.mem) >= 0 && S.one) return false;
     if (S.ex && S.speakers.indexOf(e.name) >= 0) return false;
     if (S.one && won.indexOf(e.name) >= 0) return false;
     return true;
@@ -130,11 +128,13 @@ function randInt(n) { var a = new Uint32Array(1), lim = Math.floor(0x100000000 /
 // A 的禮物 1 → B 的禮物 1 → A 的禮物 2 → B 的禮物 2
 var GIFTS_PER_SPEAKER = 2;
 function prizeNames(list, speakers) {
-  var plain = !list.length || list.every(function (p) { return /^(專講人禮物\s*\d*|.+\s?的禮物(\s*\d+)?(（來賓組）)?)$/.test(p); });
+  var plain = !list.length || list.every(function (p) { return /^(專講人禮物\s*\d*|.+\s?的禮物(\s*\d+)?(（來賓組）|（來賓）|（帶來賓的會員）)?)$/.test(p); });
   if (plain && speakers && speakers.length) {
     var out = [];
-    // 禮物 1 抽會員（依引薦），禮物 2 抽來賓組（來賓＋帶來賓的會員）
-    for (var k = 1; k <= GIFTS_PER_SPEAKER; k++) speakers.forEach(function (s) { out.push(dn(s) + '的禮物 ' + k + (k === 2 ? '（來賓組）' : '')); });
+    // 禮物 1 抽會員（依引薦）；禮物 2：第一位講者的抽來賓、第二位的抽帶來賓的會員
+    for (var k = 1; k <= GIFTS_PER_SPEAKER; k++) speakers.forEach(function (s, j) {
+      out.push(dn(s) + '的禮物 ' + k + (k === 2 ? (j % 2 ? '（帶來賓的會員）' : '（來賓）') : ''));
+    });
     return out;
   }
   return list.length ? list : DEFAULT_PRIZES.slice();
@@ -162,16 +162,16 @@ function render() {
   // 引薦總數 → 扣掉專講人 → 實際可抽的籤數
   var allT = 0, spT = 0, gNow = guestPrizeNow();
   S.base.forEach(function (e) { allT += e.tickets; if (S.speakers.indexOf(e.name) >= 0) spT += e.tickets; });
-  if (gNow) h += '<div class="sumline">來賓組：來賓 <b>' + S.guests.length + '</b> 位' + (GUEST_MODE === 'pair' ? '（一組一籤）' : '＋帶來賓的會員') + '<i>＝</i>可抽 <b class="r">' + t.length + '</b> 籤</div>';
+  if (gNow) h += '<div class="sumline">' + (prizeKind(nextPrize()) === 'host' ? '帶來賓的會員 <b>' + list.length + '</b> 位（帶幾位來賓就幾籤）' : '來賓 <b>' + list.length + '</b> 位（每人一籤）') + '<i>＝</i>可抽 <b class="r">' + t.length + '</b> 籤</div>';
   else h += '<div class="sumline">引薦總數 <b>' + allT + '</b>' + (S.ex ? '<i>－</i>專講人 <b>' + spT + '</b>' : '') +
     (S.one && S.winners.length ? '<i>－</i>已中獎 <b>' + (allT - (S.ex ? spT : 0) - t.length) + '</b>' : '') +
     '<i>＝</i>可抽 <b class="r">' + t.length + '</b> 籤</div>';
   h += '<div class="lay"><div class="mainc">';
   h += '<div class="stage"><div class="prize" id="prize">' + esc(sw ? sw.prize : (done ? '全部抽完了' : nextPrize())) + '</div>' +
-    '<div class="win' + (sw ? '' : ' idle') + '" id="win"' + (sw && sw.kind === 'guest' && GUEST_MODE === 'pair' ? ' style="font-size:min(9vw,7vh)"' : '') + '>' + esc(sw ? wname(sw).replace('（來賓）', '') : '？') + '</div>' +
-    '<div class="odds" id="odds">' + (sw ? (sw.kind === 'guest' ? (/（來賓）/.test(sw.note || '') ? '來賓・' : '帶來賓的會員・') : '') + sw.tickets + ' 籤・從 ' + sw.pool + ' 籤中抽出' : list.length + ' 人・共 ' + t.length + ' 籤') + '</div>';
+    '<div class="win' + (sw ? '' : ' idle') + '" id="win">' + esc(sw ? wname(sw).replace('（來賓）', '') : '？') + '</div>' +
+    '<div class="odds" id="odds">' + (sw ? (sw.kind === 'guest' ? '來賓・' : sw.kind === 'host' ? '帶來賓的會員・' : '') + sw.tickets + ' 籤・從 ' + sw.pool + ' 籤中抽出' : list.length + ' 人・共 ' + t.length + ' 籤') + '</div>';
   // 籤格：每一格是一張引薦
-  var showList = sw ? (sw.kind === 'guest' ? guestBase() : S.base).filter(function (e) { return list.indexOf(e) >= 0 || e.name === sw.name; }) : list;
+  var showList = sw ? (sw.kind ? guestBase(sw.kind) : S.base).filter(function (e) { return list.indexOf(e) >= 0 || e.name === sw.name; }) : list;
   h += '<div class="slots" id="slots">' + showList.map(function (e) {
     var cls = sw && e.name === sw.name ? ' class="w"' : '';
     return new Array(e.tickets + 1).join('<i' + cls + ' data-n="' + esc(e.name) + '"></i>');
@@ -179,7 +179,7 @@ function render() {
   if (!t.length && !done) h += '<div class="warnbox" style="margin-top:10px">獎池是空的：這週還沒有人上傳引薦，或都被排除了。</div>';
   var hintP = '';
   if (S.pending) hintP = '<p class="hint" style="color:#ffb84d">還有 ' + S.pending + ' 筆上傳等小組長確認，確認前不在獎池裡。' + (isBoss(S.role) ? '可以按下面「補登／調整籤數」直接算。' : '') + '</p>';
-  if (isGuestPrize(nextPrize()) && !S.guests.length && !done && !sw) h += '<p class="hint" style="color:#ffb84d">這份是來賓組的禮物，但這場還沒登記來賓 → 先按下面「登記來賓」；沒有來賓就照常從會員抽。</p>';
+  if (isGuestPrize(nextPrize()) && !S.guests.length && !done && !sw) h += '<p class="hint" style="color:#ffb84d">這份是給來賓那邊的禮物，但這場還沒登記來賓 → 先按下面「登記來賓」；沒有來賓就照常從會員抽。</p>';
   h += hintP; hintP = '';
   h += '<button class="btn" id="go"' + (!t.length || done ? ' disabled' : '') + '>' + (done ? '禮物都抽完了' : '抽' + esc(nextPrize())) + '</button></div><div class="side">' + hintP;
   h += '<div class="log">' + S.prizes.map(function (p, k) {
@@ -220,7 +220,7 @@ function go() {
     if (tm < 3000) { if (tm > 1800) delay *= 1.17; setTimeout(spin, delay); return; }
     var e = list.filter(function (x) { return x.name === pick; })[0];
     var w = { name: pick, prize: prize, tickets: e.tickets, pool: t.length };
-    if (e.kind === 'guest') { w.kind = 'guest'; w.note = lab(e); }
+    if (e.kind) { w.kind = e.kind; w.note = lab(e); }
     S.winners.push(w); S.shown = w; S.rolling = false;
     save(); render();
     $('win').classList.add('pop');
