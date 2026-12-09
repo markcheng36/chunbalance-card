@@ -240,7 +240,7 @@ const RATIOS = { '1:1': '正方形 1:1', '4:5': '直式 4:5', '3:4': '直式 3:4
 const SOFT = { line: '#4a9a6a', ig: '#a85a7e', fb: '#4f6f9e' }
 const F = id => document.getElementById(id)
 // ===== 從會員的 GAINS 網頁帶入（分會小幫手個人版，後台 ?g=代號）=====
-const GAINS_API = 'https://script.google.com/macros/s/AKfycbx_56N9SIkSwHRssfQOkgi_HKcTvHjMyGyZckW91BqpF4kGoDAR80EMSjaD0eQZmH9sRA/exec'
+const GAINS_API = 'https://chun-hub.a89524005-e3c.workers.dev/'
 function gainsToCard (g) {
   const list = v => Array.isArray(v) ? v.filter(x => String(x).trim()) : String(v || '').split('\n').filter(x => x.trim())
   const svcNames = list(g.svc).map(x => String(x).split('｜')[1] || '').filter(Boolean)

@@ -31,7 +31,7 @@
 <body>
 <div class="pg" id="app"><div class="empty">載入中…</div></div>
 <div class="toast" id="toast"></div>
-<script src="me.js"></script>
+<script src="me.js?v=2"></script>
 <script>
 // 會員管理：開通會員、勾方案、設名片、AI 代邀上限、到期日（資料存在後台「會員」分頁）
 var ADMIN = 'chunbalance', LIST = [], E = null, Q = '';
@@ -121,7 +121,7 @@ function save() {
   if (!m.u) return toast('請填代號');
   if (!m.name) return toast('請填名字');
   if (E.isNew && LIST.some(function (x) { return x.u === m.u; })) return toast('這個代號已經有人用了');
-  var btn = $('save'); busy(btn, true); btn.textContent = E.isNew ? '開通中…（大約 2～4 秒）' : '儲存中…（大約 2～4 秒）';
+  var btn = $('save'); busy(btn, true); btn.textContent = E.isNew ? '開通中…' : '儲存中…';
   post({ act: 'adminSave', u: ADMIN, pw: getPw(ADMIN), member: m, isNew: E.isNew }).then(function (r) {
     busy(btn, false); btn.textContent = E.isNew ? '開通' : '儲存';
     if (!r.ok) return toast(r.msg);
