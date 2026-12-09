@@ -179,7 +179,7 @@ function render() {
   if (t.id === 'card' && s[0] === 'anim') return animPage(main);
   if (t.id === 'gains') return s[0] === 'view' ? gainsView(main) : gainsEdit(main);
   if (t.id === 'invite') return frame(main, 'invite.html?u=' + encodeURIComponent(u), 'AI 代邀');
-  frame(main, s[2], s[1]);
+  frame(main, s[2] + (/card-maker/.test(s[2]) ? '?u=' + encodeURIComponent(u) : ''), s[1]);
 }
 function frame(main, src, title) {
   if (main.dataset.src !== src) { main.dataset.src = src; main.innerHTML = '<iframe src="' + src + '" title="' + title + '"></iframe>'; }

@@ -95,6 +95,14 @@ input::placeholder,textarea::placeholder{color:#c9c2b6;opacity:1}
     <b>請改用手機瀏覽器開啟</b>
     <p class="hint" style="margin:6px 0 0">你現在是在 LINE / Facebook / IG 裡面開這個網頁，這裡沒辦法下載檔案。請按右上角「⋯」或「分享」，選「用瀏覽器開啟」（Safari 或 Chrome）再繼續。填好的內容會自動暫存，換瀏覽器要重新填。</p>
   </div>
+  <section class="panel" id="gainsPanel">
+    <h2>已經做好 GAINS 網頁了？<small>一鍵把資料帶進來，不用重打</small></h2>
+    <div class="row2" style="align-items:end">
+      <div><label>你的會員代號（工具網站網址 ?u= 後面那個）</label><input type="text" id="gainsU" placeholder="例如 mark-cheng" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+      <div><button type="button" class="btn" id="gainsGo" style="width:100%">從我的 GAINS 帶入</button></div>
+    </div>
+    <p class="hint" id="gainsMsg" style="margin:8px 0 0">會帶入名字、頭銜、品牌、標語、服務、LINE、電話、IG、FB、官網、大頭照；已經填好的欄位不會被蓋掉。</p>
+  </section>
   <section class="panel">
     <h2>1. 客人資料</h2>
     <div class="row2">
@@ -231,6 +239,36 @@ const WIDTH = { kilo: 260, mega: 300, giga: 386 }
 const RATIOS = { '1:1': '正方形 1:1', '4:5': '直式 4:5', '3:4': '直式 3:4', '2:3': '長 2:3', '9:16': '長條 9:16' }
 const SOFT = { line: '#4a9a6a', ig: '#a85a7e', fb: '#4f6f9e' }
 const F = id => document.getElementById(id)
+// ===== 從會員的 GAINS 網頁帶入（分會小幫手個人版，後台 ?g=代號）=====
+const GAINS_API = 'https://script.google.com/macros/s/AKfycbx_56N9SIkSwHRssfQOkgi_HKcTvHjMyGyZckW91BqpF4kGoDAR80EMSjaD0eQZmH9sRA/exec'
+function gainsToCard (g) {
+  const list = v => Array.isArray(v) ? v.filter(x => String(x).trim()) : String(v || '').split('\n').filter(x => x.trim())
+  const svcNames = list(g.svc).map(x => String(x).split('｜')[1] || '').filter(Boolean)
+  return {
+    name: g.name, nick: g.nick, title: g.title_line, brand: g.brand,
+    slogan: String(g.slogan || g.gw_dance || '').replace(/\r?\n/g, '').replace(/^「|」$/g, ''),
+    services: (list(g.keyword).length ? list(g.keyword) : svcNames).slice(0, 6).join('\n'),
+    line: g.line_url, tel: g.phone, ig: g.ig_url, fb: g.fb_url, web: g.site_url
+  }
+}
+function gainsImport () {
+  const u = F('gainsU').value.trim().toLowerCase(), msg = F('gainsMsg')
+  if (!u) { msg.innerHTML = '<span style="color:#c0392b">請先填會員代號</span>'; return }
+  msg.textContent = '讀取中…'
+  fetch(GAINS_API + '?g=' + encodeURIComponent(u) + '&t=' + Date.now()).then(r => r.json()).then(j => {
+    const g = j && j.ok && j.data
+    if (!g || !(g.name || g.slogan)) { msg.innerHTML = '<span style="color:#c0392b">找不到這個代號的 GAINS 內容</span>，請先到工具網站把 GAINS 填好存檔。'; return }
+    const c = gainsToCard(g), done = [], kept = []
+    fields.forEach(f => { const v = c[f]; if (!v) return; if (F(f).value.trim()) { kept.push(f); return } F(f).value = v; done.push(f) })
+    let p = Promise.resolve()
+    if (g.photo_url && !photoBlob) p = fetch(g.photo_url).then(r => r.blob()).then(b => { setPhoto(b); saveFiles(); done.push('photo') }).catch(() => {})
+    p.then(() => {
+      done.forEach(f => F(f) && f !== 'photo' && F(f).dispatchEvent(new Event('input'))); render()
+      const NAME = { name: '名字', nick: '小名', title: '頭銜', brand: '品牌', slogan: '標語', services: '服務', line: 'LINE', tel: '電話', ig: 'IG', fb: 'FB', web: '官網', photo: '照片' }
+      msg.innerHTML = done.length ? `<span class="ok">已帶入：${done.map(f => NAME[f]).join('、')}</span>${kept.length ? `（${kept.map(f => NAME[f]).join('、')} 你已經填了，沒有蓋掉）` : ''}<br>其他的（名片代號、按鈕、顏色）照下面的步驟完成就好。` : '沒有可以帶入的新內容（欄位都已經填了）。'
+    })
+  }).catch(() => { msg.innerHTML = '<span style="color:#c0392b">讀取失敗</span>，請再試一次。' })
+}
 const fields = ['name','nick','title','brand','slogan','slug','services','book','line','tel','ig','fb','web']
 const LAYOUTS = { horizontal: '橫排（一列）', vertical: '直排（一顆一行）' }
 const STYLES = { strip: '貼邊色帶', pill: '圓角按鈕' }
@@ -694,6 +732,8 @@ function init () {
 F('line').addEventListener('blur', () => { const v = normLine(val('line')); if (v !== val('line')) { F('line').value = v; render() } })
 URL_FIELDS.forEach(f => F(f).addEventListener('blur', () => { const v = normUrl(val(f)); if (v !== val(f)) { F(f).value = v; render() } }))
 fields.forEach(f => F(f).addEventListener('input', () => { render(); if (f === 'services') renderOwn() }))
+F('gainsGo').onclick = gainsImport
+{ const qu = new URLSearchParams(location.search).get('u'); if (qu) F('gainsU').value = qu }
 try { const s = JSON.parse(localStorage.getItem('card-maker-draft') || 'null'); if (s) fields.forEach(f => { if (s[f] != null) F(f).value = s[f] }), THEMES[s.theme] && (state.theme = s.theme), SIZES[s.size] && (state.size = s.size), RATIOS[s.ratio] && (state.ratio = s.ratio), LAYOUTS[s.btnLayout] && (state.btnLayout = s.btnLayout), STYLES[s.btnStyle] && (state.btnStyle = s.btnStyle), s.custom && (state.custom = s.custom), s.hide && (state.hide = s.hide), s.extra && (state.extra = Math.min(3, s.extra | 0)), s && s.savedAt && s.name && (F('draftMsg').innerHTML = `<span class="ok">已載入上次暫存（${hm(s.savedAt)}）</span>，可以接著填。`) } catch (e) {}
 // 名片代號：自動轉小寫、空白變 -，並檢查有沒有跟已上線的名片重複
 let ownSlug = '', slugTimer = 0
