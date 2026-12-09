@@ -10,7 +10,7 @@ var TABLES = {
   uploads:  { sheet: '上傳', cols: [['meeting', '例會日期'], ['name', '名字'], ['group', '小組'], ['refs', '引薦'], ['oto', '一對一'],
               ['status', '狀態'], ['reasons', '原因'], ['at', '上傳時間'], ['ocrDate', '截圖日期'], ['ocrRefs', '讀到引薦'], ['ocrOto', '讀到一對一'],
               ['hasImg', '有截圖'], ['reviewer', '確認者']] },
-  bonus:    { sheet: '加分', cols: [['id', 'ID'], ['meeting', '例會日期'], ['group', '小組'], ['name', '名字'], ['item', '項目'], ['count', '數量'], ['by', '登記者'], ['at', '時間']] },
+  bonus:    { sheet: '加分', cols: [['id', 'ID'], ['meeting', '例會日期'], ['group', '小組'], ['name', '名字'], ['item', '項目'], ['count', '數量'], ['by', '登記者'], ['at', '時間'], ['guest', '來賓']] },
   draws:    { sheet: '抽獎', cols: [['meeting', '例會日期'], ['winners', '中獎（JSON）'], ['at', '時間']] }
 };
 var STATUS_ZH = { ok: '已計分', pending: '待確認', rejected: '退回' };
@@ -402,6 +402,12 @@ var KPI = (function () {
     return { entries: entries, pending: pending, speakers: sp };
   }
 
+  // 這場例會登記的來賓（加分表裡「邀約來賓」且有填來賓名字的）
+  function guestsOf(db, meeting) {
+    return db.bonus.filter(function (b) { return b.meeting === meeting && b.item === 'guest' && clean(b.guest); })
+      .map(function (b) { return { id: b.id, guest: clean(b.guest), name: b.name, group: b.group }; });
+  }
+
   // ===== API =====
   // admin＝管理者；vice＝副主席（權限和管理者一樣）；leader＝主持人（看全部小組、抽獎）；group＝某一組的組長（只看自己那組）
   function role(db, pass) {
@@ -530,6 +536,27 @@ var KPI = (function () {
           dirty = true;
           return leaderData();
         }
+        // 來賓登記：來賓名字＋誰帶來的 → 同時記一筆「邀約來賓」加分到那位會員那一組
+        // 主持人、組長（自己那組）、副主席、管理者都可以登記
+        case 'guestAdd': {
+          if (!r) return err('密碼不對');
+          var gm = memberOf(db, req.name), gn = clean(req.guest);
+          if (!gn) return err('請填來賓名字');
+          if (!gm) return err('請選帶來賓的會員');
+          if (!mine(gm.group)) return err('只能登記自己這組帶來的來賓');
+          if (!meetingObj(db, req.meeting)) return err('找不到這場例會');
+          db.bonus.push({ id: 'b' + now.getTime() + Math.floor(Math.random() * 1000), meeting: req.meeting, group: gm.group,
+                          name: gm.name, item: 'guest', count: 1, guest: gn, by: who, at: nowStr(now) });
+          dirty = true;
+          var ga = leaderData(); ga.guests = guestsOf(db, req.meeting); return ga;
+        }
+        case 'guestDel': {
+          if (!r) return err('密碼不對');
+          var gb0 = db.bonus.length;
+          db.bonus = db.bonus.filter(function (b) { return b.id !== req.id || b.item !== 'guest' || !mine(b.group); });
+          dirty = db.bonus.length !== gb0;
+          var gd = leaderData(); gd.guests = guestsOf(db, req.meeting); return gd;
+        }
         case 'bonusDel': {
           if (!boss) return err('加分只有副主席或管理者可以刪除');
           var before = db.bonus.length;
@@ -561,14 +588,15 @@ var KPI = (function () {
           var p = pool(db, req.meeting, { speakers: req.speakers, excludeSpeakers: req.excludeSpeakers, onePrize: req.onePrize, winners: winners });
           return { ok: true, entries: p.entries, pending: p.pending, speakers: speakersOf(mt),
                    prizes: mt && mt.prizes ? String(mt.prizes).split(/[,，、\n]+/).map(clean).filter(Boolean) : [],
-                   winners: winners, members: publicMembers(db) };
+                   winners: winners, members: publicMembers(db), guests: guestsOf(db, req.meeting) };
         }
         case 'drawSave': {
           if (!r) return err('密碼不對');
           var found = null;
           db.draws.forEach(function (x) { if (x.meeting === req.meeting) found = x; });
           if (!found) { found = { meeting: req.meeting }; db.draws.push(found); }
-          found.winners = (req.winners || []).map(function (w) { return { name: clean(w.name), prize: clean(w.prize), tickets: num(w.tickets), pool: num(w.pool) }; });
+          found.winners = (req.winners || []).map(function (w) { return { name: clean(w.name), prize: clean(w.prize), tickets: num(w.tickets), pool: num(w.pool),
+                                                               kind: w.kind === 'guest' || w.kind === 'host' ? w.kind : '', note: clean(w.note) }; });
           found.at = nowStr(now); dirty = true;
           return { ok: true };
         }

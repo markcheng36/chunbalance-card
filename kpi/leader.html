@@ -81,11 +81,14 @@ function show(r) {
     h += '<div class="sec">本週加分</div>';
     if (r.bonus.length) r.bonus.forEach(function (b) {
       var it = ITEMS.filter(function (t) { return t.key === b.item; })[0] || { label: b.item, pts: 0 };
-      h += '<div class="bl"><span>' + esc(b.name ? dn(b.name) : b.group) + '・' + esc(it.label) + (b.count > 1 ? ' ×' + b.count : '') + '　<b>+' + it.pts * (b.count || 1) + '</b></span>' + (isBoss(S.role) ? '<button data-del="' + esc(b.id) + '">刪除</button>' : '') + '</div>';
+      var gst = b.item === 'guest' && b.guest;
+      h += '<div class="bl"><span>' + esc(b.name ? dn(b.name) : b.group) + '・' + esc(it.label) + (gst ? '「' + esc(b.guest) + '」' : '') + (b.count > 1 ? ' ×' + b.count : '') + '　<b>+' + it.pts * (b.count || 1) + '</b></span>' +
+        (isBoss(S.role) || gst ? '<button data-del="' + esc(b.id) + '"' + (gst ? ' data-guest="1"' : '') + '>刪除</button>' : '') + '</div>';
     });
     else h += '<div class="done">還沒有</div>';
-    h += isBoss(S.role) ? '<button class="btn ghost" id="addB">＋ 補登 邀約／綠燈／轉換／拍照／組聚</button></div>'
-                        : '<p class="hint" style="text-align:left">加分由副主席／管理者登記，有要加的請告訴他們。</p></div>';
+    h += '<button class="btn" id="addG" style="margin-top:10px">＋ 登記來賓（來賓名字＋誰帶來的）</button>';
+    h += isBoss(S.role) ? '<button class="btn ghost" id="addB">＋ 補登 綠燈／轉換／拍照／組聚</button></div>'
+                        : '<p class="hint" style="text-align:left">登記來賓會自動幫帶來的會員加「邀約來賓 +50」，也會進專講抽獎的來賓組。其他加分由副主席／管理者登記。</p></div>';
     $('app').innerHTML = h;
     bind();
   }
@@ -104,9 +107,13 @@ function bind() {
     };
   });
   document.querySelectorAll('[data-del]').forEach(function (b) {
-    twoTap(b, '刪除', function () { busy(b); api({ a: 'bonusDel', pass: S.pass, group: S.group, meeting: S.meeting, id: b.dataset.del }).then(function (r) { toast(r.ok ? '已刪除' : r.error); if (r.ok) show(r); else render(); }); });
+    twoTap(b, '刪除', function () { busy(b); api({ a: b.dataset.guest ? 'guestDel' : 'bonusDel', pass: S.pass, group: S.group, meeting: S.meeting, id: b.dataset.del }).then(function (r) { toast(r.ok ? '已刪除' : r.error); if (r.ok) show(r); else render(); }); });
   });
   if ($('addB')) $('addB').onclick = bonusSheet;
+  if ($('addG')) $('addG').onclick = function () {
+    guestSheet({ pass: S.pass, meeting: S.meeting, group: S.group, members: S.init.members.filter(function (m) { return !S.group || m.group === S.group; }),
+                 done: function (r) { show(r); } });
+  };
   document.querySelectorAll('[data-fix]').forEach(function (b) { b.onclick = function () { fixSheet(b.dataset.fix); }; });
   document.querySelectorAll('[data-img]').forEach(function (b) {
     b.onclick = function () {
