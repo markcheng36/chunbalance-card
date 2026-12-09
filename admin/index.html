@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>管理中心｜鈞衡舍 ChunBalance</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+:root{--red:#cf2030;--ink:#2e2a27;--mute:#8a8178;--line:#e4dccd;--soft:#efe9de;--olive:#7e9150;--olive-soft:#eef1e4;--cream:#f7f3ec;--gold:#b08a3e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+a,button,.chip,.tag{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+header{background:#fffdf9;border-bottom:3px solid var(--olive);padding:14px 16px 12px;display:flex;align-items:center;gap:12px}
+header img{height:40px;width:auto}
+header h1{font-size:19px;font-weight:900;letter-spacing:1px}
+header p{font-size:12.5px;color:var(--mute);margin-top:2px}
+main{max-width:620px;margin:0 auto;padding:6px 14px 20px}
+section{margin-top:18px}
+section h2{font-size:14px;font-weight:900;color:var(--olive);letter-spacing:1px;margin:0 2px 8px;display:flex;align-items:center;gap:6px}
+section h2 small{font-weight:600;color:var(--mute);font-size:12px;letter-spacing:0}
+.list{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--soft);color:inherit;text-decoration:none}
+.item:first-child{border-top:0}
+.item:active{background:var(--soft)}
+.ic{flex:0 0 38px;height:38px;border-radius:10px;background:var(--olive-soft);display:flex;align-items:center;justify-content:center;font-size:20px}
+.tx{flex:1;min-width:0}
+.tx b{display:block;font-size:15.5px;font-weight:800}
+.tx span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.45}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:8px;background:var(--soft);color:var(--mute)}
+.tag.pw{background:#fbecec;color:var(--red)}
+.tag.ext{background:#eaf0f7;color:#3d6390}
+.tag.old{background:#eee;color:#999}
+.go{color:#c9c0b3;font-size:18px}
+.empty{text-align:center;color:var(--mute);font-size:14px;padding:30px 0}
+.note{font-size:12px;color:var(--mute);line-height:1.6;margin:22px 4px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fffdf9;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;overflow-x:auto;z-index:5}
+.chip{flex-shrink:0;font-size:14px;font-weight:800;padding:9px 14px;border-radius:20px;background:#fff;border:1px solid var(--line);color:var(--mute)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+footer{text-align:center;font-size:12px;color:var(--mute);margin:26px 0 6px}
+</style>
+</head>
+<body>
+<header>
+  <img src="/images/logo.png" alt="鈞衡舍" onerror="this.style.display='none'">
+  <div><h1>鈞衡舍 管理中心</h1><p>所有設定、後台、管理頁都在這裡（只有馬克用）</p></div>
+</header>
+<main id="main"></main>
+<footer>讓平衡，成為身體最自在的歸屬。</footer>
+<nav class="bar" id="bar"></nav>
+<script>
+// 這頁只放連結，不放任何密碼或 key。需要密碼的頁面會自己要你輸入。
+var GROUPS = [
+  { id: 'chun', short: '本業', name: '鈞衡舍 本業', icon: '🌿', items: [
+    ['📅', '預約系統後台', '開關時段、看預約、回覆需求單方案卡', '/book-admin.html', ['密碼']],
+    ['💰', '場地費紀錄（試算表）', '捷徑寫進來的紀錄；對帳頁從試算表的 Apps Script 開', 'https://docs.google.com/spreadsheets/d/1-iC5yEgmLQjdmzxrSm7-QPivpP8GMJnHtCqO6rBz-bM/edit', ['Google 試算表']],
+    ['🪪', '電子名片製作（管理模式）', '幫客人做滿版名片；管理模式才看得到分享連結', '/card-maker.html?login=admin', []]
+  ]},
+  { id: 'me', short: '個人版', name: '分會小幫手・個人版', icon: '👤', items: [
+    ['🗂', '會員管理', '開通會員、方案、名片、代邀上限、到期日', '/me/admin.html', ['密碼']],
+    ['🏠', '我的個人版首頁', '馬克自己的名片、GAINS、AI 代邀入口', '/me/?u=chunbalance', []],
+    ['📝', '修改我的 GAINS', '改完 chunbalance.com/gains.html 就會更新', '/me/gains-edit.html?u=chunbalance', ['密碼']],
+    ['💌', 'AI 代邀設定', '新增／編輯我的邀約情境', '/me/invite.html?u=chunbalance', []]
+  ]},
+  { id: 'bni', short: '大恆分會', name: '分會小幫手・大恆分會', icon: '🤝', items: [
+    ['🧭', '分會工具網站', '本週、例會競賽、抽獎、宣傳全部在這', '/hub/', []],
+    ['⚙', 'KPI 維護後台', '成員與小組、例會與專講人、加分', '/kpi/admin.html', ['密碼']],
+    ['📥', '小組長收件', '收截圖、補登、調整籤數', '/kpi/leader.html', ['密碼']],
+    ['🎁', '專講抽獎（大恆）', '依引薦加權抽專講禮物、來賓抽獎', '/kpi/draw.html', ['密碼']],
+    ['🎟', '券號抽獎', '實體券號抽獎（BNI 會員／幹部用）', '/draw.html', []],
+    ['✉', '週會邀請函產生器', '本週專講人邀請函 4:5 / 9:16', '/invite-bni.html', []],
+    ['📣', '跨分會宣傳單產生器', '場次邀約／講者公布', '/invite-cross.html', []],
+    ['🔑', '邀請函啟用碼（試算表）', '各分會啟用碼、剩餘次數、到期日', 'https://docs.google.com/spreadsheets/d/13Xy5yru8LCEjGS5cAr1ugaeCgtm4z7O_mZjwTBF2Cdk/edit', ['Google 試算表']]
+  ]},
+  { id: 'old', short: '舊版', name: '舊版／預覽頁', icon: '🗄', note: '已有新版取代，留著備查', items: [
+    ['💰', '場地費結算（舊網頁版）', '現在改用試算表＋捷徑，這頁不再更新', '/fee.html', ['舊版']],
+    ['📅', '預約後台（預覽版）', '當初的示意畫面，不會存資料', '/book-admin-preview.html', ['舊版']],
+    ['🛍', '鈞衡舍小舖（預覽）', '工具販售頁示意，價格待定', '/shop-preview.html', ['預覽']],
+    ['✏', 'AI 代邀編輯（舊版 6 情境）', '舊的情境編輯頁，新版請用「AI 代邀設定」', '/ai-invite/edit.html', ['舊版', '密碼']]
+  ]}
+];
+var cur = 'all';
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function tagHtml(t){var c=t==='密碼'?'pw':(t.indexOf('Google')===0?'ext':(t==='舊版'||t==='預覽'?'old':''));return '<i class="tag '+c+'" style="font-style:normal">'+esc(t)+'</i>'}
+function render(){
+  var h='';
+  GROUPS.forEach(function(g){
+    if(cur!=='all'&&cur!==g.id)return;
+    h+='<section><h2>'+g.icon+' '+esc(g.name)+(g.note?' <small>'+esc(g.note)+'</small>':'')+'</h2><div class="list">';
+    g.items.forEach(function(it){
+      var ext=/^https?:/.test(it[3]);
+      h+='<a class="item" href="'+esc(it[3])+'"'+(ext?' target="_blank" rel="noopener"':'')+'><div class="ic">'+it[0]+'</div><div class="tx"><b>'+esc(it[1])+'</b><span>'+esc(it[2])+'</span>'+(it[4].length?'<div class="tags">'+it[4].map(tagHtml).join('')+'</div>':'')+'</div><div class="go">›</div></a>';
+    });
+    h+='</div></section>';
+  });
+  h+='<p class="note">這頁只放連結，不存任何密碼。標「密碼」的頁面打開後會自己請你輸入。<br>之後有新的後台或設定頁，都會加到這裡。</p>';
+  document.getElementById('main').innerHTML=h;
+  var b='<button class="chip'+(cur==='all'?' on':'')+'" data-g="all">全部</button>';
+  GROUPS.forEach(function(g){b+='<button class="chip'+(cur===g.id?' on':'')+'" data-g="'+g.id+'">'+g.icon+' '+esc(g.short)+'</button>'});
+  document.getElementById('bar').innerHTML=b;
+}
+document.getElementById('bar').addEventListener('click',function(e){var t=e.target.closest('[data-g]');if(!t)return;cur=t.getAttribute('data-g');try{history.replaceState(null,'',cur==='all'?location.pathname:'#'+cur)}catch(x){}render();window.scrollTo(0,0)});
+var hs=location.hash.slice(1);if(GROUPS.some(function(g){return g.id===hs}))cur=hs;
+render();
+</script>
+</body>
+</html>
