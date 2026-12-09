@@ -38,10 +38,11 @@ var ADMIN = 'chunbalance', LIST = [], E = null, Q = '';
 var PLANS = [['card', '電子名片', '名片頁、分享'], ['anim', '名片動畫', '名片加購'], ['gains', 'GAINS 網頁', '自己改內容'], ['invite', 'AI 代邀', '自己設定場合']];
 function pass6() { return String(100000 + Math.floor(Math.random() * 900000)); }
 function load(cb) {
-  post({ act: 'adminList', u: ADMIN, pw: getPw(ADMIN) }).then(function (r) {
-    if (!r.ok) return $('app').innerHTML = '<div class="empty">' + esc(r.msg) + '</div>';
-    LIST = r.list.sort(function (a, b) { return a.u === ADMIN ? -1 : b.u === ADMIN ? 1 : 0; }); (cb || listView)();
-  });
+  post({ act: 'adminList', u: ADMIN, pw: getPw(ADMIN) }).then(function (r) { gotList(r, cb); });
+}
+function gotList(r, cb) {
+  if (!r.ok) return $('app').innerHTML = '<div class="empty">' + esc(r.msg) + '</div>';
+  LIST = r.list.sort(function (a, b) { return a.u === ADMIN ? -1 : b.u === ADMIN ? 1 : 0; }); (cb || listView)();
 }
 function listView() {
   E = null;
@@ -129,7 +130,7 @@ function save() {
     load(function () { var x = LIST.filter(function (y) { return y.u === code; })[0]; if (x) edit(JSON.parse(JSON.stringify(x)), false); else listView(); });
   });
 }
-login(ADMIN, '會員管理', function () { load(); });
+login(ADMIN, '會員管理', function (r) { gotList(r); }, 'adminList');
 </script>
 </body>
 </html>

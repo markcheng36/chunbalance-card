@@ -17,7 +17,8 @@ var _tt;
 function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(_tt); _tt = setTimeout(function () { el.classList.remove('on'); }, 1800); }
 function busy(b, on) { b.disabled = !!on; b.style.opacity = on ? .6 : 1; }
 // 登入：同一支手機記住密碼；cb(member)
-function login(u, what, cb) {
+// act：可以直接帶要做的事（例如 gainsGet），登入＋讀資料一趟完成，cb 收到整個回應
+function login(u, what, cb, act) {
   if (!u) { $('app').innerHTML = '<div class="empty">網址少了代號</div>'; return; }
   function ask(err) {
     $('app').innerHTML = '<div class="k">' + esc(u) + '</div><div class="h">' + esc(what) + '</div>' +
@@ -29,10 +30,11 @@ function login(u, what, cb) {
   }
   function try_(p) {
     if (!p) return ask('');
-    $('app').innerHTML = '<div class="empty">登入中…</div>';
-    post({ act: 'login', u: u, pw: p }).then(function (r) {
-      if (!r.ok) { setPw(u, ''); return ask(r.msg); }
-      setPw(u, p); cb(r.member);
+    $('app').innerHTML = '<div class="empty">讀取中…</div>';
+    post({ act: act || 'login', u: u, pw: p }).then(function (r) {
+      if (!r.ok && /密碼|代號/.test(r.msg || '')) { setPw(u, ''); return ask(r.msg); }
+      if (!r.ok) { $('app').innerHTML = '<div class="empty">' + esc(r.msg) + '</div>'; return; }
+      setPw(u, p); cb(act ? r : r.member);
     });
   }
   try_(getPw(u));
