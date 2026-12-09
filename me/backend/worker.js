@@ -9,9 +9,8 @@
 //   ?g=代號            GAINS 網頁內容
 //   ?k=情境 / 無參數    馬克原本的 6 個 AI 代邀（舊版）
 // 寫入（POST，要密碼）：act = login / inviteSave / inviteDel / gainsGet / gainsSave / adminList / adminSave / adminDel
-//   沒有 act ＝ 舊版 {key, k, d}
+//   沒有 act ＝ 舊版 {key, k, d}（key＝chunbalance 的密碼）
 
-const KEY = 'chun-invite';         // 舊版 6 個情境的儲存密碼
 const ADMIN = 'chunbalance';       // 會員管理：用這個代號的密碼
 const BASES = ['date', 'body', 'bni', 'volunteer', 'market', 'one21'];
 const CELL = 45000;
@@ -72,7 +71,8 @@ async function doGet(db, p) {
 async function doPost(db, b) {
   const t = now_();
   if (!b.act) {                                    // 舊版 6 個情境
-    if (b.key !== KEY) return { ok: false, msg: '密碼不對' };
+    const adm = await member(db, ADMIN);                 // 舊版 6 個情境：用馬克（chunbalance）的密碼
+    if (!adm || !b.key || b.key !== adm.pass) return { ok: false, msg: '密碼不對' };
     if (!/^[a-z0-9]+$/.test(b.k || '')) return { ok: false, msg: '情境代號不對' };
     const json = JSON.stringify(b.d || {});
     if (json.length > CELL) return { ok: false, msg: '內容太長' };
@@ -168,10 +168,187 @@ async function doPost(db, b) {
   return { ok: false, msg: '不認得的動作' };
 }
 
+// ===================================================================
+// 大恆分會 KPI＋例會競賽＋抽獎（網址 /kpi；原本 Google Apps Script「大恆KPI系統」）
+// 整個分會的資料放成一筆 JSON（kpi_db），邏輯用和網頁同一份的 KPI 核心（kpi/core.js）
+// 截圖放 kpi_img；還沒搬過來的舊截圖，第一次有人看時從舊的 Google 後台拿一次存起來
+// ===================================================================
+const KPI_OLD = 'https://script.google.com/macros/s/AKfycby26qMP-vzufsohbZF1F2v_uuBifWNyKuRmjSMoLcwspytD-2PPzE0G-LzHAfcVFgHE9A/exec';
+const KPI_READONLY = { init: 1, login: 1, my: 1, rank: 1, pool: 1, leader: 1, img: 1 };
+const taipeiNow = () => new Date(Date.now() + 8 * 3600e3);   // Worker 用 UTC；核心用 getHours() 等，所以先加 8 小時
+async function kpiRun(db, req, chapter) {
+  chapter = chapter || 'daheng';
+  let preImg = null;
+  if (req.a === 'img') {
+    const r0 = await db.prepare('SELECT data FROM kpi_img WHERE meeting=? AND name=?').bind(String(req.meeting || ''), String(req.name || '')).first();
+    preImg = r0 ? r0.data : null;
+  }
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const row = await db.prepare('SELECT data, ver FROM kpi_db WHERE id=?').bind(chapter).first();
+    if (!row) return { ok: false, error: '分會資料還沒建立' };
+    const data = J(row.data, null);
+    if (!data) return { ok: false, error: '分會資料壞掉了' };
+    const queue = [];
+    let wantOld = false;
+    const FX = {
+      saveImage: r => { queue.push(['save', String(r.meeting), String(r.name), String(r.thumb || '')]); },
+      renameImage: (from, to) => { queue.push(['rename', from, to]); },
+      loadImage: () => { if (preImg == null) { wantOld = true; return ''; } return preImg; }
+    };
+    const r = KPI.handle(data, req, taipeiNow(), FX);
+    if (r.dirty) {
+      const res = await db.prepare('UPDATE kpi_db SET data=?, ver=ver+1 WHERE id=? AND ver=?').bind(JSON.stringify(data), chapter, row.ver).run();
+      if (!res.meta.changes) continue;                     // 同時有人改，重來一次
+    }
+    const stamp = now_().slice(0, 16), stmts = [];
+    queue.forEach(q => {
+      if (q[0] === 'save' && q[3] && q[3].length <= 400000) stmts.push(db.prepare('INSERT INTO kpi_img(meeting,name,at,data) VALUES(?,?,?,?) ON CONFLICT(meeting,name) DO UPDATE SET at=excluded.at, data=excluded.data').bind(q[1], q[2], stamp, q[3]));
+      if (q[0] === 'rename') stmts.push(db.prepare('UPDATE kpi_img SET name=? WHERE name=?').bind(q[2], q[1]));
+    });
+    if (stmts.length) await db.batch(stmts);
+    if (wantOld && r.res && r.res.ok) {                    // 舊截圖：去舊後台拿一次
+      try {
+        const o = await (await fetch(KPI_OLD, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req) })).json();
+        if (o && o.ok && o.image) {
+          r.res.image = o.image;
+          await db.prepare('INSERT OR REPLACE INTO kpi_img(meeting,name,at,data) VALUES(?,?,?,?)').bind(String(req.meeting), String(req.name), stamp, o.image).run();
+        }
+      } catch (e) {}
+    }
+    return r.res;
+  }
+  return { ok: false, error: '系統忙碌中，請再按一次' };
+}
+
+// @@KPI_CORE@@
+
+// ===================================================================
+// 鈞衡舍預約系統（網址 /book；原本 Google Apps Script「鈞衡舍預約系統」v18）
+// 原本的程式（book.gs）一行不改，下面做一個「假的試算表」給它用：
+// 資料放成一筆 JSON（book_db：每個分頁一個二維陣列），跑完有改才寫回
+// ===================================================================
+function md5Bytes(str) {
+  const b = new TextEncoder().encode(str), n = b.length, words = new Uint32Array((((n + 8) >> 6) + 1) * 16);
+  for (let i = 0; i < n; i++) words[i >> 2] |= b[i] << ((i % 4) * 8);
+  words[n >> 2] |= 0x80 << ((n % 4) * 8); words[words.length - 2] = n * 8;
+  const K = [], S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+  for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296) >>> 0;
+  let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+  for (let o = 0; o < words.length; o += 16) {
+    let A = a0, B = b0, C = c0, D = d0;
+    for (let i = 0; i < 64; i++) {
+      let F, g;
+      if (i < 16) { F = (B & C) | (~B & D); g = i; } else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+      else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; } else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+      F = (F + A + K[i] + words[o + g]) >>> 0; A = D; D = C; C = B;
+      const sh = S[(i >> 4) * 4 + (i % 4)]; B = (B + ((F << sh) | (F >>> (32 - sh)))) >>> 0;
+    }
+    a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+  }
+  const out = []; [a0, b0, c0, d0].forEach(w => { for (let i = 0; i < 4; i++) out.push((w >>> (i * 8)) & 255); });
+  return out;
+}
+function makeSheetShim(store) {
+  // store.sheets = { 分頁名: [[標題…], [列…], …] }；store.dirty = 有沒有改
+  const S = store.sheets;
+  const cell = v => v == null ? '' : String(v);
+  function sheetObj(name) {
+    const rows = () => S[name];
+    const sh = {
+      getName: () => name,
+      getLastRow: () => { const r = rows(); for (let i = r.length - 1; i >= 0; i--) if (r[i].some(x => String(x) !== '')) return i + 1; return 0; },
+      getMaxRows: () => Math.max(1000, rows().length),
+      getMaxColumns: () => 26,
+      setFrozenRows: () => sh,
+      deleteRow: r => { rows().splice(r - 1, 1); store.dirty = true; },
+      getRange: (r, c, nr, nc) => {
+        if (typeof r === 'string') { r = 1; c = 1; nr = rows().length || 1; nc = 26; }
+        nr = nr || 1; nc = nc || 1;
+        const rg = {
+          getValues: () => { const out = []; for (let i = 0; i < nr; i++) { const row = rows()[r - 1 + i] || []; const o = []; for (let j = 0; j < nc; j++) o.push(cell(row[c - 1 + j])); out.push(o); } return out; },
+          setValues: vals => {
+            for (let i = 0; i < nr; i++) {
+              while (rows().length < r + i) rows().push([]);
+              const row = rows()[r - 1 + i];
+              for (let j = 0; j < nc; j++) { while (row.length < c + j) row.push(''); row[c - 1 + j] = cell(vals[i] && vals[i][j]); }
+            }
+            store.dirty = true; return rg;
+          },
+          setValue: v => rg.setValues([[v]]),
+          clearContent: () => { const blank = []; for (let i = 0; i < nr; i++) blank.push(new Array(nc).fill('')); return rg.setValues(blank); },
+          setNumberFormat: () => rg, setFontWeight: () => rg
+        };
+        rg.getDisplayValues = rg.getValues;
+        return rg;
+      }
+    };
+    return sh;
+  }
+  const ss = {
+    getSheetByName: n => S[n] ? sheetObj(n) : null,
+    insertSheet: n => { S[n] = S[n] || []; store.dirty = true; return sheetObj(n); },
+    deleteSheet: sh => { delete S[sh.getName()]; store.dirty = true; },
+    getSheets: () => Object.keys(S).map(sheetObj)
+  };
+  const pad = n => (n < 10 ? '0' : '') + n;
+  const Utilities = {
+    formatDate: (d, tz, pat) => {
+      const t = new Date(new Date(d).getTime() + 8 * 3600e3);   // 台北
+      const m = { yyyy: t.getUTCFullYear(), MM: pad(t.getUTCMonth() + 1), dd: pad(t.getUTCDate()), HH: pad(t.getUTCHours()), mm: pad(t.getUTCMinutes()), ss: pad(t.getUTCSeconds()), u: ((t.getUTCDay() + 6) % 7) + 1 };
+      return String(pat).replace(/yyyy|MM|dd|HH|mm|ss|u/g, k => m[k]);
+    },
+    computeDigest: (alg, str) => md5Bytes(str),
+    base64Encode: bytes => btoa(String.fromCharCode.apply(null, bytes.map(x => x & 255))),
+    DigestAlgorithm: { MD5: 'MD5' }, Charset: { UTF_8: 'UTF-8' }
+  };
+  const ContentService = {
+    MimeType: { JSON: 'application/json; charset=utf-8', TEXT: 'text/plain; charset=utf-8', ICAL: 'text/calendar; charset=utf-8' },
+    createTextOutput: text => { const o = { text: String(text), mime: 'text/plain; charset=utf-8' }; o.setMimeType = m => { o.mime = m; return o; }; return o; }
+  };
+  return { SpreadsheetApp: { getActive: () => ss }, Utilities, ContentService,
+           LockService: { getScriptLock: () => ({ waitLock() {}, tryLock: () => true, releaseLock() {} }) },
+           Logger: { log() {} } };
+}
+function bookApp(store) {
+  const { SpreadsheetApp, Utilities, ContentService, LockService, Logger } = makeSheetShim(store);
+  // @@BOOK_GS@@
+  return { doGet, doPost };
+}
+async function bookFetch(db, req) {
+  const url = new URL(req.url), parameter = Object.fromEntries(url.searchParams);
+  const body = req.method === 'POST' ? await req.text() : '';
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const row = await db.prepare('SELECT data, ver FROM book_db WHERE id=?').bind('main').first();
+    const store = { sheets: row ? J(row.data, {}) : {}, dirty: false };
+    const app = bookApp(store);
+    const o = req.method === 'POST' ? app.doPost({ parameter, postData: { contents: body } }) : app.doGet({ parameter });
+    if (store.dirty) {
+      const data = JSON.stringify(store.sheets);
+      const res = row
+        ? await db.prepare('UPDATE book_db SET data=?, ver=ver+1 WHERE id=? AND ver=?').bind(data, 'main', row.ver).run()
+        : await db.prepare('INSERT OR IGNORE INTO book_db(id,data,ver) VALUES(?,?,1)').bind('main', data).run();
+      if (!res.meta.changes) continue;
+    }
+    return new Response(o.text, { headers: { 'Content-Type': o.mime, 'Cache-Control': 'no-store', ...CORS } });
+  }
+  return out({ ok: false, msg: '系統忙碌中，請再按一次' });
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
+    const path = new URL(req.url).pathname.replace(/\/+$/, '');
     try {
+      if (path === '/kpi') {
+        if (req.method === 'GET') {
+          const q = Object.fromEntries(new URL(req.url).searchParams);
+          return out(q.a ? await kpiRun(env.DB, q) : { ok: true, msg: '大恆 KPI 後台運作中' });
+        }
+        const b = J(await req.text(), null);
+        if (!b) return out({ ok: false, error: '資料格式不對' });
+        return out(await kpiRun(env.DB, b));
+      }
+      if (path === '/book') return await bookFetch(env.DB, req);
       if (req.method === 'GET') return out(await doGet(env.DB, new URL(req.url).searchParams));
       if (req.method === 'POST') {
         const b = J(await req.text(), null);

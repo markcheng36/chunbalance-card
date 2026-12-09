@@ -1,6 +1,6 @@
 // 大恆 KPI：連線後台（Apps Script）或示範模式
 // 後台網址：部署 Apps Script 後，把 /exec 網址貼在這裡。空白＝示範模式（資料只存在這台裝置）
-var API_URL = 'https://script.google.com/macros/s/AKfycby26qMP-vzufsohbZF1F2v_uuBifWNyKuRmjSMoLcwspytD-2PPzE0G-LzHAfcVFgHE9A/exec';
+var API_URL = 'https://chun-hub.a89524005-e3c.workers.dev/kpi';
 
 // 放在分會工具網站（hub/）的框框裡時：不顯示自己的抬頭和底部選單，由外框負責
 var EMBED = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
