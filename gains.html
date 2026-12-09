@@ -539,16 +539,32 @@
     return C;
   }
 
+  /* 內容來源：工具網站「GAINS 修改內容」存的（優先）→ 原本的試算表 → 預設 */
+  var API = 'https://script.google.com/macros/s/AKfycbx_56N9SIkSwHRssfQOkgi_HKcTvHjMyGyZckW91BqpF4kGoDAR80EMSjaD0eQZmH9sRA/exec';
+  var CUR = DEFAULTS;
+  function applyWeb(W){
+    var M = {};
+    for (var k in DEFAULTS) M[k] = (k in W) ? W[k] : CUR[k];
+    render(M);
+    var r = document.documentElement.style;
+    if (W.color_main){ r.setProperty('--olive', W.color_main); r.setProperty('--olive-dark', W.color_main); }
+    if (W.color_accent) r.setProperty('--coral', W.color_accent);
+    if (W.photo_url) document.querySelector('.photo img.pt').src = W.photo_url;
+    if (W.logo_url) document.querySelector('a.top img').src = W.logo_url;
+  }
   render(DEFAULTS);
+  var webP = fetch(API + '?g=chunbalance&t=' + Date.now()).then(function(r){ return r.json(); }).then(function(j){ return j.ok && j.data && ('slogan' in j.data || 'name' in j.data) ? j.data : null; }).catch(function(){ return null; });
   fetch('https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent('內容') + '&headers=1&t=' + Date.now())
     .then(function(r){ if (!r.ok) throw 0; return r.text(); })
     .then(function(t){
       if (t.indexOf('<') === 0) return;
       var C = fromSheet(parseCSV(t)), M = {};
       for (var k in DEFAULTS) M[k] = (k in C) ? C[k] : DEFAULTS[k];
-      render(M);
+      CUR = M;
     })
-    .catch(function(){});
+    .catch(function(){})
+    .then(function(){ return webP; })
+    .then(function(W){ if (W) applyWeb(W); else render(CUR); });
 
   function openGains(){ document.getElementById('gains').classList.add('open'); document.body.classList.add('gw-lock'); }
   function closeGains(){ document.getElementById('gains').classList.remove('open'); document.body.classList.remove('gw-lock'); }

@@ -57,7 +57,7 @@ function collect() {
 }
 function form() {
   var h = '<div class="k">' + esc(U) + '</div><div class="h">修改 GAINS 網頁</div>' +
-    '<div class="card note">灰色字是範例（馬克的內容），沒填的區塊網頁上就不會出現。<br>改完按下面「儲存」，網址不會變：<b>chunbalance.com/g/?u=' + esc(U) + '</b></div>';
+    (U === 'chunbalance' ? '<div class="card note">改完按下面「儲存」，你的 GAINS 網頁 <b>chunbalance.com/gains.html</b> 就會換成新內容（網址不變）。以後改這裡就好，不用再開試算表。</div>' : '<div class="card note">灰色字是範例（馬克的內容），沒填的區塊網頁上就不會出現。<br>改完按下面「儲存」，網址不會變：<b>chunbalance.com/g/?u=' + esc(U) + '</b></div>');
   SCHEMA.forEach(function (sec, i) {
     h += '<details class="sec"' + (i < 2 ? ' open' : '') + '><summary>' + esc(sec.t) + '</summary>' + sec.f.map(fieldHtml).join('') + '</details>';
   });
@@ -117,9 +117,31 @@ $('save').onclick = function () {
   });
 };
 
+// 馬克自己第一次用：把 gains.html 的預設＋「GAINS網頁內容」試算表帶進來
+function seedMark(cb) {
+  var D = {};
+  fetch('../gains.html?t=' + Date.now()).then(function (r) { return r.text(); }).then(function (t) {
+    var m = t.match(/var DEFAULTS = (\{.*\});/); if (m) D = JSON.parse(m[1]);
+    var sid = (t.match(/SHEET_ID = '([^']+)'/) || [])[1];
+    return fetch('https://docs.google.com/spreadsheets/d/' + sid + '/gviz/tq?tqx=out:csv&sheet=' + encodeURIComponent('內容') + '&headers=1&t=' + Date.now()).then(function (r) { return r.text(); });
+  }).then(function (t) {
+    if (t.indexOf('<') === 0) return;
+    var rows = [], row = [], f = '', q = false;
+    for (var i = 0; i < t.length; i++) { var c = t[i];
+      if (q) { if (c === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true; else if (c === ',') { row.push(f); f = ''; }
+      else if (c === '\n') { row.push(f); rows.push(row); row = []; f = ''; } else if (c !== '\r') f += c; }
+    if (f !== '' || row.length) { row.push(f); rows.push(row); }
+    var seen = {};
+    rows.slice(1).forEach(function (r) { var k = (r[0] || '').trim(), v = r[2] == null ? '' : r[2]; if (!k || !(k in D)) return;
+      if (Array.isArray(D[k])) { if (!seen[k]) { D[k] = []; seen[k] = 1; } if (v.trim() !== '') D[k].push(v); } else D[k] = v; });
+  }).catch(function () {}).then(function () { cb(D); });
+}
+
 login(U, 'GAINS 網頁', function () {
   post({ act: 'gainsGet', u: U, pw: getPw(U) }).then(function (r) {
     if (!r.ok) return $('app').innerHTML = '<div class="empty">' + esc(r.msg) + '</div>';
+    if (!r.data && U === 'chunbalance') return seedMark(function (d) { C = d; form(); status('已經帶入你現在 GAINS 網頁的內容，改完按儲存'); });
     C = r.data || {}; form(); status(r.at ? '上次儲存：' + r.at : '還沒有內容，照灰字範例填就好');
   });
 });

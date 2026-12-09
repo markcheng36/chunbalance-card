@@ -268,10 +268,7 @@ function animPage(main) {
 // ===== GAINS =====
 function gainsView(main) { frame(main, u === 'chunbalance' ? '../gains.html' : '../g/?u=' + encodeURIComponent(u), 'GAINS 網頁'); }
 function gainsEdit(main) {
-  if (u !== 'chunbalance') return frame(main, 'gains-edit.html?u=' + encodeURIComponent(u), '修改 GAINS');
-  page(main, '<div class="k">GAINS 網頁</div><div class="h">修改內容</div>' +
-    '<div class="card note">你的 GAINS 網頁（chunbalance.com/gains.html）還是用原本的「GAINS網頁內容」試算表改。<br>會員的 GAINS 網頁在這裡自己填、自己存。</div>' +
-    '<button type="button" class="btn ghost" data-copy="' + esc(gainsUrl()) + '">複製網頁連結</button>');
+  frame(main, 'gains-edit.html?u=' + encodeURIComponent(u), '修改 GAINS');
 }
 
 // ===== ⚙ 我的設定 =====
