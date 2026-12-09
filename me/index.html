@@ -285,7 +285,7 @@ function setPage(main) {
     (has('invite') ? '<div class="pl">AI 代邀<span>可設 ' + P.limit + ' 個</span></div>' : '') + '</div>' +
     '<div class="card"><div class="sec">我的工具網址</div>' + linkRow('這一頁', '', myUrl()) + '</div>' +
     '<div class="card"><div class="sec">我的方案</div>' + plans + '</div>' +
-    '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">加官方 LINE「鈞衡舍」問加購</a>');
+    (u === 'chunbalance' ? '<a class="btn" href="admin.html">會員管理（開通、方案、名片、代邀上限）</a>' : '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">加官方 LINE「鈞衡舍」問加購</a>'));
 }
 
 function boot(m) {

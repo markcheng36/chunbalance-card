@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>會員管理｜分會小幫手</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="me.css">
+<style>
+.mem{cursor:pointer}.mem .tags{margin-top:4px}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;background:#eef2e2;color:#5e6e3a;margin:2px 4px 0 0}
+.tag.off{background:#f1ede4;color:#a8a093}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1ede4;font-weight:800}
+.sw:last-child{border:0}.sw small{display:block;font-weight:400}
+.tg{width:50px;height:30px;border-radius:15px;background:#d8d0c3;position:relative;flex-shrink:0;border:0;cursor:pointer}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.tg.on{background:var(--ol)}.tg.on::after{left:23px}
+.num{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center;text-align:center;font-size:24px;font-weight:900}
+.num button{height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:22px;cursor:pointer}
+.cr{display:grid;grid-template-columns:1fr 1fr 64px;gap:6px;margin-bottom:6px}.cr .mini{margin:0}
+.send{background:#f6f8ef;border:1.5px dashed #b9c49a;border-radius:16px;padding:12px;white-space:pre-wrap;font-size:14px;line-height:1.7}
+.top2{display:flex;justify-content:space-between;align-items:center}
+.search{margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="pg" id="app"><div class="empty">載入中…</div></div>
+<div class="toast" id="toast"></div>
+<script src="me.js"></script>
+<script>
+// 會員管理：開通會員、勾方案、設名片、AI 代邀上限、到期日（資料存在後台「會員」分頁）
+var ADMIN = 'chunbalance', LIST = [], E = null, Q = '';
+var PLANS = [['card', '電子名片', '名片頁、分享'], ['anim', '名片動畫', '名片加購'], ['gains', 'GAINS 網頁', '自己改內容'], ['invite', 'AI 代邀', '自己設定場合']];
+function pass6() { return String(100000 + Math.floor(Math.random() * 900000)); }
+function load(cb) {
+  post({ act: 'adminList', u: ADMIN, pw: getPw(ADMIN) }).then(function (r) {
+    if (!r.ok) return $('app').innerHTML = '<div class="empty">' + esc(r.msg) + '</div>';
+    LIST = r.list.sort(function (a, b) { return a.u === ADMIN ? -1 : b.u === ADMIN ? 1 : 0; }); (cb || listView)();
+  });
+}
+function listView() {
+  E = null;
+  var rows = LIST.filter(function (m) { return !Q || (m.u + m.name + m.nick + m.title).toLowerCase().indexOf(Q) >= 0; });
+  var h = '<div class="top2"><div><div class="k">分會小幫手・個人版</div><div class="h">會員管理</div></div></div>' +
+    '<button type="button" class="btn" id="new" style="margin:0 0 12px">＋ 開通新會員</button>' +
+    (LIST.length > 6 ? '<input class="search" id="q" placeholder="搜尋名字或代號" value="' + esc(Q) + '">' : '') +
+    '<div class="k" style="margin-bottom:6px">共 ' + LIST.length + ' 位</div>';
+  rows.forEach(function (m) {
+    h += '<div class="it mem" data-u="' + esc(m.u) + '"><div class="ic">' + esc((m.name || m.u).slice(0, 1)) + '</div><div class="tx"><b>' + esc(m.name) + (m.nick ? ' ' + esc(m.nick) : '') + '</b><small>' + esc(m.u) + (m.until ? '・到期 ' + esc(m.until) : '') + '</small><div class="tags">' +
+      PLANS.map(function (p) { return m.plans.indexOf(p[0]) >= 0 ? '<span class="tag">' + p[1] + '</span>' : ''; }).join('') +
+      (m.cards.length > 1 ? '<span class="tag">名片 ' + m.cards.length + ' 張</span>' : '') +
+      (m.plans.indexOf('invite') >= 0 ? '<span class="tag">代邀 ' + m.used + '/' + m.limit + '</span>' : '') + '</div></div><span style="color:#b9b0a3">›</span></div>';
+  });
+  $('app').innerHTML = h;
+  $('new').onclick = function () { edit({ u: '', name: '', nick: '', title: '', pass: pass6(), plans: ['card'], cards: [], limit: 3, until: '', note: '' }, true); };
+  if ($('q')) $('q').oninput = function () { Q = this.value.trim().toLowerCase(); var c = this.selectionStart; listView(); $('q').focus(); $('q').setSelectionRange(c, c); };
+  document.querySelectorAll('.mem').forEach(function (el) { el.onclick = function () { edit(JSON.parse(JSON.stringify(LIST.filter(function (m) { return m.u === el.dataset.u; })[0])), false); }; });
+}
+function edit(m, isNew) {
+  E = { m: m, isNew: isNew }; window.scrollTo(0, 0);
+  var me = m.u === ADMIN;
+  var h = '<a class="mini" href="#" id="back">← 回會員列表</a><div class="h" style="margin-top:10px">' + (isNew ? '開通新會員' : esc(m.name)) + '</div>' +
+    '<div class="card"><label>代號（英文小寫，網址用，' + (isNew ? '建了就不能改' : '不能改') + '）</label><input id="u" value="' + esc(m.u) + '" placeholder="例：mark-cheng" autocapitalize="off"' + (isNew ? '' : ' disabled') + '>' +
+    (isNew ? '<small id="uMsg">會員的工具網址：chunbalance.com/me/?u=<b>代號</b></small>' : '<small>chunbalance.com/me/?u=' + esc(m.u) + '</small>') +
+    '<label>名字</label><input id="name" value="' + esc(m.name) + '" placeholder="鄭鴻鈞">' +
+    '<label>暱稱（可空白）</label><input id="nick" value="' + esc(m.nick) + '" placeholder="馬克">' +
+    '<label>頭銜（工具網站上顯示）</label><input id="title" value="' + esc(m.title) + '" placeholder="身體結構平衡教練・鈞衡舍">' +
+    '<label>登入密碼</label><div class="row"><input id="pass" value="' + esc(m.pass) + '" style="flex:1"><button type="button" class="mini" id="gen">換一組</button></div></div>';
+  h += '<div class="card"><div class="k" style="font-weight:800;margin-bottom:4px">方案</div>' + PLANS.map(function (p) {
+    return '<div class="sw"><span>' + p[1] + '<small>' + p[2] + '</small></span><button type="button" class="tg' + (m.plans.indexOf(p[0]) >= 0 ? ' on' : '') + '" data-p="' + p[0] + '"></button></div>'; }).join('') + '</div>';
+  h += '<div class="card"><div class="k" style="font-weight:800">電子名片（一張一列：名片代號＋名稱）</div><small>名片代號＝上架在 clients/ 的資料夾名。第二張以上要加價。</small><div id="cards" style="margin-top:8px">' +
+    (m.cards.length ? m.cards : [{ slug: '', label: '' }]).map(function (c) {
+      return '<div class="cr"><input data-c="slug" value="' + esc(c.slug) + '" placeholder="chunbalance" autocapitalize="off"><input data-c="label" value="' + esc(c.label) + '" placeholder="一般版"><button type="button" class="mini del" data-rmc="1">刪除</button></div>'; }).join('') +
+    '</div><button type="button" class="mini" id="addc">＋ 再加一張</button></div>';
+  h += '<div class="card"><div class="k" style="font-weight:800;margin-bottom:6px">AI 代邀可以設幾個（基礎 3，加購就加）</div><div class="num"><button type="button" id="lm">－</button><span id="lim">' + (+m.limit || 3) + '</span><button type="button" id="lp">＋</button></div>' +
+    (isNew ? '' : '<small>目前已用 ' + (m.used || 0) + ' 個</small>') + '</div>';
+  h += '<div class="card"><label>方案到期日（給會員看的）</label><input id="until" type="date" value="' + esc(String(m.until || '').replace(/\//g, '-')) + '">' +
+    '<label>備註（只有你看得到）</label><textarea id="note" rows="2" placeholder="例：12/9 匯款 1,500，第二張名片加購">' + esc(m.note || '') + '</textarea></div>';
+  h += '<button type="button" class="btn" id="save">' + (isNew ? '開通' : '儲存') + '</button>';
+  if (!isNew) h += '<div class="card" style="margin-top:14px"><div class="k" style="font-weight:800;margin-bottom:6px">傳給會員</div><div class="send" id="sendTx">' + esc(sendText(m)) + '</div>' +
+    '<div class="row"><button type="button" class="mini" id="cp">複製</button><a class="mini" target="_blank" rel="noopener" href="https://line.me/R/share?text=' + encodeURIComponent(sendText(m)) + '">用 LINE 傳</a></div></div>';
+  if (!isNew && !me) h += '<button type="button" class="btn ghost" id="del" style="color:#cf2030">刪除這位會員</button>';
+  $('app').innerHTML = h;
+  $('back').onclick = function (e) { e.preventDefault(); listView(); };
+  $('gen').onclick = function () { $('pass').value = pass6(); };
+  document.querySelectorAll('.tg').forEach(function (b) { b.onclick = function () { b.classList.toggle('on'); }; });
+  $('lm').onclick = function () { $('lim').textContent = Math.max(0, +$('lim').textContent - 1); };
+  $('lp').onclick = function () { $('lim').textContent = +$('lim').textContent + 1; };
+  $('addc').onclick = function () { var d = document.createElement('div'); d.className = 'cr';
+    d.innerHTML = '<input data-c="slug" placeholder="' + esc(($('u').value || 'chunbalance') + '-bni') + '" autocapitalize="off"><input data-c="label" placeholder="BNI 版"><button type="button" class="mini del" data-rmc="1">刪除</button>'; $('cards').appendChild(d); };
+  $('cards').onclick = function (e) { if (e.target.dataset.rmc) e.target.closest('.cr').remove(); };
+  if (isNew) $('u').oninput = function () {
+    var v = this.value.toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, ''); if (v !== this.value) this.value = v;
+    var taken = LIST.some(function (x) { return x.u === v; });
+    $('uMsg').innerHTML = taken ? '<span class="warn">這個代號已經有人用了</span>' : '會員的工具網址：chunbalance.com/me/?u=<b>' + esc(v || '代號') + '</b>';
+  };
+  $('save').onclick = save;
+  if ($('cp')) $('cp').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText($('sendTx').textContent) : Promise.reject()).then(function () { toast('已複製'); }, function () { prompt('長按複製', $('sendTx').textContent); }); };
+  if ($('del')) { var armed = false; $('del').onclick = function () {
+    var b = this; if (!armed) { armed = true; b.textContent = '再按一次確認刪除'; setTimeout(function () { armed = false; b.textContent = '刪除這位會員'; }, 3000); return; }
+    busy(b, true); post({ act: 'adminDel', u: ADMIN, pw: getPw(ADMIN), code: m.u }).then(function (r) { busy(b, false); if (!r.ok) return toast(r.msg); toast('已刪除'); load(); });
+  }; }
+}
+function sendText(m) {
+  return m.name + ' 你好，你的「分會小幫手」開通好了 🎉\n工具網站：https://chunbalance.com/me/?u=' + m.u + '\n密碼：' + m.pass + '\n（第一次輸入後，這支手機會記住）';
+}
+function save() {
+  var m = E.m;
+  m.u = $('u').value.trim().toLowerCase(); m.name = $('name').value.trim(); m.nick = $('nick').value.trim(); m.title = $('title').value.trim();
+  m.pass = $('pass').value.trim();
+  m.plans = [].map.call(document.querySelectorAll('.tg.on'), function (b) { return b.dataset.p; });
+  m.cards = [].map.call(document.querySelectorAll('#cards .cr'), function (r) { var s = r.querySelector('[data-c=slug]').value.trim().toLowerCase(); return { slug: s, label: r.querySelector('[data-c=label]').value.trim() || s }; }).filter(function (c) { return c.slug; });
+  if (m.plans.indexOf('card') >= 0 && !m.cards.length) m.cards = [{ slug: m.u, label: '一般版' }];
+  m.limit = +$('lim').textContent; m.until = $('until').value.replace(/-/g, '/'); m.note = $('note').value.trim();
+  if (!m.u) return toast('請填代號');
+  if (!m.name) return toast('請填名字');
+  if (E.isNew && LIST.some(function (x) { return x.u === m.u; })) return toast('這個代號已經有人用了');
+  var btn = $('save'); busy(btn, true);
+  post({ act: 'adminSave', u: ADMIN, pw: getPw(ADMIN), member: m, isNew: E.isNew }).then(function (r) {
+    busy(btn, false);
+    if (!r.ok) return toast(r.msg);
+    toast(E.isNew ? '已開通 ✓' : '已儲存 ✓');
+    var code = m.u;
+    load(function () { var x = LIST.filter(function (y) { return y.u === code; })[0]; if (x) edit(JSON.parse(JSON.stringify(x)), false); else listView(); });
+  });
+}
+login(ADMIN, '會員管理', function () { load(); });
+</script>
+</body>
+</html>
