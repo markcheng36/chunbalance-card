@@ -113,7 +113,7 @@ function status(t, warn) { var s = $('st'); s.textContent = t; s.className = 'st
 window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
 $('save').onclick = function () {
-  collect(); var btn = this; busy(btn, true); status('儲存中…');
+  collect(); var btn = this; busy(btn, true); status('儲存中…（大約 2～4 秒）');
   post({ act: 'gainsSave', u: U, pw: getPw(U), data: C }).then(function (r) {
     busy(btn, false);
     if (!r.ok) return status('沒有存成功：' + r.msg, true);
@@ -209,13 +209,12 @@ function seedMark(cb) {
   }).catch(function () {}).then(function () { cb(D); });
 }
 
-login(U, 'GAINS 網頁', function () {
-  post({ act: 'gainsGet', u: U, pw: getPw(U) }).then(function (r) {
-    if (!r.ok) return $('app').innerHTML = '<div class="empty">' + esc(r.msg) + '</div>';
+login(U, 'GAINS 網頁', function (r) {
+  (function () {
     if (!r.data && U === 'chunbalance') return seedMark(function (d) { C = d; form(); status('已經帶入你現在 GAINS 網頁的內容，改完按儲存'); });
     C = r.data || {}; form(); status(r.at ? '上次儲存：' + r.at : '還沒有內容，照灰字範例填就好');
-  });
-});
+  })();
+}, 'gainsGet');
 </script>
 </body>
 </html>

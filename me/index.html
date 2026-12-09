@@ -292,9 +292,21 @@ function boot(m) {
   readHash(); render();
 }
 if (FALLBACK[u] && FALLBACK[u].demo) boot(FALLBACK[u]);
-else fetch(API + '?m=' + encodeURIComponent(u) + '&t=' + Date.now()).then(function (r) { return r.json(); })
-  .then(function (j) { if (j.ok && j.member) boot(j.member); else if (FALLBACK[u]) boot(FALLBACK[u]); else document.getElementById('main').innerHTML = '<div class="pg"><div class="empty">找不到這個代號</div></div>'; })
-  .catch(function () { if (FALLBACK[u]) boot(FALLBACK[u]); else document.getElementById('main').innerHTML = '<div class="pg"><div class="empty">連不上，請重新整理</div></div>'; });
+else {
+  // 先用這支手機上次存的資料馬上打開，背景再跟後台對一次，有變才重畫
+  var MK = 'me-m-' + u, cached = null, booted = '';
+  try { booted = localStorage.getItem(MK) || ''; cached = JSON.parse(booted || 'null'); } catch (e) { booted = ''; }
+  if (cached) boot(cached); else booted = '';
+  fetch(API + '?m=' + encodeURIComponent(u) + '&t=' + Date.now()).then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j.ok && j.member) {
+        var js = JSON.stringify(j.member);
+        try { localStorage.setItem(MK, js); } catch (e) {}
+        if (js !== booted) boot(j.member);
+      } else if (!booted) { if (FALLBACK[u]) boot(FALLBACK[u]); else document.getElementById('main').innerHTML = '<div class="pg"><div class="empty">找不到這個代號</div></div>'; }
+    })
+    .catch(function () { if (!booted) { if (FALLBACK[u]) boot(FALLBACK[u]); else document.getElementById('main').innerHTML = '<div class="pg"><div class="empty">連不上，請重新整理</div></div>'; } });
+}
 </script>
 </body>
 </html>
