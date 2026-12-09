@@ -106,8 +106,10 @@ textarea{min-height:110px;resize:vertical}
     </div>
     <label>一句話標語</label><input type="text" id="slogan" placeholder="讓香氣陪你好好休息">
     <label>照片（建議正方形、臉在中間）</label><input type="file" id="photo" accept="image/*">
-    <label>網址代號 *（英文小寫，客人連結會是 chunbalance.com/clients/代號/share.html）</label>
-    <input type="text" id="slug" placeholder="amy-lin">
+    <div class="admin" hidden>
+      <label>名片代號（系統自動產生，只有管理者看得到；可改成好記的英文，例如 amy-lin）</label>
+      <input type="text" id="slug" placeholder="amy-lin">
+    </div>
   </section>
 
   <section class="panel">
@@ -470,7 +472,7 @@ async function makeLink (d, cards) {
 let lastLink = ''
 async function updateLink () {
   const d = data()
-  if (!d.name || !slugOk(d.slug) || !d.line) { lastLink = ''; F('link').textContent = !slugOk(d.slug) && d.slug ? '網址代號只能用英文小寫、數字和 -（2 字以上）。' : '填完名字、代號、官方 LINE 就會產生。'; return }
+  if (!d.name || !slugOk(d.slug) || !d.line) { lastLink = ''; F('link').textContent = !slugOk(d.slug) && d.slug ? '名片代號只能用英文小寫、數字和 -（2 字以上）。' : '填完名字、官方 LINE 就會產生。'; return }
   lastLink = await makeLink(d, build(d).cards)
   F('link').textContent = lastLink
 }
@@ -497,8 +499,8 @@ F('dl').onclick = async () => {
   clearErr()
   const errs = []
   if (!d.name) errs.push(['name', '請填名字'])
-  if (!d.slug) errs.push(['slug', '請填網址代號（英文小寫，例如 amy-lin）'])
-  else if (!slugOk(d.slug)) errs.push(['slug', '網址代號只能用英文小寫、數字和 -，至少 2 個字'])
+  if (!d.slug) errs.push(['slug', '名片代號不見了，請按「清除，重新開始」'])
+  else if (!slugOk(d.slug)) errs.push(['slug', '名片代號只能用英文小寫、數字和 -，至少 2 個字'])
   if (!d.line) errs.push(['line', '請填官方 LINE 連結或 @ID'])
   else if (!/^https:\/\//i.test(d.line)) errs.push(['line', '官方 LINE 格式不對，請填 @ID（例如 @chunbalance）或 https:// 開頭的連結'])
   if (errs.length) { showErr(errs.map(([id, m]) => [F(id), m])); return }
@@ -533,7 +535,7 @@ F('dl').onclick = async () => {
       '',
       `名字：${d.name}${d.nick ? '（' + d.nick + '）' : ''}`,
       `聯絡電話：${d.tel || ''}`,
-      `網址代號：${d.slug}`,
+      `名片代號：${d.slug}`,
       `檔案：card_${d.slug}.zip`,
       '名片要用在哪裡：',
       '想修改的地方：',
@@ -690,6 +692,8 @@ F('line').addEventListener('blur', () => { const v = normLine(val('line')); if (
 URL_FIELDS.forEach(f => F(f).addEventListener('blur', () => { const v = normUrl(val(f)); if (v !== val(f)) { F(f).value = v; render() } }))
 fields.forEach(f => F(f).addEventListener('input', () => { render(); if (f === 'services') renderOwn() }))
 try { const s = JSON.parse(localStorage.getItem('card-maker-draft') || 'null'); if (s) fields.forEach(f => { if (s[f] != null) F(f).value = s[f] }), THEMES[s.theme] && (state.theme = s.theme), SIZES[s.size] && (state.size = s.size), RATIOS[s.ratio] && (state.ratio = s.ratio), LAYOUTS[s.btnLayout] && (state.btnLayout = s.btnLayout), STYLES[s.btnStyle] && (state.btnStyle = s.btnStyle), s.custom && (state.custom = s.custom), s.hide && (state.hide = s.hide), s.extra && (state.extra = Math.min(3, s.extra | 0)), s && s.savedAt && s.name && (F('draftMsg').innerHTML = `<span class="ok">已載入上次暫存（${hm(s.savedAt)}）</span>，可以接著填。`) } catch (e) {}
+// 名片代號：客人不用填，沒有就自動產生（c + 6 碼英數），管理者可改
+if (!slugOk(val('slug'))) { const a = 'abcdefghijkmnpqrstuvwxyz23456789'; F('slug').value = 'c' + Array.from(crypto.getRandomValues(new Uint8Array(6)), x => a[x % a.length]).join('') }
 init()
 loadFiles().then(has => { if (has) { renderOwn(); render(); renderEditor() } })
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(render)
