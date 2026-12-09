@@ -26,14 +26,30 @@
       }],
     }
   }
-  // 最後一張卡下面的小字：製作者＋製作頁連結
-  function creditRow (vcard, card, blank) {
+  // 輪播最後多一張「我也想做一張」卡：獨立一張，不會撐高其他卡
+  function creditBubble (vcard) {
     const c = vcard.credit
+    const uri = c.link || DEFAULT_LINK
+    const t = (text, size, color, bold) => ({ type: 'text', text, size, color, align: 'center', wrap: true, ...(bold ? { weight: 'bold' } : {}) })
     return {
-      type: 'box', layout: 'vertical', paddingTop: '7px', paddingBottom: '7px',
-      backgroundColor: c.bg || card.bgColor || '#f3f2ee',
-      ...(blank ? {} : { action: { type: 'uri', label: 'credit', uri: c.link || DEFAULT_LINK } }),
-      contents: [{ type: 'text', text: blank ? '　' : (c.text || '電子名片製作：鈞衡舍'), size: 'xxs', color: c.color || '#8b8478', align: 'center', wrap: true }],
+      type: 'bubble',
+      size: vcard.size || 'mega',
+      styles: { body: { backgroundColor: c.bg || '#f3f2ee' }, footer: { backgroundColor: c.btnColor || '#6b7355' } },
+      body: {
+        type: 'box', layout: 'vertical', justifyContent: 'center', spacing: 'sm', paddingAll: '20px',
+        action: { type: 'uri', label: 'credit', uri },
+        contents: [
+          { type: 'image', url: c.logo || 'https://chunbalance.com/images/logo.png', size: 'sm', aspectMode: 'fit', aspectRatio: '1:1' },
+          t(c.title || '想要一張這樣的名片？', 'md', '#3a362f', true),
+          t(c.line1 || '電子名片製作：鈞衡舍', 'xs', '#8b8478'),
+          t(c.line2 || '自己填資料，幾分鐘完成', 'xs', '#8b8478'),
+        ],
+      },
+      footer: {
+        type: 'box', layout: 'vertical', paddingAll: '0px', height: vcard.btnHeightPx || '44px', justifyContent: 'center',
+        action: { type: 'uri', label: '我也想做一張', uri },
+        contents: [t(c.btnText || '我也想做一張', 'sm', '#ffffff', true)],
+      },
     }
   }
   function renderCard (card, vcard, last) {
@@ -74,8 +90,6 @@
             action: { type: 'uri', label: 'open', uri },
           },
           ...(row.length ? [bar] : []),
-          // 輪播裡每張卡高度一樣：最後一張有小字，其他張放同高度的空白列（同卡片底色），按鈕下面才不會被撐出一條按鈕色
-          ...(vcard.credit ? [creditRow(vcard, card, !last)] : []),
         ],
       },
     }
@@ -84,7 +98,7 @@
     return {
       type: 'flex',
       altText: vcard.altText || '請在手機上查看數位版名片。',
-      contents: { type: 'carousel', contents: (vcard.cards || []).map((c, i, all) => renderCard(c, vcard, i === all.length - 1)) },
+      contents: { type: 'carousel', contents: [...(vcard.cards || []).map((c, i, all) => renderCard(c, vcard, i === all.length - 1)), ...(vcard.credit ? [creditBubble(vcard)] : [])] },
     }
   }
   // 名片資料 ⇄ 網址參數（JSON → gzip → base64url）
