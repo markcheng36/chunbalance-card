@@ -114,9 +114,16 @@ function guestBase(kind) {
 function curBase() { return guestPrizeNow() ? guestBase(prizeKind(nextPrize())) : S.base; }
 function lab(e) { return e.label || dn(e.name); }
 function wname(w) { return w.kind === 'guest' && w.note ? w.note : dn(w.name); }
+// 這份禮物是哪位專講人的？（禮物名稱開頭是「講者的禮物」）→ 抽的時候不會抽到講者自己
+function prizeOwner(p) {
+  p = p || ''; var o = '';
+  S.speakers.forEach(function (s) { if (p.indexOf(dn(s) + '的禮物') === 0 || p.indexOf(s + '的禮物') === 0) o = s; });
+  return o;
+}
 function entries() {
-  var won = S.winners.map(function (w) { return w.name; });
+  var won = S.winners.map(function (w) { return w.name; }), owner = prizeOwner(nextPrize());
   return curBase().filter(function (e) {
+    if (owner && e.name === owner) return false;
     if (S.ex && S.speakers.indexOf(e.name) >= 0) return false;
     if (S.one && won.indexOf(e.name) >= 0) return false;
     return true;
@@ -157,14 +164,16 @@ function render() {
     '<div class="k" style="text-align:center">' + mdw(S.meeting) + ' 專講抽獎<br>已自動帶入本週上傳名單</div>' +
     '<button id="next" style="font-size:22px;padding:4px 10px;color:' + (i < S.init.meetings.length - 1 ? '#fff' : '#4a4441') + '">›</button></div>';
   h += '<div class="chips2">' + (S.ex ? '<span>排除專講人' + (S.speakers.length ? '（' + esc(S.speakers.map(dn).join('、')) + '）' : '（未設定）') + '</span>' : '') +
-    (S.one ? '<span>一人一獎</span>' : '') + '</div>';
+    (S.one ? '<span>一人一獎</span>' : '') + (!S.ex && prizeOwner(nextPrize()) ? '<span>不會抽到講者本人（' + esc(dn(prizeOwner(nextPrize()))) + '）</span>' : '') + '</div>';
   var sw = S.shown;
   // 引薦總數 → 扣掉專講人 → 實際可抽的籤數
   var allT = 0, spT = 0, gNow = guestPrizeNow();
-  S.base.forEach(function (e) { allT += e.tickets; if (S.speakers.indexOf(e.name) >= 0) spT += e.tickets; });
+  var own = S.ex ? '' : prizeOwner(nextPrize()), ownT = 0;
+  S.base.forEach(function (e) { allT += e.tickets; if (S.speakers.indexOf(e.name) >= 0) spT += e.tickets; if (own && e.name === own) ownT = e.tickets; });
   if (gNow) h += '<div class="sumline">' + (prizeKind(nextPrize()) === 'host' ? '帶來賓的會員 <b>' + list.length + '</b> 位（帶幾位來賓就幾籤）' : '來賓 <b>' + list.length + '</b> 位（每人一籤）') + '<i>＝</i>可抽 <b class="r">' + t.length + '</b> 籤</div>';
   else h += '<div class="sumline">引薦總數 <b>' + allT + '</b>' + (S.ex ? '<i>－</i>專講人 <b>' + spT + '</b>' : '') +
-    (S.one && S.winners.length ? '<i>－</i>已中獎 <b>' + (allT - (S.ex ? spT : 0) - t.length) + '</b>' : '') +
+    (ownT ? '<i>－</i>講者本人 <b>' + ownT + '</b>' : '') +
+    (S.one && S.winners.length ? '<i>－</i>已中獎 <b>' + (allT - (S.ex ? spT : 0) - ownT - t.length) + '</b>' : '') +
     '<i>＝</i>可抽 <b class="r">' + t.length + '</b> 籤</div>';
   h += '<div class="lay"><div class="mainc">';
   h += '<div class="stage"><div class="prize" id="prize">' + esc(sw ? sw.prize : (done ? '全部抽完了' : nextPrize())) + '</div>' +
