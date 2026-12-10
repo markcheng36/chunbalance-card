@@ -97,6 +97,7 @@ function loadChapter() {
   if (CHAPTERS[code]) return;
   fetch(ROOT_API + '?hub=' + code + '&t=' + Date.now()).then(function (r) { return r.json(); }).then(function (r) {
     if (!r.ok) { if (!CH || /找不到/.test(r.msg || '')) { CH = null; notFound(r.msg); } return; }
+    if (!Array.isArray(r.plans)) return;   // 後台還是舊版：先照手機記住的
     var n = { name: r.name, plans: r.plans, until: r.until, expired: r.expired };
     var changed = JSON.stringify(n) !== JSON.stringify(CH);
     CH = n; try { localStorage.setItem(CH_KEY, JSON.stringify(n)); } catch (e) {}
