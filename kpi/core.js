@@ -6,7 +6,7 @@ var KPI = (function () {
   var DEF_PTS = { refs: 10, oto: 10 }, DEF_GIFTS = 2, DEF_PRIZE = '每月第一名 現金 2,000 元';
   var DEF_ITEMS = [
     { key: 'guest', label: '邀約來賓', pts: 50, who: 'person' },
-    { key: 'green', label: '綠燈會員', pts: 30, who: 'person' },
+    { key: 'green', label: '綠燈會員', pts: 20, who: 'person', weekly: true },
     { key: 'convert', label: '來賓成功轉換', pts: 100, who: 'person' },
     { key: 'photo', label: '全員到齊拍照', pts: 10, who: 'group', monthCap: 50 },
     { key: 'party', label: '小組組聚（出席 ≥80%）', pts: 30, who: 'group', monthCap: 30 }
@@ -23,6 +23,10 @@ var KPI = (function () {
       var o = { key: clean(it.key), label: clean(it.label), pts: num(it.pts), who: it.who === 'group' ? 'group' : 'person' };
       if (num(it.monthCap)) o.monthCap = num(it.monthCap);
       if (it.off) o.off = true;
+      // 整月每週都加：當月登記一次，那個月每一次例會都加分（綠燈會員預設是）
+      if (it.weekly != null ? it.weekly : o.key === 'green') o.weekly = true;
+      // 舊規則（還沒有「計法」欄位時存的綠燈 30 分）→ 改成每週 20 分（Mark 2026-12-10）
+      if (o.key === 'green' && it.weekly == null && o.pts === 30) o.pts = 20;
       return o;
     }).filter(function (it) { return it.key && it.label; });
     if (!BONUS_ITEMS.some(function (it) { return it.key === 'guest'; })) BONUS_ITEMS.unshift({ key: 'guest', label: '邀約來賓', pts: 0, who: 'person', off: true });
@@ -37,6 +41,7 @@ var KPI = (function () {
       var o = { key: key, label: clean(it.label).slice(0, 30), pts: Math.min(9999, num(it.pts)), who: it.who === 'group' ? 'group' : 'person' };
       if (num(it.monthCap)) o.monthCap = Math.min(9999, num(it.monthCap));
       if (it.off) o.off = true;
+      o.weekly = !!it.weekly;
       return o;
     }).filter(function (it) { if (!it.label || seen[it.key]) return false; seen[it.key] = 1; return true; });
     return { refs: Math.min(999, num(x.refs)), oto: Math.min(999, num(x.oto)), gifts: Math.min(5, Math.max(1, num(x.gifts) || DEF_GIFTS)), prize: clean(x.prize).slice(0, 40), items: items };
@@ -150,7 +155,8 @@ var KPI = (function () {
 
   // ===== 計分 =====
   // scope: { meeting:'YYYY-MM-DD' } 或 { month:'YYYY-MM' }
-  function score(db, scope) {
+  // upto：月統計時「整月每週都加」的項目只算到這次例會為止（還沒開的週不先加）
+  function score(db, scope, upto) {
     useRules(db);
     var dates = scope.meeting ? [scope.meeting] : db.meetings.map(function (m) { return m.date; }).filter(function (d) { return d.slice(0, 7) === scope.month; });
     var inScope = function (d) { return dates.indexOf(d) >= 0 || (!scope.meeting && d && d.slice(0, 7) === scope.month); };
@@ -166,10 +172,21 @@ var KPI = (function () {
           if (counted(u)) { personal += personalPts(u); refs += num(u.refs); oto += num(u.oto); pp.refs += num(u.refs); pp.oto += num(u.oto); pp.pts += personalPts(u); }
         });
       });
+      var wk = {};
       db.bonus.forEach(function (b) {
-        if (b.group !== g.name || !inScope(b.meeting)) return;
-        var it = bonusItem(b.item); if (!it) return;
-        var pts = it.pts * (num(b.count) || 1);
+        var it = bonusItem(b.item); if (!it || b.group !== g.name) return;
+        var pts;
+        if (it.weekly) {
+          // 當月有登記過就算；同一人同一月只算一次，乘上當月例會週數
+          var mon = String(b.meeting || '').slice(0, 7), mk = it.key + '|' + b.name + '|' + mon;
+          if (!mon || wk[mk]) return;
+          var weeks = dates.filter(function (d) { return d.slice(0, 7) === mon && (scope.meeting || !upto || d <= upto); }).length;
+          if (!weeks) return;
+          wk[mk] = 1; pts = it.pts * weeks;
+        } else {
+          if (!inScope(b.meeting)) return;
+          pts = it.pts * (num(b.count) || 1);
+        }
         if (it.who === 'person') { bonusP += pts; if (people[b.name]) { people[b.name].extra += pts; people[b.name].pts += pts; } }
         else gb[it.key] = (gb[it.key] || 0) + pts;
       });
@@ -267,7 +284,13 @@ var KPI = (function () {
       return { ok: true, groups: db.groups, members: db.members, meetings: sortedMeetings(db).map(function (m) {
                  return { date: m.date, deadline: deadlineOf(m), speakers: m.speakers || '', prizes: m.prizes || '' }; }),
                settings: { chapter: db.settings.chapter || '', leaderPass: db.settings.leaderPass || '', vicePass: db.settings.vicePass || '' }, items: BONUS_ITEMS, rules: rulesOut(),
-               cur: m0 ? m0.date : '' };
+               cur: m0 ? m0.date : '', green: greenByMonth() };
+    }
+    // 每個月的綠燈名單 { 'YYYY-MM': [名字] }
+    function greenByMonth() {
+      var out = {};
+      db.bonus.forEach(function (b) { if (b.item !== 'green') return; var mon = String(b.meeting || '').slice(0, 7); (out[mon] = out[mon] || []); if (out[mon].indexOf(b.name) < 0) out[mon].push(b.name); });
+      return out;
     }
     function leaderData() {   // 小組長畫面要的資料（req.group 空白＝全部）
       var g = req.group || '', list = [];
@@ -315,7 +338,7 @@ var KPI = (function () {
         }
         case 'rank': {
           var scope = req.month ? { month: req.month } : { meeting: req.meeting || (currentMeeting(db, now) || {}).date };
-          return { ok: true, scope: scope, rows: score(db, scope), rules: rulesOut() };
+          return { ok: true, scope: scope, rows: score(db, scope, (currentMeeting(db, now) || {}).date), rules: rulesOut() };
         }
         case 'leader':
           if (!r) return err('密碼不對');
@@ -403,6 +426,25 @@ var KPI = (function () {
                                                                kind: w.kind === 'guest' || w.kind === 'host' ? w.kind : '', note: clean(w.note) }; });
           found.at = nowStr(now); dirty = true;
           return { ok: true };
+        }
+        // 綠燈名單：整個月換成這份名單（上傳 BNI 紅綠燈報表後由網頁抓出綠燈的人）
+        case 'greenSet': {
+          if (!boss) return err('只有副主席或管理者可以設定綠燈名單');
+          var mon = clean(req.month);
+          if (!/^\d{4}-\d\d$/.test(mon)) return err('月份不對');
+          var first = sortedMeetings(db).filter(function (m) { return m.date.slice(0, 7) === mon; })[0];
+          if (!first) return err(mon.slice(5) + ' 月還沒有例會，請先到「例會設定」加例會');
+          var gi = bonusItem('green');
+          if (!gi) return err('競賽規則裡沒有「綠燈會員」這一項');
+          db.bonus = db.bonus.filter(function (b) { return !(b.item === 'green' && String(b.meeting || '').slice(0, 7) === mon); });
+          var miss = [];
+          (req.names || []).forEach(function (n, i) {
+            var m = memberOf(db, clean(n));
+            if (!m) { miss.push(clean(n)); return; }
+            db.bonus.push({ id: 'g' + now.getTime() + i, meeting: first.date, group: m.group, name: m.name, item: 'green', count: 1, by: who, at: nowStr(now) });
+          });
+          dirty = true;
+          var ad = adminData(); ad.missing = miss; return ad;
         }
         case 'adminGet':
           if (!boss) return err('密碼不對');
