@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>大恆分會 小組競賽排名</title>
+<title>小組競賽排名</title>
 <link rel="icon" href="../favicon-32.png">
 <link rel="stylesheet" href="style.css">
 <style>
@@ -23,12 +23,12 @@
 </head>
 <body>
 <div id="app"><div class="pg"><div class="empty"><div class="spin"></div>載入中…</div></div></div>
-<script src="core.js"></script>
-<script src="app.js?v=2"></script>
+<script src="core.js?v=3"></script>
+<script src="app.js?v=3"></script>
 <script>
 var S = { init: null, scope: 'month', meeting: '', month: '', open: '' };
 function myGroup() {
-  var me = ''; try { me = localStorage.getItem('daheng-kpi-me') || ''; } catch (e) {}
+  var me = ''; try { me = localStorage.getItem(lsKey('daheng-kpi-me')) || ''; } catch (e) {}
   var m = S.init.members.filter(function (x) { return x.name === me; })[0];
   return m ? m.group : '';
 }
@@ -80,8 +80,10 @@ function render() {
         '<div class="sum">個人合計 ' + x.personal + ' ÷ ' + x.size + ' 人 ＝ ' + x.avg + (x.bonus ? '　小組加分 +' + x.bonus : '') + '　<b>＝ ' + x.total.toFixed(1) + '</b></div></div>';
     });
     if (!rows.length) h += '<div class="empty">還沒有小組資料</div>';
-    h += '<div class="card" style="margin-top:18px;font-size:13px;line-height:1.7;color:#555">🏆 每月第一名 <b style="color:var(--ink)">現金 2,000 元</b><br>' +
-      '小組分數＝組員個人 KPI 加總 ÷ 小組人數 ＋ 小組加分<br>沒交的人以 0 分計，仍算在人數裡。個人分數＝引薦×10＋一對一×10＋個人加分（邀約來賓、綠燈、轉換）。</div></div>';
+    var R = r.rules || (S.init && S.init.rules) || { refs: 10, oto: 10, items: KPI.DEF_ITEMS, prize: '每月第一名 現金 2,000 元' };
+    var pItems = (R.items || []).filter(function (t) { return t.who === 'person' && !t.off; }).map(function (t) { return t.label; });
+    h += '<div class="card" style="margin-top:18px;font-size:13px;line-height:1.7;color:#555">' + (R.prize ? '🏆 <b style="color:var(--ink)">' + esc(R.prize) + '</b><br>' : '') +
+      '小組分數＝組員個人 KPI 加總 ÷ 小組人數 ＋ 小組加分<br>沒交的人以 0 分計，仍算在人數裡。個人分數＝引薦×' + R.refs + '＋一對一×' + R.oto + (pItems.length ? '＋個人加分（' + esc(pItems.join('、')) + '）' : '') + '。</div></div>';
     $('app').innerHTML = h;
     if (rows.length) poolTotal(list, cur, T.refs);
     document.querySelectorAll('.seg button').forEach(function (b) { b.onclick = function () { S.scope = b.dataset.s; render(); }; });

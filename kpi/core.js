@@ -1,16 +1,46 @@
-// 大恆分會 KPI＋競賽＋抽獎：共用核心邏輯
+// 分會小幫手 KPI＋競賽＋抽獎：共用核心邏輯（每個分會一份 db，規則放在 db.settings.rules，沒設就用大恆的預設）
 // 這個檔案同時用在：網頁的示範模式（瀏覽器）和 Apps Script 後台（Code.gs 會貼上同一份）
 // 資料庫 db = { settings:{}, groups:[], members:[], meetings:[], uploads:[], bonus:[], draws:[] }
 
 var KPI = (function () {
-  var PTS = { refs: 10, oto: 10 };
-  var BONUS_ITEMS = [
+  var DEF_PTS = { refs: 10, oto: 10 }, DEF_GIFTS = 2, DEF_PRIZE = '每月第一名 現金 2,000 元';
+  var DEF_ITEMS = [
     { key: 'guest', label: '邀約來賓', pts: 50, who: 'person' },
     { key: 'green', label: '綠燈會員', pts: 30, who: 'person' },
     { key: 'convert', label: '來賓成功轉換', pts: 100, who: 'person' },
     { key: 'photo', label: '全員到齊拍照', pts: 10, who: 'group', monthCap: 50 },
     { key: 'party', label: '小組組聚（出席 ≥80%）', pts: 30, who: 'group', monthCap: 30 }
   ];
+  var PTS = DEF_PTS, BONUS_ITEMS = DEF_ITEMS, GIFTS = DEF_GIFTS, PRIZE = DEF_PRIZE;
+  // 讀這個分會自己的規則（沒設的用預設）；每次處理前都先叫一次
+  function useRules(db) {
+    var r = (db && db.settings && db.settings.rules) || {};
+    PTS = { refs: r.refs != null ? num(r.refs) : DEF_PTS.refs, oto: r.oto != null ? num(r.oto) : DEF_PTS.oto };
+    GIFTS = r.gifts != null ? Math.min(5, Math.max(1, num(r.gifts))) : DEF_GIFTS;
+    PRIZE = r.prize != null ? clean(r.prize) : DEF_PRIZE;
+    var src = r.items && r.items.length ? r.items : DEF_ITEMS;
+    BONUS_ITEMS = src.map(function (it) {
+      var o = { key: clean(it.key), label: clean(it.label), pts: num(it.pts), who: it.who === 'group' ? 'group' : 'person' };
+      if (num(it.monthCap)) o.monthCap = num(it.monthCap);
+      if (it.off) o.off = true;
+      return o;
+    }).filter(function (it) { return it.key && it.label; });
+    if (!BONUS_ITEMS.some(function (it) { return it.key === 'guest'; })) BONUS_ITEMS.unshift({ key: 'guest', label: '邀約來賓', pts: 0, who: 'person', off: true });
+    return rulesOut();
+  }
+  function rulesOut() { return { refs: PTS.refs, oto: PTS.oto, gifts: GIFTS, prize: PRIZE, items: BONUS_ITEMS }; }
+  // 後台送來的規則：整理乾淨再存
+  function cleanRules(x) {
+    x = x || {};
+    var seen = {}, items = (x.items || []).map(function (it, i) {
+      var key = clean(it.key) || ('x' + Date.now().toString(36) + i);
+      var o = { key: key, label: clean(it.label).slice(0, 30), pts: Math.min(9999, num(it.pts)), who: it.who === 'group' ? 'group' : 'person' };
+      if (num(it.monthCap)) o.monthCap = Math.min(9999, num(it.monthCap));
+      if (it.off) o.off = true;
+      return o;
+    }).filter(function (it) { if (!it.label || seen[it.key]) return false; seen[it.key] = 1; return true; });
+    return { refs: Math.min(999, num(x.refs)), oto: Math.min(999, num(x.oto)), gifts: Math.min(5, Math.max(1, num(x.gifts) || DEF_GIFTS)), prize: clean(x.prize).slice(0, 40), items: items };
+  }
   var CN_MONTH = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9, '十': 10, '十一': 11, '十二': 12 };
   var EN_MONTH = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
 
@@ -121,6 +151,7 @@ var KPI = (function () {
   // ===== 計分 =====
   // scope: { meeting:'YYYY-MM-DD' } 或 { month:'YYYY-MM' }
   function score(db, scope) {
+    useRules(db);
     var dates = scope.meeting ? [scope.meeting] : db.meetings.map(function (m) { return m.date; }).filter(function (d) { return d.slice(0, 7) === scope.month; });
     var inScope = function (d) { return dates.indexOf(d) >= 0 || (!scope.meeting && d && d.slice(0, 7) === scope.month); };
     var rows = db.groups.map(function (g) {
@@ -217,6 +248,7 @@ var KPI = (function () {
   // fx：後台各自提供的存圖功能 saveImage(req) / loadImage(meeting, name)，示範模式和 Apps Script 不同
   function handle(db, req, now, fx) {
     var a = req.a, r = role(db, req.pass), mt, u;
+    useRules(db);
     var dirty = false;
     autoApprove(db, now);
     var myG = r === 'group' ? groupByPass(db, req.pass) : '';   // 組長只能看、改自己那一組
@@ -226,7 +258,7 @@ var KPI = (function () {
     function mine(g) { return !myG || g === myG; }
     function initData() {
       var m0 = currentMeeting(db, now);
-      return { ok: true, chapter: db.settings.chapter || '大恆白金分會', groups: db.groups.map(function (g) { return g.name; }),
+      return { ok: true, chapter: db.settings.chapter || '', rules: rulesOut(), groups: db.groups.map(function (g) { return g.name; }),
                members: publicMembers(db), meeting: m0 ? { date: m0.date, deadline: deadlineOf(m0) } : null,
                meetings: sortedMeetings(db).map(function (m) { return m.date; }), now: nowStr(now) };
     }
@@ -234,7 +266,7 @@ var KPI = (function () {
       var m0 = currentMeeting(db, now);
       return { ok: true, groups: db.groups, members: db.members, meetings: sortedMeetings(db).map(function (m) {
                  return { date: m.date, deadline: deadlineOf(m), speakers: m.speakers || '', prizes: m.prizes || '' }; }),
-               settings: { chapter: db.settings.chapter || '', leaderPass: db.settings.leaderPass || '', vicePass: db.settings.vicePass || '' }, items: BONUS_ITEMS,
+               settings: { chapter: db.settings.chapter || '', leaderPass: db.settings.leaderPass || '', vicePass: db.settings.vicePass || '' }, items: BONUS_ITEMS, rules: rulesOut(),
                cur: m0 ? m0.date : '' };
     }
     function leaderData() {   // 小組長畫面要的資料（req.group 空白＝全部）
@@ -246,7 +278,7 @@ var KPI = (function () {
                     reasons: uu ? uu.reasons || [] : [], at: uu ? uu.at : '', hasImg: !!(uu && uu.hasImg),
                     auto: !!(uu && (uu.auto || uu.reviewer === '自動計分')) });
       });
-      return { ok: true, role: r, group: myG, boss: boss, list: list, deadline: deadlineOf(meetingObj(db, req.meeting)),
+      return { ok: true, role: r, group: myG, boss: boss, list: list, rules: rulesOut(), deadline: deadlineOf(meetingObj(db, req.meeting)),
                bonus: db.bonus.filter(function (b) { return b.meeting === req.meeting && (!g || b.group === g); }) };
     }
     var res = (function () {
@@ -283,7 +315,7 @@ var KPI = (function () {
         }
         case 'rank': {
           var scope = req.month ? { month: req.month } : { meeting: req.meeting || (currentMeeting(db, now) || {}).date };
-          return { ok: true, scope: scope, rows: score(db, scope) };
+          return { ok: true, scope: scope, rows: score(db, scope), rules: rulesOut() };
         }
         case 'leader':
           if (!r) return err('密碼不對');
@@ -299,7 +331,7 @@ var KPI = (function () {
         case 'bonusAdd': {
           if (!boss) return err('加分只有副主席或管理者可以登記');
           var it = bonusItem(req.item);
-          if (!it) return err('沒有這個項目');
+          if (!it || it.off) return err('沒有這個項目');
           if (it.who === 'person' && !memberOf(db, req.name)) return err('請選會員');
           var grp = it.who === 'person' ? memberOf(db, req.name).group : (myG || req.addGroup || req.group);
           if (!mine(grp)) return err('只能幫自己這組加分');
@@ -406,6 +438,7 @@ var KPI = (function () {
               db.settings.vicePass = vp;
             }
           }
+          if (req.rules) { db.settings.rules = cleanRules(req.rules); useRules(db); }
           ensureGroupPass(db);
           dirty = true;
           return adminData();   // 存完直接回傳最新資料，不用再讀一次
@@ -416,7 +449,8 @@ var KPI = (function () {
     return { res: res, dirty: dirty };
   }
 
-  return { parseOcr: parseOcr, handle: handle, score: score, pool: pool, judge: judge, BONUS_ITEMS: BONUS_ITEMS,
+  return { parseOcr: parseOcr, handle: handle, score: score, pool: pool, judge: judge, BONUS_ITEMS: DEF_ITEMS, DEF_ITEMS: DEF_ITEMS,
+           useRules: useRules, cleanRules: cleanRules, DEF_PRIZE: DEF_PRIZE,
            ymd: ymd, addDays: addDays, defaultDeadline: defaultDeadline, currentMeeting: currentMeeting };
 })();
 if (typeof module !== 'undefined') module.exports = KPI;

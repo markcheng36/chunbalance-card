@@ -176,16 +176,20 @@ async function doPost(db, b) {
 const KPI_OLD = 'https://script.google.com/macros/s/AKfycby26qMP-vzufsohbZF1F2v_uuBifWNyKuRmjSMoLcwspytD-2PPzE0G-LzHAfcVFgHE9A/exec';
 const KPI_READONLY = { init: 1, login: 1, my: 1, rank: 1, pool: 1, leader: 1, img: 1 };
 const taipeiNow = () => new Date(Date.now() + 8 * 3600e3);   // Worker 用 UTC；核心用 getHours() 等，所以先加 8 小時
-async function kpiRun(db, req, chapter) {
-  chapter = chapter || 'daheng';
+// 分會代號：網址或資料裡的 c，沒帶就是大恆。截圖的 meeting 欄位：大恆照舊，其他分會加「代號:」在前面
+const chapterOf = req => { const c = String(req.c || 'daheng').toLowerCase(); return /^[a-z0-9-]{2,20}$/.test(c) ? c : ''; };
+const imgKey = (chapter, meeting) => chapter === 'daheng' ? String(meeting || '') : chapter + ':' + String(meeting || '');
+async function kpiRun(db, req) {
+  const chapter = chapterOf(req);
+  if (!chapter) return { ok: false, error: '分會代號不對' };
   let preImg = null;
   if (req.a === 'img') {
-    const r0 = await db.prepare('SELECT data FROM kpi_img WHERE meeting=? AND name=?').bind(String(req.meeting || ''), String(req.name || '')).first();
+    const r0 = await db.prepare('SELECT data FROM kpi_img WHERE meeting=? AND name=?').bind(imgKey(chapter, req.meeting), String(req.name || '')).first();
     preImg = r0 ? r0.data : null;
   }
   for (let attempt = 0; attempt < 6; attempt++) {
     const row = await db.prepare('SELECT data, ver FROM kpi_db WHERE id=?').bind(chapter).first();
-    if (!row) return { ok: false, error: '分會資料還沒建立' };
+    if (!row) return { ok: false, error: '找不到這個分會，請確認網址' };
     const data = J(row.data, null);
     if (!data) return { ok: false, error: '分會資料壞掉了' };
     const queue = [];
@@ -202,11 +206,13 @@ async function kpiRun(db, req, chapter) {
     }
     const stamp = now_().slice(0, 16), stmts = [];
     queue.forEach(q => {
-      if (q[0] === 'save' && q[3] && q[3].length <= 400000) stmts.push(db.prepare('INSERT INTO kpi_img(meeting,name,at,data) VALUES(?,?,?,?) ON CONFLICT(meeting,name) DO UPDATE SET at=excluded.at, data=excluded.data').bind(q[1], q[2], stamp, q[3]));
-      if (q[0] === 'rename') stmts.push(db.prepare('UPDATE kpi_img SET name=? WHERE name=?').bind(q[2], q[1]));
+      if (q[0] === 'save' && q[3] && q[3].length <= 400000) stmts.push(db.prepare('INSERT INTO kpi_img(meeting,name,at,data) VALUES(?,?,?,?) ON CONFLICT(meeting,name) DO UPDATE SET at=excluded.at, data=excluded.data').bind(imgKey(chapter, q[1]), q[2], stamp, q[3]));
+      if (q[0] === 'rename') stmts.push(chapter === 'daheng'
+        ? db.prepare("UPDATE kpi_img SET name=? WHERE name=? AND meeting NOT LIKE '%:%'").bind(q[2], q[1])
+        : db.prepare('UPDATE kpi_img SET name=? WHERE name=? AND meeting LIKE ?').bind(q[2], q[1], chapter + ':%'));
     });
     if (stmts.length) await db.batch(stmts);
-    if (wantOld && r.res && r.res.ok) {                    // 舊截圖：去舊後台拿一次
+    if (wantOld && chapter === 'daheng' && r.res && r.res.ok) {                    // 舊截圖：去舊後台拿一次
       try {
         const o = await (await fetch(KPI_OLD, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req) })).json();
         if (o && o.ok && o.image) {
@@ -342,7 +348,7 @@ export default {
       if (path === '/kpi') {
         if (req.method === 'GET') {
           const q = Object.fromEntries(new URL(req.url).searchParams);
-          return out(q.a ? await kpiRun(env.DB, q) : { ok: true, msg: '大恆 KPI 後台運作中' });
+          return out(q.a ? await kpiRun(env.DB, q) : { ok: true, msg: '分會小幫手 KPI 後台運作中' });
         }
         const b = J(await req.text(), null);
         if (!b) return out({ ok: false, error: '資料格式不對' });

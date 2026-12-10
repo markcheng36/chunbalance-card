@@ -4,18 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>大恆分會 本週 KPI 上傳</title>
+<title>本週 KPI 上傳</title>
 <link rel="icon" href="../favicon-32.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body style="padding-bottom:24px">
 <div id="app"><div class="pg"><div class="empty"><div class="spin"></div>載入中…</div></div></div>
-<script src="core.js"></script>
-<script src="app.js?v=2"></script>
+<script src="core.js?v=3"></script>
+<script src="app.js?v=3"></script>
 <script>
 var S = { init: null, me: '', img: null, thumb: '', ocr: null, busy: false };
-var NAME_KEY = 'daheng-kpi-me';
+var NAME_KEY = lsKey('daheng-kpi-me');
 
+function ptsOf(r, o) { var R = (S.init && S.init.rules) || { refs: 10, oto: 10 }; return (+r || 0) * R.refs + (+o || 0) * R.oto; }
 function meObj() { return S.init.members.filter(function (m) { return m.name === S.me; })[0]; }
 function left(deadline) {
   var d = new Date(deadline.replace(' ', 'T') + ':00'), ms = d - new Date();
@@ -68,7 +69,7 @@ function main() {
 }
 
 function doneBox(u) {
-  var pts = (u.refs || 0) * 10 + (u.oto || 0) * 10;
+  var pts = ptsOf(u.refs, u.oto);
   if (u.status === 'ok' && u.auto) return '<div class="okbox"><b>✓ 已計分</b>引薦 ' + u.refs + '・一對一 ' + u.oto + '，為小組貢獻 <b style="display:inline;font-size:inherit">+' + pts + '</b> 分<br><small style="color:var(--mute)">截止前組長沒確認，系統已自動計分</small></div>';
   if (u.status === 'ok') return '<div class="okbox"><b>✓ 已送出</b>引薦 ' + u.refs + '・一對一 ' + u.oto + '，為小組貢獻 <b style="display:inline;font-size:inherit">+' + pts + '</b> 分<br><small style="color:var(--mute)">' + esc(u.at) + ' 送出</small></div>';
   if (u.status === 'rejected') return '<div class="warnbox" style="color:var(--red);background:var(--red-soft)"><b>小組長退回了這筆</b><br>請重新上傳正確的截圖。</div>';
@@ -153,7 +154,7 @@ function bindUpload() {
   if ($('refs')) {
     var upd = function () {
       var r = parseInt($('refs').value, 10) || 0, o = parseInt($('oto').value, 10) || 0;
-      $('ptsV').textContent = '+' + (r * 10 + o * 10);
+      $('ptsV').textContent = '+' + ptsOf(r, o);
       $('nR').classList.toggle('edited', S.ocr.refs != null && String(S.ocr.refs) !== $('refs').value);
       $('nO').classList.toggle('edited', S.ocr.oto != null && String(S.ocr.oto) !== $('oto').value);
       $('send').disabled = $('refs').value === '' || $('oto').value === '';

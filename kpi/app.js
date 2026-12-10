@@ -1,4 +1,4 @@
-// 大恆 KPI：連線後台（Apps Script）或示範模式
+// 分會小幫手 KPI：連線後台或示範模式。網址帶 ?c=分會代號（沒帶＝大恆）
 // 後台網址：部署 Apps Script 後，把 /exec 網址貼在這裡。空白＝示範模式（資料只存在這台裝置）
 var API_URL = 'https://chun-hub.a89524005-e3c.workers.dev/kpi';
 
@@ -7,6 +7,19 @@ var EMBED = (function () { try { return window.self !== window.top; } catch (e) 
 if (EMBED) document.documentElement.className += ' embed';
 var DEMO = !API_URL || /[?&]demo=1/.test(location.search);
 var DEMO_KEY = 'daheng-kpi-demo-v1';
+// 分會代號：網址 ?c=xxx，沒帶就是大恆。每個分會在這台手機記的東西（密碼、名字）分開放
+var CHAPTER = (function () { var m = location.search.match(/[?&]c=([a-z0-9-]{2,20})/i); return m ? m[1].toLowerCase() : 'daheng'; })();
+function lsKey(k) { return CHAPTER === 'daheng' ? k : k.replace(/^daheng-/, CHAPTER + '-'); }
+var BASE_TITLE = document.title;
+var CH_NAME = (function () { try { return localStorage.getItem(lsKey('daheng-kpi-chname')) || ''; } catch (e) { return ''; } })() || (CHAPTER === 'daheng' ? '大恆白金分會' : '');
+function setChapterName(n) {
+  if (!n) return;
+  CH_NAME = n;
+  try { localStorage.setItem(lsKey('daheng-kpi-chname'), n); } catch (e) {}
+  document.title = n + '｜' + BASE_TITLE;
+  var t = document.querySelector('.cobrand .l .t'); if (t) t.textContent = n;
+}
+if (CH_NAME) document.title = CH_NAME + '｜' + BASE_TITLE;
 
 function $(id) { return document.getElementById(id); }
 function esc(v) { return String(v == null ? '' : v).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
@@ -81,15 +94,17 @@ function api(req) {
       setTimeout(function () {
         var db = demoDb(), out = KPI.handle(db, req, new Date(), demoFx);
         if (out.dirty) localStorage.setItem(DEMO_KEY, JSON.stringify(db));
-        ok(JSON.parse(JSON.stringify(out.res)));
+        var res = JSON.parse(JSON.stringify(out.res)); if (res && res.chapter) setChapterName(res.chapter);
+        ok(res);
       }, 120);
     });
   }
   loading(1);
-  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req) })
+  var body = {}; for (var k in req) body[k] = req[k]; body.c = CHAPTER;
+  return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) })
     .then(function (r) { return r.json(); })
     .catch(function () { return { ok: false, error: '連不上系統，請檢查網路後再試一次' }; })
-    .then(function (r) { loading(-1); return r; });
+    .then(function (r) { loading(-1); if (r && r.chapter) setChapterName(r.chapter); return r; });
 }
 // 跟系統講話時，畫面最上面有一條跑動的細線，按了就知道「有在動」
 var _loadN = 0;
@@ -138,8 +153,8 @@ function twoTap(btn, label, action) {
 var NICK = {};
 function setNicks(list) { (list || []).forEach(function (m) { if (m && m.name) NICK[m.name] = m.nick || ''; }); }
 function dn(name) { return NICK[name] ? name + '（' + NICK[name] + '）' : name; }
-function getPass() { try { return localStorage.getItem('daheng-kpi-pass') || ''; } catch (e) { return ''; } }
-function setPass(p) { try { localStorage.setItem('daheng-kpi-pass', p); } catch (e) {} }
+function getPass() { try { return localStorage.getItem(lsKey('daheng-kpi-pass')) || ''; } catch (e) { return ''; } }
+function setPass(p) { try { localStorage.setItem(lsKey('daheng-kpi-pass'), p); } catch (e) {} }
 function nav(active) {
   if (EMBED) return;
   var items = [['index.html', '上傳'], ['rank.html', '排名'], ['leader.html', '小組長'], ['draw.html', '抽獎'], ['admin.html', '後台']];
@@ -149,13 +164,13 @@ function nav(active) {
   document.body.appendChild(n);
   cobrand();
 }
-// 聯名抬頭：BNI 大恆白金分會 × 鈞衡舍
+// 聯名抬頭：BNI 分會名 × 鈞衡舍
 function cobrand() {
   if (EMBED) return;
   if (document.querySelector('.cobrand')) return;
   var c = document.createElement('div');
   c.className = 'cobrand';
-  c.innerHTML = '<div class="l"><span class="bni">BNI</span><span class="t">大恆白金分會</span></div>' +
+  c.innerHTML = '<div class="l"><span class="bni">BNI</span><span class="t">' + esc(CH_NAME) + '</span></div>' +
     '<div class="r"><img src="../images/logo.png" alt="鈞衡舍 logo"><span class="t2">鈞衡舍 ChunBalance</span></div>';
   var d = document.querySelector('.demobar');
   document.body.insertBefore(c, d ? d.nextSibling : document.body.firstChild);
