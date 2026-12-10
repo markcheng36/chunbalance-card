@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>分會管理｜分會小幫手</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="me.css">
+<style>
+.mem{cursor:pointer}.mem .tags{margin-top:4px}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:10px;background:#eef2e2;color:#5e6e3a;margin:2px 4px 0 0}
+.tag.off{background:#f1ede4;color:#a8a093}
+.sw{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1ede4;font-weight:800}
+.sw:last-child{border:0}.sw small{display:block;font-weight:400}
+.tg{width:50px;height:30px;border-radius:15px;background:#d8d0c3;position:relative;flex-shrink:0;border:0;cursor:pointer}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.tg.on{background:var(--ol)}.tg.on::after{left:23px}
+.num{display:grid;grid-template-columns:52px 1fr 52px;gap:8px;align-items:center;text-align:center;font-size:24px;font-weight:900}
+.num button{height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:22px;cursor:pointer}
+.cr{display:grid;grid-template-columns:1fr 1fr 64px;gap:6px;margin-bottom:6px}.cr .mini{margin:0}
+.send{background:#f6f8ef;border:1.5px dashed #b9c49a;border-radius:16px;padding:12px;white-space:pre-wrap;font-size:14px;line-height:1.7}
+.top2{display:flex;justify-content:space-between;align-items:center}
+.search{margin-bottom:10px}
+</style>
+</head>
+<body>
+<div class="pg" id="app"><div class="empty">載入中…</div></div>
+<div class="toast" id="toast"></div>
+<script src="me.js?v=2"></script>
+<script>
+// 分會管理：開新分會、勾方案、設到期日、管理者密碼（資料在後台 kpi_db，每個分會一筆）
+var ADMIN = 'chunbalance', LIST = [], E = null;
+var PLANS = [['kpi', '例會競賽', '截圖上傳、小組排名、組長收件、專講抽獎'], ['draw', '抽獎', '專講禮物、券號抽獎'], ['promo', '宣傳', '週會邀請函、跨分會宣傳單']];
+var SITE = 'https://chunbalance.com';
+function pass6() { return String(100000 + Math.floor(Math.random() * 900000)); }
+function cq(c) { return c === 'daheng' ? '' : '?c=' + c; }
+function gotList(r, cb) {
+  if (!r.ok) return $('app').innerHTML = '<div class="empty">' + esc(r.msg) + '</div>';
+  LIST = r.list; (cb || listView)();
+}
+function load(cb) { post({ act: 'chList', u: ADMIN, pw: getPw(ADMIN) }).then(function (r) { gotList(r, cb); }); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function listView() {
+  E = null;
+  var h = '<div class="top2"><div><div class="k">分會小幫手・分會版</div><div class="h">分會管理</div></div></div>' +
+    '<button type="button" class="btn" id="new" style="margin:0 0 12px">＋ 開新分會</button>' +
+    '<div class="k" style="margin-bottom:6px">共 ' + LIST.length + ' 個分會</div>';
+  LIST.forEach(function (c) {
+    var exp = c.until && c.until.replace(/\//g, '-') < today();
+    h += '<div class="it mem" data-c="' + esc(c.code) + '"><div class="ic">' + esc((c.name || c.code).replace(/^BNI\s*/, '').slice(0, 1)) + '</div><div class="tx"><b>' + esc(c.name || c.code) + '</b><small>' + esc(c.code) + '・' + c.members + ' 位會員' +
+      (c.until ? '・' + (exp ? '<span class="warn">已到期 ' + esc(c.until) + '</span>' : '到期 ' + esc(c.until)) : '・不限期') + '</small><div class="tags">' +
+      PLANS.map(function (p) { return '<span class="tag' + (c.plans.indexOf(p[0]) >= 0 ? '' : ' off') + '">' + p[1] + '</span>'; }).join('') + '</div></div><span style="color:#b9b0a3">›</span></div>';
+  });
+  $('app').innerHTML = h;
+  $('new').onclick = function () { edit({ code: '', name: '', plans: ['promo', 'draw', 'kpi'], until: '', note: '', adminPass: pass6(), members: 0 }, true); };
+  document.querySelectorAll('.mem').forEach(function (el) { el.onclick = function () { edit(JSON.parse(JSON.stringify(LIST.filter(function (c) { return c.code === el.dataset.c; })[0])), false); }; });
+}
+function sendText(c) {
+  return c.name + ' 主席您好，貴分會的「分會小幫手」開通好了 🎉\n\n' +
+    '分會工具網站（傳給全體會員）：\n' + SITE + '/hub/' + cq(c.code) + '\n\n' +
+    '管理後台（設定小組、成員、例會、競賽規則）：\n' + SITE + '/kpi/admin.html' + cq(c.code) + '\n管理者密碼：' + c.adminPass +
+    (c.until ? '\n\n方案到期日：' + c.until : '') + '\n\n有任何問題請找官方 LINE「鈞衡舍」';
+}
+function edit(c, isNew) {
+  E = { c: c, isNew: isNew }; window.scrollTo(0, 0);
+  var h = '<a class="mini" href="#" id="back">← 回分會列表</a><div class="h" style="margin-top:10px">' + (isNew ? '開新分會' : esc(c.name)) + '</div>' +
+    '<div class="card"><label>分會名稱</label><input id="name" value="' + esc(c.name) + '" placeholder="例：大恩白金分會">' +
+    '<label>代號（英文小寫，網址用，' + (isNew ? '建了就不能改' : '不能改') + '）</label><input id="code" value="' + esc(c.code) + '" placeholder="例：daen" autocapitalize="off"' + (isNew ? '' : ' disabled') + '>' +
+    '<small id="cMsg">分會網址：chunbalance.com/hub/' + (c.code ? esc(cq(c.code)) : '?c=<b>代號</b>') + '</small>' +
+    '<label>管理者密碼（給主席，用來登入管理後台）</label><div class="row"><input id="ap" value="' + esc(c.adminPass) + '" style="flex:1"><button type="button" class="mini" id="gen">換一組</button></div></div>';
+  h += '<div class="card"><div class="k" style="font-weight:800;margin-bottom:4px">方案（「本週」首頁永遠免費）</div>' + PLANS.map(function (p) {
+    return '<div class="sw"><span>' + p[1] + '<small>' + p[2] + '</small></span><button type="button" class="tg' + (c.plans.indexOf(p[0]) >= 0 ? ' on' : '') + '" data-p="' + p[0] + '"></button></div>'; }).join('') + '</div>';
+  h += '<div class="card"><label>方案到期日（空白＝不限期；過了這天只剩「本週」）</label><input id="until" type="date" value="' + esc(String(c.until || '').replace(/\//g, '-')) + '">' +
+    '<div class="row" style="margin-top:6px"><button type="button" class="mini" data-add="14">試用 14 天</button><button type="button" class="mini" data-add="365">一年</button><button type="button" class="mini" id="nolimit">不限期</button></div>' +
+    '<label>備註（只有你看得到）</label><textarea id="note" rows="2" placeholder="例：12/10 匯款 4,800，主席 王小明">' + esc(c.note || '') + '</textarea></div>';
+  h += '<button type="button" class="btn" id="save">' + (isNew ? '開通' : '儲存') + '</button>';
+  if (!isNew) h += '<div class="card" style="margin-top:14px"><div class="k" style="font-weight:800;margin-bottom:6px">傳給主席</div><div class="send" id="sendTx">' + esc(sendText(c)) + '</div>' +
+    '<div class="row"><button type="button" class="mini" id="cp">複製</button><a class="mini" target="_blank" rel="noopener" href="https://line.me/R/share?text=' + encodeURIComponent(sendText(c)) + '">用 LINE 傳</a>' +
+    '<a class="mini" target="_blank" rel="noopener" href="/hub/' + esc(cq(c.code)) + '">打開分會網站</a></div></div>';
+  if (!isNew && c.code !== 'daheng') h += '<button type="button" class="btn ghost" id="del" style="color:#cf2030">刪除這個分會（資料會一起刪掉）</button>';
+  $('app').innerHTML = h;
+  $('back').onclick = function (e) { e.preventDefault(); listView(); };
+  $('gen').onclick = function () { $('ap').value = pass6(); };
+  document.querySelectorAll('.tg').forEach(function (b) { b.onclick = function () { b.classList.toggle('on'); }; });
+  document.querySelectorAll('[data-add]').forEach(function (b) { b.onclick = function () {
+    var base = $('until').value && $('until').value > today() ? new Date($('until').value + 'T00:00:00') : new Date();
+    base.setDate(base.getDate() + +b.dataset.add); $('until').value = base.getFullYear() + '-' + ('0' + (base.getMonth() + 1)).slice(-2) + '-' + ('0' + base.getDate()).slice(-2); }; });
+  $('nolimit').onclick = function () { $('until').value = ''; };
+  if (isNew) $('code').oninput = function () {
+    var v = this.value.toLowerCase().replace(/[\s_]+/g, '-').replace(/[^a-z0-9-]/g, ''); if (v !== this.value) this.value = v;
+    var taken = LIST.some(function (x) { return x.code === v; });
+    $('cMsg').innerHTML = taken ? '<span class="warn">這個代號已經有人用了</span>' : '分會網址：chunbalance.com/hub/?c=<b>' + esc(v || '代號') + '</b>';
+  };
+  $('save').onclick = save;
+  if ($('cp')) $('cp').onclick = function () { (navigator.clipboard ? navigator.clipboard.writeText($('sendTx').textContent) : Promise.reject()).then(function () { toast('已複製'); }, function () { prompt('長按複製', $('sendTx').textContent); }); };
+  if ($('del')) { var armed = false; $('del').onclick = function () {
+    var b = this; if (!armed) { armed = true; b.textContent = '再按一次確認刪除'; setTimeout(function () { armed = false; b.textContent = '刪除這個分會（資料會一起刪掉）'; }, 3000); return; }
+    busy(b, true); b.textContent = '刪除中…'; post({ act: 'chDel', u: ADMIN, pw: getPw(ADMIN), code: c.code }).then(function (r) { busy(b, false); if (!r.ok) return toast(r.msg); toast('已刪除'); gotList(r); });
+  }; }
+}
+function save() {
+  var c = E.c;
+  c.code = $('code').value.trim().toLowerCase(); c.name = $('name').value.trim(); c.adminPass = $('ap').value.trim();
+  c.plans = [].map.call(document.querySelectorAll('.tg.on'), function (b) { return b.dataset.p; });
+  c.until = $('until').value; c.note = $('note').value.trim();
+  if (!c.name) return toast('請填分會名稱');
+  if (!c.code) return toast('請填代號');
+  if (!c.adminPass) return toast('請設管理者密碼');
+  if (E.isNew && LIST.some(function (x) { return x.code === c.code; })) return toast('這個代號已經有人用了');
+  var btn = $('save'); busy(btn, true); btn.textContent = E.isNew ? '開通中…' : '儲存中…';
+  post({ act: 'chSave', u: ADMIN, pw: getPw(ADMIN), ch: c, isNew: E.isNew }).then(function (r) {
+    busy(btn, false); btn.textContent = E.isNew ? '開通' : '儲存';
+    if (!r.ok) return toast(r.msg);
+    toast(E.isNew ? '已開通 ✓' : '已儲存 ✓');
+    var code = c.code; gotList(r, function () { var x = LIST.filter(function (y) { return y.code === code; })[0]; if (x) edit(JSON.parse(JSON.stringify(x)), false); else listView(); });
+  });
+}
+login(ADMIN, '分會管理', function (r) { gotList(r); }, 'chList');
+</script>
+</body>
+</html>

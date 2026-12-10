@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>大恆白金分會｜分會小幫手</title>
+<title>分會小幫手</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
@@ -71,7 +71,7 @@ iframe{border:0;width:100%;height:100%;display:block;background:var(--cream)}
 </head>
 <body>
 <div class="top">
-  <div class="cobrand"><div class="l"><span class="bni">BNI</span><span class="t" id="chName">大恆白金分會</span></div>
+  <div class="cobrand"><div class="l"><span class="bni">BNI</span><span class="t" id="chName"></span></div>
     <div class="r"><img src="../images/logo.png" alt="鈞衡舍 logo"><span class="t2">鈞衡舍 ChunBalance</span></div></div>
   <nav class="nav" id="nav"></nav>
   <div class="sub" id="sub" hidden></div>
@@ -81,19 +81,33 @@ iframe{border:0;width:100%;height:100%;display:block;background:var(--cream)}
 <script>
 // ===== 分會與方案 =====
 // 每個 header＝一個方案（本週免費）。plans 裡有的才開通，沒有的顯示鎖頭＋加購。
-// 之後會改成從後台「授權」表讀取；現在先寫在這裡。
-var CHAPTERS = {
-  daheng: { name: '大恆白金分會', plans: ['kpi', 'draw', 'promo'] },
-  demo:   { name: '示範分會（未開通）', plans: ['promo'], demo: true }
-};
+// 分會的名稱、方案、到期日從後台「分會管理」讀；手機會先用上次記住的，馬上顯示
+var CHAPTERS = { demo: { name: '示範分會（未開通）', plans: ['promo'], demo: true } };
 var LINE_URL = 'https://line.me/R/ti/p/@chunbalance';
+var ROOT_API = 'https://chun-hub.a89524005-e3c.workers.dev/';
 var code = (new URLSearchParams(location.search).get('c') || 'daheng').toLowerCase();
 if (!/^[a-z0-9-]{2,20}$/.test(code)) code = 'daheng';
-// 還沒列在上面的分會：先全部打開，名字從後台拿（之後改成從「分會管理」讀）
-var CH = CHAPTERS[code] || { name: '', plans: ['kpi', 'draw', 'promo'] };
+var CH_KEY = 'hub-ch-' + code;
+var CH = CHAPTERS[code] || (function () { try { return JSON.parse(localStorage.getItem(CH_KEY)); } catch (e) { return null; } })() ||
+         (code === 'daheng' ? { name: '大恆白金分會', plans: ['kpi', 'draw', 'promo'] } : null);
 var CQ = code === 'daheng' ? '' : '?c=' + code;   // 帶給 kpi 頁面的分會代號
-document.getElementById('chName').textContent = CH.name;
-document.title = CH.name + '｜分會小幫手';
+function showName() { document.getElementById('chName').textContent = CH ? CH.name : ''; document.title = (CH && CH.name ? CH.name + '｜' : '') + '分會小幫手'; }
+if (CH) showName();
+function loadChapter() {
+  if (CHAPTERS[code]) return;
+  fetch(ROOT_API + '?hub=' + code + '&t=' + Date.now()).then(function (r) { return r.json(); }).then(function (r) {
+    if (!r.ok) { if (!CH || /找不到/.test(r.msg || '')) { CH = null; notFound(r.msg); } return; }
+    var n = { name: r.name, plans: r.plans, until: r.until, expired: r.expired };
+    var changed = JSON.stringify(n) !== JSON.stringify(CH);
+    CH = n; try { localStorage.setItem(CH_KEY, JSON.stringify(n)); } catch (e) {}
+    if (changed) { showName(); weekData = null; document.getElementById('main').dataset.src = ''; render(); }
+  }).catch(function () {});
+}
+function notFound(msg) {
+  document.getElementById('nav').innerHTML = ''; document.getElementById('sub').hidden = true;
+  document.getElementById('main').innerHTML = '<div class="scroll"><div class="lock"><div class="big">🔍</div><b>' + esc(msg || '找不到這個分會') + '</b><p>請確認網址有沒有打錯</p>' +
+    '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">問官方 LINE「鈞衡舍」</a></div></div>';
+}
 
 // ===== header 與子項目 =====
 var TABS = [
@@ -107,7 +121,7 @@ var TABS = [
   { id: 'admin', label: '⚙', g: true, plan: 'kpi', pitch: '成員與小組、例會與專講人<br>主席／副主席管理用',
     subs: [['admin', '管理後台', '../kpi/admin.html']] }
 ];
-function has(plan) { return !plan || CH.plans.indexOf(plan) >= 0; }
+function has(plan) { return !plan || (CH && CH.plans.indexOf(plan) >= 0); }
 function tabOpen(t) { return t.free || has(t.plan); }
 
 var cur = { tab: 'week', sub: '' };
@@ -125,6 +139,7 @@ function go(tab, sub) {
 window.addEventListener('hashchange', function () { readHash(); render(); });
 
 function render() {
+  if (!CH) { document.getElementById('main').innerHTML = '<div class="pg"><div class="empty">載入中…</div></div>'; return; }
   var t = TABS.filter(function (x) { return x.id === cur.tab; })[0];
   var nav = document.getElementById('nav');
   nav.innerHTML = TABS.map(function (x) {
@@ -157,9 +172,10 @@ function render() {
 
 function lockPage(main, t, title) {
   main.dataset.src = '';
-  main.innerHTML = '<div class="scroll"><div class="lock"><div class="big">🔒</div><b>' + (title || t.label + ' 是加值方案') + '</b><p>' + (t.pitch || '') + '</p>' +
+  if (CH.expired) title = '方案已到期（' + esc(CH.until) + '）';
+  main.innerHTML = '<div class="scroll"><div class="lock"><div class="big">🔒</div><b>' + (title || t.label + ' 是加值方案') + '</b><p>' + (CH.expired ? '續約後馬上恢復，資料都還在' : (t.pitch || '')) + '</p>' +
     '<a class="btn ghost" href="?c=daheng#' + t.id + '">看大恆怎麼用（示範）</a>' +
-    '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">加官方 LINE「鈞衡舍」詢問加購</a></div></div>';
+    '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">加官方 LINE「鈞衡舍」' + (CH.expired ? '續約' : '詢問加購') + '</a></div></div>';
 }
 
 function drawPick(main) {
@@ -178,7 +194,7 @@ function api(req) {
   req.c = code;
   return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(req) })
     .then(function (r) { return r.json(); }).catch(function () { return { ok: false }; })
-    .then(function (r) { if (r && r.chapter && !CH.name) { CH.name = r.chapter; document.getElementById('chName').textContent = r.chapter; document.title = r.chapter + '｜分會小幫手'; } return r; });
+    ;
 }
 function esc(v) { return String(v == null ? '' : v).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
 var WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -227,6 +243,7 @@ function weekView(main, d) {
 
 readHash();
 render();
+loadChapter();
 </script>
 </body>
 </html>
