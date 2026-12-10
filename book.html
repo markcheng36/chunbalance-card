@@ -332,7 +332,7 @@
     if(READY) drawSlots(); // 服務長短不同，能約的時間也不同；只重畫時段
   });
   // ===== 接後台 =====
-  const API='https://script.google.com/macros/s/AKfycbwnbrXXw1kLhc--aVYD8hCJ2bObvyO0M5l4V5BDz3WmKyimXQYxrVk-SOzRSkjoumKJzQ/exec';
+  const API='https://chun-hub.a89524005-e3c.workers.dev/book';
   const W='一二三四五六日';
   const $=id=>document.getElementById(id);
   const fmt=(ds,w,t)=>{const p=ds.split('-');return `${+p[1]}/${+p[2]}（${w}）${t}`;};
