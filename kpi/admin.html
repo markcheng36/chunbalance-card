@@ -105,7 +105,7 @@ function bind() {
 }
 // ===== 競賽規則：每個分會自己的分數 =====
 function R() {
-  if (!S.rd) { var r = S.d.rules || {}; S.rd = { refs: r.refs, oto: r.oto, gifts: r.gifts, prize: r.prize || '', items: (r.items || []).map(function (x) { return { key: x.key, label: x.label, pts: x.pts, who: x.who, monthCap: x.monthCap || '', off: !!x.off }; }) }; }
+  if (!S.rd) { var r = S.d.rules || {}; S.rd = { refs: r.refs, oto: r.oto, gifts: r.gifts, prize: r.prize || '', items: (r.items || []).map(function (x) { return { key: x.key, label: x.label, pts: x.pts, who: x.who, monthCap: x.monthCap || '', off: !!x.off, weekly: !!x.weekly }; }) }; }
   return S.rd;
 }
 function rulesHtml() {
@@ -123,6 +123,8 @@ function rulesHtml() {
       '<div class="rr"><span>每次</span><span class="rn"><input class="field" inputmode="numeric" data-f="pts" value="' + esc(it.pts) + '">分</span></div>' +
       '<div class="rr"><span>算給</span><span class="seg2"><button data-who="person"' + (it.who === 'person' ? ' class="on"' : '') + '>個人</button><button data-who="group"' + (it.who === 'group' ? ' class="on"' : '') + '>整組</button></span></div>' +
       '<div class="rr"><span>每月最多</span><span class="rn"><input class="field" inputmode="numeric" data-f="monthCap" value="' + esc(it.monthCap) + '" placeholder="不限">分</span></div>' +
+      '<div class="rr"><span>計法</span><span class="seg2"><button data-wk="0"' + (!it.weekly ? ' class="on"' : '') + '>登記一次算一次</button><button data-wk="1"' + (it.weekly ? ' class="on"' : '') + '>整月每週都加</button></span></div>' +
+      (it.weekly ? '<p class="hint" style="text-align:left;margin:4px 0 0">當月登記一次，那個月每一次例會都加 ' + esc(it.pts) + ' 分（月排名＝分數 × 當月已開過的例會數）。</p>' : '') +
       (it.key === 'guest' ? '<p class="hint" style="text-align:left;margin:4px 0 0">登記來賓時會自動加這一項。</p>' : '') +
       '<div class="tog"><span>' + (it.off ? '已停用（不能再加，舊的分數照算）' : '使用中') + '</span><div class="sw' + (it.off ? '' : ' on') + '" data-off="' + i + '"></div></div></div>';
   });
@@ -141,16 +143,17 @@ function bindRules() {
   document.querySelectorAll('[data-ri]').forEach(function (c) {
     var i = +c.dataset.ri;
     c.querySelectorAll('[data-who]').forEach(function (b) { b.onclick = function () { readRules(); R().items[i].who = b.dataset.who; render(); }; });
+    c.querySelectorAll('[data-wk]').forEach(function (b) { b.onclick = function () { readRules(); R().items[i].weekly = b.dataset.wk === '1'; render(); }; });
   });
   document.querySelectorAll('[data-off]').forEach(function (b) { b.onclick = function () { readRules(); var it = R().items[+b.dataset.off]; it.off = !it.off; render(); }; });
-  $('rAdd').onclick = function () { readRules(); R().items.push({ key: '', label: '', pts: 10, who: 'person', monthCap: '', off: false }); render(); };
+  $('rAdd').onclick = function () { readRules(); R().items.push({ key: '', label: '', pts: 10, who: 'person', monthCap: '', off: false, weekly: false }); render(); };
   $('rSave').onclick = function () {
     readRules();
     var r = R(), bad = r.items.filter(function (it) { return !it.label.trim(); });
     if (bad.length) return toast('有加分項目沒填名稱');
     busy($('rSave'));
     S.d.rules = { refs: +r.refs || 0, oto: +r.oto || 0, gifts: +r.gifts || 2, prize: r.prize.trim(),
-                  items: r.items.map(function (it) { return { key: it.key, label: it.label.trim(), pts: +it.pts || 0, who: it.who, monthCap: +it.monthCap || 0, off: it.off }; }) };
+                  items: r.items.map(function (it) { return { key: it.key, label: it.label.trim(), pts: +it.pts || 0, who: it.who, monthCap: +it.monthCap || 0, off: it.off, weekly: !!it.weekly }; }) };
     S.rd = null;
     saveAll('規則已儲存 ✓', ['rules']);
   };
