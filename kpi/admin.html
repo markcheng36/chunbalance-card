@@ -68,7 +68,7 @@ function render() {
     });
     h += '<button class="btn ghost" id="addM">＋ 新增例會</button>';
   } else if (S.tab === 'rules') {
-    h += rulesHtml();
+    h += greenHtml() + rulesHtml();
   } else {
     var base = location.href.replace(/admin\.html.*$/, ''), cq = CHAPTER === 'daheng' ? '' : '?c=' + CHAPTER;
     h += '<div class="lab">分會名稱</div><input class="field" id="chap" value="' + esc(d.settings.chapter) + '">' +
@@ -97,12 +97,150 @@ function bind() {
   if ($('addG')) $('addG').onclick = function () { groupSheet(-1); };
   if ($('bulk')) $('bulk').onclick = bulkSheet;
   if ($('addM')) $('addM').onclick = function () { meetingSheet(null); };
-  if (S.tab === 'rules') bindRules();
+  if (S.tab === 'rules') { bindRules(); bindGreen(); }
   if ($('sysOk')) $('sysOk').onclick = function () {
     S.d.settings.chapter = $('chap').value.trim(); if ($('lp').value.trim()) S.d.settings.leaderPass = $('lp').value.trim();
     S.d.settings.vicePass = $('vp').value.trim(); saveAll('', ['settings']);
   };
 }
+// ===== 綠燈名單：每月上傳 BNI 紅綠燈報表（Excel），抓出綠燈（70 分以上）的會員 =====
+var GREEN_MIN = 70;
+function ymNow() { var c = S.cur || ''; if (c) return c.slice(0, 7); var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+function ymLabel(ym) { return +ym.slice(0, 4) + ' 年 ' + +ym.slice(5) + ' 月'; }
+function greenHtml() {
+  var g = S.d.green || {}, gi = (S.d.items || []).filter(function (x) { return x.key === 'green'; })[0];
+  var months = Object.keys(g).sort().reverse().slice(0, 3), cur = ymNow();
+  if (months.indexOf(cur) < 0) months.unshift(cur);
+  var h = '<div class="sec">綠燈會員名單</div><div class="card rl">' +
+    '<p class="hint" style="text-align:left;margin:0 0 8px">每月拿到 BNI「會員紅綠燈」報表後，直接上傳 Excel，系統會抓出綠燈（' + GREEN_MIN + ' 分以上）的會員。' +
+    (gi ? '綠燈會員該月每一次例會都加 ' + gi.pts + ' 分。' : '') + '</p>';
+  months.forEach(function (m) {
+    var list = g[m] || [];
+    h += '<div class="lab">' + ymLabel(m) + '（' + list.length + ' 人）</div>' +
+      (list.length ? '<div class="mem" style="margin-bottom:6px">' + list.map(function (n) { return '<span>' + esc(dn(n)) + '</span>'; }).join('') + '</div>' : '<p class="hint" style="text-align:left;margin:0 0 6px">還沒上傳</p>');
+  });
+  h += '<input type="file" id="gFile" accept=".xlsx" style="display:none">' +
+    '<div class="row2"><button class="btn" id="gUp" style="margin:6px 0 0">上傳紅綠燈報表</button><button class="btn ghost" id="gPaste" style="margin:6px 0 0">手動貼名單</button></div></div>' +
+    '<div class="sec" style="margin-top:16px">競賽規則</div>';
+  return h;
+}
+function bindGreen() {
+  $('gUp').onclick = function () { $('gFile').value = ''; $('gFile').click(); };
+  $('gFile').onchange = function () {
+    var f = this.files[0]; if (!f) return;
+    busy($('gUp'), true);
+    readTrafficXlsx(f).then(function (r) { busy($('gUp'), false); greenSheet(r.green, r.month, r.others); },
+      function (e) { busy($('gUp'), false); toast(e.message || '讀不到這個檔案'); });
+  };
+  $('gPaste').onclick = function () { greenSheet(null, ymNow(), 0); };
+}
+// 讀 .xlsx（用 jszip 解開）：找有「得分」的標題列，名字在「#」右邊那欄
+function loadJs(src) {
+  return new Promise(function (ok, bad) {
+    if (document.querySelector('script[src="' + src + '"]')) return ok();
+    var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = function () { bad(new Error('載入失敗，請再試一次')); };
+    document.head.appendChild(s);
+  });
+}
+function readTrafficXlsx(file) {
+  var zip;
+  return file.arrayBuffer().then(function (buf) { return loadJs('../me/lib/jszip.min.js').then(function () { return JSZip.loadAsync(buf); }); })
+    .then(function (z) {
+      zip = z;
+      var ss = z.file('xl/sharedStrings.xml');
+      return Promise.all([ss ? ss.async('string') : '', z.file('xl/workbook.xml').async('string'), z.file('xl/_rels/workbook.xml.rels').async('string')]);
+    }).then(function (a) {
+      var P = new DOMParser(), strs = [];
+      if (a[0]) [].forEach.call(P.parseFromString(a[0], 'text/xml').getElementsByTagName('si'), function (si) {
+        strs.push([].map.call(si.getElementsByTagName('t'), function (t) { return t.textContent; }).join(''));
+      });
+      var sh = P.parseFromString(a[1], 'text/xml').getElementsByTagName('sheet')[0];
+      var rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+      var target = 'xl/worksheets/sheet1.xml';
+      [].forEach.call(P.parseFromString(a[2], 'text/xml').getElementsByTagName('Relationship'), function (r) {
+        if (r.getAttribute('Id') === rid) target = 'xl/' + r.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, '');
+      });
+      return zip.file(target).async('string').then(function (x) { return { x: x, strs: strs }; });
+    }).then(function (o) {
+      var doc = new DOMParser().parseFromString(o.x, 'text/xml'), rows = [];
+      [].forEach.call(doc.getElementsByTagName('row'), function (row) {
+        var cells = [];
+        [].forEach.call(row.getElementsByTagName('c'), function (c) {
+          var ref = c.getAttribute('r') || '', col = 0, m = ref.match(/^[A-Z]+/);
+          if (m) for (var i = 0; i < m[0].length; i++) col = col * 26 + m[0].charCodeAt(i) - 64;
+          var t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('t')[0], val = '';
+          if (t === 's' && v) val = o.strs[+v.textContent] || '';
+          else if (t === 'inlineStr' && is) val = is.textContent;
+          else if (v) val = v.textContent;
+          cells[col - 1] = val;
+        });
+        rows.push(cells);
+      });
+      var hi = -1, sc = -1, period = '';
+      rows.forEach(function (r, i) {
+        r.forEach(function (v) { var m = String(v).match(/(\d{4})-(\d\d)-\d\d\s*-\s*(\d{4})-(\d\d)-\d\d/); if (m && !period) period = m[3] + '-' + m[4]; });
+        if (hi < 0 && r.indexOf('得分') >= 0) { hi = i; sc = r.indexOf('得分'); }
+      });
+      if (hi < 0) throw new Error('這不像紅綠燈報表：找不到「得分」欄位');
+      var green = [], others = 0;
+      rows.slice(hi + 1).forEach(function (r) {
+        var name = String(r[1] || '').trim(), v = parseFloat(r[sc]);
+        if (!name || isNaN(v) || name === '完美') return;
+        if (v >= GREEN_MIN) green.push(name); else others++;
+      });
+      if (!green.length && !others) throw new Error('報表裡讀不到會員');
+      // 報表到 11/30 → 用在 12 月
+      var mon = ymNow();
+      if (period) { var y = +period.slice(0, 4), mm = +period.slice(5) + 1; if (mm > 12) { mm = 1; y++; } mon = y + '-' + ('0' + mm).slice(-2); }
+      return { green: green, month: mon, others: others };
+    });
+}
+// 報表上的名字 → 系統裡的會員（全名、去掉英文名、暱稱、差一個字的同音字）
+function matchMember(raw) {
+  var ms = S.d.members.filter(function (m) { return m.active !== false; });
+  var a = raw.trim(), b = a.split(/\s+/)[0];
+  var hit = ms.filter(function (m) { return m.name === a || m.name === b || (m.nick && (m.nick === a || m.nick === b)); })[0];
+  if (hit) return { name: hit.name, fuzzy: false };
+  var near = ms.filter(function (m) {
+    if (m.name.length !== b.length || m.name[0] !== b[0]) return false;
+    var d = 0; for (var i = 0; i < b.length; i++) if (m.name[i] !== b[i]) d++;
+    return d <= 1;
+  });
+  return near.length === 1 ? { name: near[0].name, fuzzy: true } : null;
+}
+function greenSheet(rawList, month, others) {
+  var st = { month: month, raw: rawList, paste: rawList ? '' : '' };
+  sheet('', function (w, close) {
+    function draw() {
+      var list = st.raw || st.paste.split(/[\n,，、]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      var ok = [], miss = [];
+      list.forEach(function (n) { var m = matchMember(n); if (m) { if (!ok.some(function (x) { return x.name === m.name; })) ok.push({ raw: n, name: m.name, fuzzy: m.fuzzy }); } else miss.push(n); });
+      st.ok = ok;
+      w.querySelector('.box').innerHTML = '<div class="h">綠燈會員名單</div>' +
+        (st.raw ? '<div class="k">從報表抓到 ' + list.length + ' 位綠燈' + (others ? '（其他 ' + others + ' 位不是綠燈）' : '') + '</div>' : '<div class="k">一行一個名字，或用頓號隔開</div><textarea class="field" id="gTxt" rows="6" placeholder="例如&#10;陳威仁&#10;林泊辰">' + esc(st.paste) + '</textarea>') +
+        '<div class="lab">算在哪個月（該月每次例會都加分）</div><input class="field" type="month" id="gMon" value="' + esc(st.month) + '">' +
+        '<div class="lab">會加分的會員（' + ok.length + ' 人）</div><div class="mem">' + ok.map(function (x) { return '<span' + (x.fuzzy ? ' style="border-color:#d9a400"' : '') + '>' + esc(dn(x.name)) + (x.fuzzy ? ' <small>（報表寫 ' + esc(x.raw) + '）</small>' : '') + '</span>'; }).join('') + '</div>' +
+        (ok.some(function (x) { return x.fuzzy; }) ? '<p class="hint" style="text-align:left">黃框的是報表上的字和系統不一樣，系統猜是同一位，請確認。</p>' : '') +
+        (miss.length ? '<div class="lab" style="color:var(--red)">系統裡找不到，會略過（' + miss.length + ' 人）</div><div class="mem">' + miss.map(function (n) { return '<span>' + esc(n) + '</span>'; }).join('') + '</div>' +
+          '<p class="hint" style="text-align:left">如果是新會員，先到「小組成員」加進去再上傳一次。</p>' : '') +
+        '<p class="hint" style="text-align:left">儲存後，' + ymLabel(st.month) + '的綠燈名單會整份換成這份。</p>' +
+        '<button class="btn" id="gOk"' + (ok.length ? '' : ' disabled') + '>儲存 ' + ymLabel(st.month) + '綠燈（' + ok.length + ' 人）</button><button class="btn ghost" id="gNo">取消</button>';
+      var t = w.querySelector('#gTxt');
+      if (t) t.oninput = function () { st.paste = t.value; var p = t.selectionStart; draw(); var t2 = w.querySelector('#gTxt'); t2.focus(); t2.setSelectionRange(p, p); };
+      w.querySelector('#gMon').onchange = function () { st.month = this.value || st.month; draw(); };
+      w.querySelector('#gNo').onclick = close;
+      w.querySelector('#gOk').onclick = function () {
+        busy(this, true);
+        api({ a: 'greenSet', pass: S.pass, month: st.month, names: st.ok.map(function (x) { return x.name; }) }).then(function (r) {
+          if (!r.ok) { busy(w.querySelector('#gOk'), false); return toast(r.error); }
+          close(); S.d = r; render(); toast(ymLabel(st.month) + '綠燈名單已更新 ✓');
+        });
+      };
+    }
+    draw();
+  });
+}
+
 // ===== 競賽規則：每個分會自己的分數 =====
 function R() {
   if (!S.rd) { var r = S.d.rules || {}; S.rd = { refs: r.refs, oto: r.oto, gifts: r.gifts, prize: r.prize || '', items: (r.items || []).map(function (x) { return { key: x.key, label: x.label, pts: x.pts, who: x.who, monthCap: x.monthCap || '', off: !!x.off, weekly: !!x.weekly }; }) }; }

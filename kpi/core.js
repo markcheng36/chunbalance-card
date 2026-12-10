@@ -6,7 +6,7 @@ var KPI = (function () {
   var DEF_PTS = { refs: 10, oto: 10 }, DEF_GIFTS = 2, DEF_PRIZE = '每月第一名 現金 2,000 元';
   var DEF_ITEMS = [
     { key: 'guest', label: '邀約來賓', pts: 50, who: 'person' },
-    { key: 'green', label: '綠燈會員', pts: 30, who: 'person', weekly: true },
+    { key: 'green', label: '綠燈會員', pts: 20, who: 'person', weekly: true },
     { key: 'convert', label: '來賓成功轉換', pts: 100, who: 'person' },
     { key: 'photo', label: '全員到齊拍照', pts: 10, who: 'group', monthCap: 50 },
     { key: 'party', label: '小組組聚（出席 ≥80%）', pts: 30, who: 'group', monthCap: 30 }
@@ -25,6 +25,8 @@ var KPI = (function () {
       if (it.off) o.off = true;
       // 整月每週都加：當月登記一次，那個月每一次例會都加分（綠燈會員預設是）
       if (it.weekly != null ? it.weekly : o.key === 'green') o.weekly = true;
+      // 舊規則（還沒有「計法」欄位時存的綠燈 30 分）→ 改成每週 20 分（Mark 2026-12-10）
+      if (o.key === 'green' && it.weekly == null && o.pts === 30) o.pts = 20;
       return o;
     }).filter(function (it) { return it.key && it.label; });
     if (!BONUS_ITEMS.some(function (it) { return it.key === 'guest'; })) BONUS_ITEMS.unshift({ key: 'guest', label: '邀約來賓', pts: 0, who: 'person', off: true });
@@ -282,7 +284,13 @@ var KPI = (function () {
       return { ok: true, groups: db.groups, members: db.members, meetings: sortedMeetings(db).map(function (m) {
                  return { date: m.date, deadline: deadlineOf(m), speakers: m.speakers || '', prizes: m.prizes || '' }; }),
                settings: { chapter: db.settings.chapter || '', leaderPass: db.settings.leaderPass || '', vicePass: db.settings.vicePass || '' }, items: BONUS_ITEMS, rules: rulesOut(),
-               cur: m0 ? m0.date : '' };
+               cur: m0 ? m0.date : '', green: greenByMonth() };
+    }
+    // 每個月的綠燈名單 { 'YYYY-MM': [名字] }
+    function greenByMonth() {
+      var out = {};
+      db.bonus.forEach(function (b) { if (b.item !== 'green') return; var mon = String(b.meeting || '').slice(0, 7); (out[mon] = out[mon] || []); if (out[mon].indexOf(b.name) < 0) out[mon].push(b.name); });
+      return out;
     }
     function leaderData() {   // 小組長畫面要的資料（req.group 空白＝全部）
       var g = req.group || '', list = [];
@@ -418,6 +426,25 @@ var KPI = (function () {
                                                                kind: w.kind === 'guest' || w.kind === 'host' ? w.kind : '', note: clean(w.note) }; });
           found.at = nowStr(now); dirty = true;
           return { ok: true };
+        }
+        // 綠燈名單：整個月換成這份名單（上傳 BNI 紅綠燈報表後由網頁抓出綠燈的人）
+        case 'greenSet': {
+          if (!boss) return err('只有副主席或管理者可以設定綠燈名單');
+          var mon = clean(req.month);
+          if (!/^\d{4}-\d\d$/.test(mon)) return err('月份不對');
+          var first = sortedMeetings(db).filter(function (m) { return m.date.slice(0, 7) === mon; })[0];
+          if (!first) return err(mon.slice(5) + ' 月還沒有例會，請先到「例會設定」加例會');
+          var gi = bonusItem('green');
+          if (!gi) return err('競賽規則裡沒有「綠燈會員」這一項');
+          db.bonus = db.bonus.filter(function (b) { return !(b.item === 'green' && String(b.meeting || '').slice(0, 7) === mon); });
+          var miss = [];
+          (req.names || []).forEach(function (n, i) {
+            var m = memberOf(db, clean(n));
+            if (!m) { miss.push(clean(n)); return; }
+            db.bonus.push({ id: 'g' + now.getTime() + i, meeting: first.date, group: m.group, name: m.name, item: 'green', count: 1, by: who, at: nowStr(now) });
+          });
+          dirty = true;
+          var ad = adminData(); ad.missing = miss; return ad;
         }
         case 'adminGet':
           if (!boss) return err('密碼不對');
