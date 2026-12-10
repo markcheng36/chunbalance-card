@@ -64,7 +64,7 @@ var GROUPS = [
   ]},
   { id: 'me', short: '個人版', name: '分會小幫手・個人版', icon: '👤', items: [
     ['🗂', '會員管理', '開通會員、方案、名片、代邀上限、到期日', '/me/admin.html', ['密碼']],
-    ['🏢', '分會管理', '開新分會、方案、到期日、主席的管理者密碼', '/me/chapters.html', ['密碼']],
+    ['🏢', '分會管理', '開新分會、方案、到期日、主席的管理者密碼、邀請函啟用碼', '/me/chapters.html', ['密碼']],
     ['🏠', '我的個人版首頁', '馬克自己的名片、GAINS、AI 代邀入口', '/me/?u=chunbalance', []],
     ['📝', '修改我的 GAINS', '改完 chunbalance.com/gains.html 就會更新', '/me/gains-edit.html?u=chunbalance', ['密碼']],
     ['💌', 'AI 代邀設定', '新增／編輯我的邀約情境', '/me/invite.html?u=chunbalance', []]
@@ -76,13 +76,13 @@ var GROUPS = [
     ['🎁', '專講抽獎（大恆）', '依引薦加權抽專講禮物、來賓抽獎', '/kpi/draw.html', ['密碼']],
     ['🎟', '券號抽獎', '實體券號抽獎（BNI 會員／幹部用）', '/draw.html', []],
     ['✉', '週會邀請函產生器', '本週專講人邀請函 4:5 / 9:16', '/invite-bni.html', []],
-    ['📣', '跨分會宣傳單產生器', '場次邀約／講者公布', '/invite-cross.html', []],
-    ['🔑', '邀請函啟用碼（試算表）', '各分會啟用碼、剩餘次數、到期日', 'https://docs.google.com/spreadsheets/d/13Xy5yru8LCEjGS5cAr1ugaeCgtm4z7O_mZjwTBF2Cdk/edit', ['Google 試算表']]
+    ['📣', '跨分會宣傳單產生器', '場次邀約／講者公布', '/invite-cross.html', []]
   ]},
   { id: 'old', short: '舊版', name: '舊版／預覽頁', icon: '🗄', note: '已有新版取代，留著備查', items: [
     ['💰', '場地費結算（舊網頁版）', '現在改用試算表＋捷徑，這頁不再更新', '/fee.html', ['舊版']],
     ['📅', '預約後台（預覽版）', '當初的示意畫面，不會存資料', '/book-admin-preview.html', ['舊版']],
     ['🛍', '鈞衡舍小舖（預覽）', '工具販售頁示意，價格待定', '/shop-preview.html', ['預覽']],
+    ['🔑', '邀請函啟用碼（舊試算表）', '已搬到「分會管理」，這份只是備份', 'https://docs.google.com/spreadsheets/d/13Xy5yru8LCEjGS5cAr1ugaeCgtm4z7O_mZjwTBF2Cdk/edit', ['舊版', 'Google 試算表']],
     ['✏', 'AI 代邀編輯（舊版 6 情境）', '舊的情境編輯頁，新版請用「AI 代邀設定」', '/ai-invite/edit.html', ['舊版', '密碼']]
   ]}
 ];
