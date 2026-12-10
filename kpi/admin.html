@@ -142,6 +142,8 @@ function loadJs(src) {
     document.head.appendChild(s);
   });
 }
+function xmlDoc(str) { return new DOMParser().parseFromString(String(str || '').replace(/^\uFEFF/, '').trim(), 'text/xml'); }
+function tags(el, name) { return el.getElementsByTagNameNS ? el.getElementsByTagNameNS('*', name) : el.getElementsByTagName(name); }
 function readTrafficXlsx(file) {
   var zip;
   return file.arrayBuffer().then(function (buf) { return loadJs('../me/lib/jszip.min.js').then(function () { return JSZip.loadAsync(buf); }); })
@@ -150,25 +152,28 @@ function readTrafficXlsx(file) {
       var ss = z.file('xl/sharedStrings.xml');
       return Promise.all([ss ? ss.async('string') : '', z.file('xl/workbook.xml').async('string'), z.file('xl/_rels/workbook.xml.rels').async('string')]);
     }).then(function (a) {
-      var P = new DOMParser(), strs = [];
-      if (a[0]) [].forEach.call(P.parseFromString(a[0], 'text/xml').getElementsByTagName('si'), function (si) {
-        strs.push([].map.call(si.getElementsByTagName('t'), function (t) { return t.textContent; }).join(''));
+      var strs = [];
+      if (a[0]) [].forEach.call(tags(xmlDoc(a[0]), 'si'), function (si) {
+        strs.push([].map.call(tags(si, 't'), function (t) { return t.textContent; }).join(''));
       });
-      var sh = P.parseFromString(a[1], 'text/xml').getElementsByTagName('sheet')[0];
-      var rid = sh.getAttribute('r:id') || sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
-      var target = 'xl/worksheets/sheet1.xml';
-      [].forEach.call(P.parseFromString(a[2], 'text/xml').getElementsByTagName('Relationship'), function (r) {
-        if (r.getAttribute('Id') === rid) target = 'xl/' + r.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, '');
-      });
+      var target = 'xl/worksheets/sheet1.xml', sh = tags(xmlDoc(a[1]), 'sheet')[0];
+      if (sh) {
+        var rid = sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || sh.getAttribute('r:id');
+        [].forEach.call(tags(xmlDoc(a[2]), 'Relationship'), function (r) {
+          if (r.getAttribute('Id') === rid) target = 'xl/' + r.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, '');
+        });
+      }
+      if (!zip.file(target)) target = Object.keys(zip.files).filter(function (k) { return /^xl\/worksheets\/[^\/]+\.xml$/.test(k); }).sort()[0];
+      if (!target) throw new Error('Excel 裡找不到工作表');
       return zip.file(target).async('string').then(function (x) { return { x: x, strs: strs }; });
     }).then(function (o) {
-      var doc = new DOMParser().parseFromString(o.x, 'text/xml'), rows = [];
-      [].forEach.call(doc.getElementsByTagName('row'), function (row) {
+      var doc = xmlDoc(o.x), rows = [];
+      [].forEach.call(tags(doc, 'row'), function (row) {
         var cells = [];
-        [].forEach.call(row.getElementsByTagName('c'), function (c) {
+        [].forEach.call(tags(row, 'c'), function (c) {
           var ref = c.getAttribute('r') || '', col = 0, m = ref.match(/^[A-Z]+/);
           if (m) for (var i = 0; i < m[0].length; i++) col = col * 26 + m[0].charCodeAt(i) - 64;
-          var t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], is = c.getElementsByTagName('t')[0], val = '';
+          var t = c.getAttribute('t'), v = tags(c, 'v')[0], is = tags(c, 't')[0], val = '';
           if (t === 's' && v) val = o.strs[+v.textContent] || '';
           else if (t === 'inlineStr' && is) val = is.textContent;
           else if (v) val = v.textContent;
