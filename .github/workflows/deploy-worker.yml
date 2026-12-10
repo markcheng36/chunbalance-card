@@ -1,0 +1,36 @@
+# 後台（Cloudflare Worker chun-hub）自動上線：main 上的後台程式有改，就自動組好並部署
+# 只要在 GitHub 的 Secrets 放一個 CLOUDFLARE_API_TOKEN（Workers 編輯＋D1 編輯權限），不用再手動貼程式
+name: Deploy chun-hub worker
+on:
+  push:
+    branches: [main]
+    paths: ['me/backend/**', 'kpi/core.js', '.github/workflows/deploy-worker.yml']
+  workflow_dispatch:
+concurrency: deploy-worker
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+    steps:
+      - name: Check token
+        id: tok
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "還沒設定 CLOUDFLARE_API_TOKEN，略過自動部署"; echo "ok=no" >> "$GITHUB_OUTPUT"; else echo "ok=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.tok.outputs.ok == 'yes'
+      - uses: actions/setup-node@v4
+        if: steps.tok.outputs.ok == 'yes'
+        with:
+          node-version: 20
+      - name: Build and deploy
+        if: steps.tok.outputs.ok == 'yes'
+        run: |
+          set -e
+          mkdir -p /tmp/w && cd /tmp/w
+          python3 "$GITHUB_WORKSPACE/me/backend/build.py" /tmp/w/worker.js
+          npm init -y >/dev/null && npm i -D wrangler@4 >/dev/null 2>&1
+          DBID=$(npx wrangler d1 list --json | python3 -c "import json,sys; print([d['uuid'] for d in json.load(sys.stdin) if d['name']=='chunhub'][0])")
+          printf 'name = "chun-hub"\nmain = "worker.js"\ncompatibility_date = "2026-11-01"\nworkers_dev = true\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "chunhub"\ndatabase_id = "%s"\n' "$DBID" > wrangler.toml
+          npx wrangler d1 execute chunhub --remote --yes --file="$GITHUB_WORKSPACE/me/backend/schema.sql"
+          npx wrangler deploy

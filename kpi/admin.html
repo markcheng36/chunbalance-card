@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>大恆分會 維護後台</title>
+<title>維護後台</title>
 <link rel="icon" href="../favicon-32.png">
 <link rel="stylesheet" href="style.css">
-<style>.tog{display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:15px}
+<style>.rr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 0;font-size:15px}.rn{display:flex;align-items:center;gap:6px}.rn .field{width:84px;margin:0;text-align:center}.rl,.ri{padding:12px 14px;margin-bottom:10px}.ri .field[data-f=label]{margin:0 0 4px;font-weight:800}.ri.off{opacity:.55}.seg2{display:flex;gap:4px}.seg2 button{padding:6px 12px;border-radius:10px;border:1.5px solid var(--line,#ddd);background:#fff;font-size:14px}.seg2 button.on{background:var(--red,#c8102e);color:#fff;border-color:transparent}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-size:15px}
 .sw{width:50px;height:30px;border-radius:15px;background:#e3e3e6;position:relative;flex-shrink:0;cursor:pointer}
 .sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:.2s}
 .sw.on{background:var(--ink)}.sw.on::after{left:23px}
@@ -15,8 +16,8 @@
 </head>
 <body>
 <div id="app"><div class="pg"><div class="empty"><div class="spin"></div>載入中…</div></div></div>
-<script src="core.js"></script>
-<script src="app.js?v=2"></script>
+<script src="core.js?v=3"></script>
+<script src="app.js?v=3"></script>
 <script>
 var S = { pass: '', tab: 'members', d: null, cur: '', renames: [] };
 // 只送出這次有改的那一塊（parts），其他部分不碰，避免用舊畫面蓋掉別處改過的資料
@@ -39,9 +40,10 @@ function sheet(html, bindFn) {
 }
 function render() {
   var d = S.d; NICK = {}; setNicks(d.members);
-  var h = '<div class="pg"><div class="k">' + esc(d.settings.chapter || '大恆白金分會') + '・' + roleName(S.role || 'admin') + '</div><div class="h">維護後台</div>' +
+  var h = '<div class="pg"><div class="k">' + esc(d.settings.chapter || CH_NAME) + '・' + roleName(S.role || 'admin') + '</div><div class="h">維護後台</div>' +
     '<div class="seg"><button data-t="members"' + (S.tab === 'members' ? ' class="on"' : '') + '>小組成員</button>' +
     '<button data-t="meetings"' + (S.tab === 'meetings' ? ' class="on"' : '') + '>例會設定</button>' +
+    '<button data-t="rules"' + (S.tab === 'rules' ? ' class="on"' : '') + '>競賽規則</button>' +
     '<button data-t="sys"' + (S.tab === 'sys' ? ' class="on"' : '') + '>系統</button></div>';
   if (S.tab === 'members') {
     var total = d.members.filter(function (m) { return m.active !== false; }).length;
@@ -65,18 +67,20 @@ function render() {
         '<div class="sub">截止 ' + mdw(m.deadline) + ' ' + m.deadline.slice(11) + '<br>專講人：' + (m.speakers ? '<b style="color:var(--red)">' + esc(m.speakers.split(/[,，、]\s*/).filter(Boolean).map(dn).join('、')) + '</b>' : '未設定') + '</div></div>';
     });
     h += '<button class="btn ghost" id="addM">＋ 新增例會</button>';
+  } else if (S.tab === 'rules') {
+    h += rulesHtml();
   } else {
-    var base = location.href.replace(/admin\.html.*$/, '');
+    var base = location.href.replace(/admin\.html.*$/, ''), cq = CHAPTER === 'daheng' ? '' : '?c=' + CHAPTER;
     h += '<div class="lab">分會名稱</div><input class="field" id="chap" value="' + esc(d.settings.chapter) + '">' +
       '<div class="lab">副主席密碼（權限和管理者一樣：後台、加分、補登籤數）</div><input class="field" id="vp" placeholder="還沒設定，填了才能用" value="' + esc(d.settings.vicePass || '') + '">' +
       '<div class="lab">主持人密碼（看得到全部小組，抽獎也用這個）</div><input class="field" id="lp" value="' + esc(d.settings.leaderPass) + '">' +
       '<p class="hint" style="text-align:left">各組組長的密碼在「小組成員」每一組的 🔑，按小組的「編輯」可以改。</p>' +
       '<button class="btn" id="sysOk">儲存</button>' +
       '<div class="lab" style="margin-top:24px">分享連結</div>' +
-      '<div class="it"><div style="min-width:0">會員上傳<div class="nums">' + esc(base) + 'index.html</div></div><div class="a"><button data-cp="' + esc(base) + 'index.html">複製</button></div></div>' +
-      '<div class="it"><div style="min-width:0">小組排名<div class="nums">' + esc(base) + 'rank.html</div></div><div class="a"><button data-cp="' + esc(base) + 'rank.html">複製</button></div></div>' +
-      '<div class="it"><div style="min-width:0">小組長收件<div class="nums">' + esc(base) + 'leader.html</div></div><div class="a"><button data-cp="' + esc(base) + 'leader.html">複製</button></div></div>' +
-      '<p class="hint" style="text-align:left">管理者密碼在 Google 試算表的「設定」頁修改。</p>';
+      '<div class="it"><div style="min-width:0">會員上傳<div class="nums">' + esc(base) + 'index.html' + cq + '</div></div><div class="a"><button data-cp="' + esc(base) + 'index.html' + cq + '">複製</button></div></div>' +
+      '<div class="it"><div style="min-width:0">小組排名<div class="nums">' + esc(base) + 'rank.html' + cq + '</div></div><div class="a"><button data-cp="' + esc(base) + 'rank.html' + cq + '">複製</button></div></div>' +
+      '<div class="it"><div style="min-width:0">小組長收件<div class="nums">' + esc(base) + 'leader.html' + cq + '</div></div><div class="a"><button data-cp="' + esc(base) + 'leader.html' + cq + '">複製</button></div></div>' +
+      '<p class="hint" style="text-align:left">管理者密碼要改的話，請找鈞衡舍。</p>';
   }
   h += '</div>';
   $('app').innerHTML = h;
@@ -93,17 +97,70 @@ function bind() {
   if ($('addG')) $('addG').onclick = function () { groupSheet(-1); };
   if ($('bulk')) $('bulk').onclick = bulkSheet;
   if ($('addM')) $('addM').onclick = function () { meetingSheet(null); };
+  if (S.tab === 'rules') bindRules();
   if ($('sysOk')) $('sysOk').onclick = function () {
     S.d.settings.chapter = $('chap').value.trim(); if ($('lp').value.trim()) S.d.settings.leaderPass = $('lp').value.trim();
     S.d.settings.vicePass = $('vp').value.trim(); saveAll('', ['settings']);
+  };
+}
+// ===== 競賽規則：每個分會自己的分數 =====
+function R() {
+  if (!S.rd) { var r = S.d.rules || {}; S.rd = { refs: r.refs, oto: r.oto, gifts: r.gifts, prize: r.prize || '', items: (r.items || []).map(function (x) { return { key: x.key, label: x.label, pts: x.pts, who: x.who, monthCap: x.monthCap || '', off: !!x.off }; }) }; }
+  return S.rd;
+}
+function rulesHtml() {
+  var r = R();
+  function n(id, v, unit) { return '<span class="rn"><input class="field" inputmode="numeric" id="' + id + '" value="' + esc(v) + '">' + unit + '</span>'; }
+  var h = '<p class="hint" style="text-align:left;margin:-4px 0 12px">這裡改的分數，排名、上傳頁、組長頁、抽獎都會跟著用。改完按最下面「儲存規則」。</p>' +
+    '<div class="card rl"><div class="rr"><span>每張引薦</span>' + n('rRefs', r.refs, '分') + '</div>' +
+    '<div class="rr"><span>每次一對一</span>' + n('rOto', r.oto, '分') + '</div>' +
+    '<div class="rr"><span>每位專講人帶幾份禮物</span>' + n('rGifts', r.gifts, '份') + '</div>' +
+    '<div class="lab">月冠軍獎勵（排名頁最下面會顯示，空白＝不顯示）</div><input class="field" id="rPrize" value="' + esc(r.prize) + '" placeholder="例如 每月第一名 現金 2,000 元"></div>' +
+    '<div class="sec" style="margin-top:16px">加分項目</div>';
+  r.items.forEach(function (it, i) {
+    h += '<div class="card ri' + (it.off ? ' off' : '') + '" data-ri="' + i + '">' +
+      '<input class="field" data-f="label" value="' + esc(it.label) + '" placeholder="項目名稱"' + (it.key === 'guest' ? ' title="登記來賓時自動加這一項"' : '') + '>' +
+      '<div class="rr"><span>每次</span><span class="rn"><input class="field" inputmode="numeric" data-f="pts" value="' + esc(it.pts) + '">分</span></div>' +
+      '<div class="rr"><span>算給</span><span class="seg2"><button data-who="person"' + (it.who === 'person' ? ' class="on"' : '') + '>個人</button><button data-who="group"' + (it.who === 'group' ? ' class="on"' : '') + '>整組</button></span></div>' +
+      '<div class="rr"><span>每月最多</span><span class="rn"><input class="field" inputmode="numeric" data-f="monthCap" value="' + esc(it.monthCap) + '" placeholder="不限">分</span></div>' +
+      (it.key === 'guest' ? '<p class="hint" style="text-align:left;margin:4px 0 0">登記來賓時會自動加這一項。</p>' : '') +
+      '<div class="tog"><span>' + (it.off ? '已停用（不能再加，舊的分數照算）' : '使用中') + '</span><div class="sw' + (it.off ? '' : ' on') + '" data-off="' + i + '"></div></div></div>';
+  });
+  h += '<button class="btn ghost" id="rAdd">＋ 新增加分項目</button><button class="btn" id="rSave">儲存規則</button>';
+  return h;
+}
+function readRules() {
+  var r = R();
+  r.refs = $('rRefs').value; r.oto = $('rOto').value; r.gifts = $('rGifts').value; r.prize = $('rPrize').value;
+  document.querySelectorAll('[data-ri]').forEach(function (c) {
+    var it = r.items[+c.dataset.ri];
+    c.querySelectorAll('[data-f]').forEach(function (f) { it[f.dataset.f] = f.value.trim(); });
+  });
+}
+function bindRules() {
+  document.querySelectorAll('[data-ri]').forEach(function (c) {
+    var i = +c.dataset.ri;
+    c.querySelectorAll('[data-who]').forEach(function (b) { b.onclick = function () { readRules(); R().items[i].who = b.dataset.who; render(); }; });
+  });
+  document.querySelectorAll('[data-off]').forEach(function (b) { b.onclick = function () { readRules(); var it = R().items[+b.dataset.off]; it.off = !it.off; render(); }; });
+  $('rAdd').onclick = function () { readRules(); R().items.push({ key: '', label: '', pts: 10, who: 'person', monthCap: '', off: false }); render(); };
+  $('rSave').onclick = function () {
+    readRules();
+    var r = R(), bad = r.items.filter(function (it) { return !it.label.trim(); });
+    if (bad.length) return toast('有加分項目沒填名稱');
+    busy($('rSave'));
+    S.d.rules = { refs: +r.refs || 0, oto: +r.oto || 0, gifts: +r.gifts || 2, prize: r.prize.trim(),
+                  items: r.items.map(function (it) { return { key: it.key, label: it.label.trim(), pts: +it.pts || 0, who: it.who, monthCap: +it.monthCap || 0, off: it.off }; }) };
+    S.rd = null;
+    saveAll('規則已儲存 ✓', ['rules']);
   };
 }
 // 每組自己的組長密碼＋一鍵用 LINE 傳給組長
 function passRow(g, ms) {
   if (!g.pass) return '';
   var ld = ms.filter(function (m) { return m.leader; })[0];
-  var url = location.href.replace(/admin\.html.*$/, '') + 'leader.html';
-  var t = (ld ? ld.name + ' ' : '') + g.name + '組長你好，這是' + (S.d.settings.chapter || '大恆白金分會') + ' KPI 小組長收件頁：\n' + url +
+  var url = location.href.replace(/admin\.html.*$/, '') + 'leader.html' + (CHAPTER === 'daheng' ? '' : '?c=' + CHAPTER);
+  var t = (ld ? ld.name + ' ' : '') + g.name + '組長你好，這是' + (S.d.settings.chapter || CH_NAME) + ' KPI 小組長收件頁：\n' + url +
     '\n你的組長密碼：' + g.pass + '\n（登入後只會看到' + g.name + '，可以確認截圖、提醒還沒交的人、補登加分）';
   return '<div class="gpass">🔑 組長密碼 <b>' + esc(g.pass) + '</b><a href="https://line.me/R/share?text=' + encodeURIComponent(t) + '" target="_blank" rel="noopener">用 LINE 傳給組長</a></div>';
 }
