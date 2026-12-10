@@ -142,45 +142,42 @@ function loadJs(src) {
     document.head.appendChild(s);
   });
 }
-function xmlDoc(str) { return new DOMParser().parseFromString(String(str || '').replace(/^\uFEFF/, '').trim(), 'text/xml'); }
-function tags(el, name) { return el.getElementsByTagNameNS ? el.getElementsByTagNameNS('*', name) : el.getElementsByTagName(name); }
+// 不用 DOMParser（iPhone Safari 讀 BNI 匯出的 XML 會失敗），直接用文字比對
+function unx(t) { return String(t || '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, function (m, n) { return String.fromCharCode(+n); }).replace(/&amp;/g, '&'); }
+function tTexts(x) { var out = [], re = /<(?:\w+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?t>/g, m; while ((m = re.exec(x))) out.push(unx(m[1])); return out.join(''); }
 function readTrafficXlsx(file) {
   var zip;
   return file.arrayBuffer().then(function (buf) { return loadJs('../me/lib/jszip.min.js').then(function () { return JSZip.loadAsync(buf); }); })
     .then(function (z) {
       zip = z;
-      var ss = z.file('xl/sharedStrings.xml');
-      return Promise.all([ss ? ss.async('string') : '', z.file('xl/workbook.xml').async('string'), z.file('xl/_rels/workbook.xml.rels').async('string')]);
+      var ss = z.file('xl/sharedStrings.xml'), wb = z.file('xl/workbook.xml'), rl = z.file('xl/_rels/workbook.xml.rels');
+      return Promise.all([ss ? ss.async('string') : '', wb ? wb.async('string') : '', rl ? rl.async('string') : '']);
     }).then(function (a) {
-      var strs = [];
-      if (a[0]) [].forEach.call(tags(xmlDoc(a[0]), 'si'), function (si) {
-        strs.push([].map.call(tags(si, 't'), function (t) { return t.textContent; }).join(''));
-      });
-      var target = 'xl/worksheets/sheet1.xml', sh = tags(xmlDoc(a[1]), 'sheet')[0];
+      var strs = [], m, re = /<(?:\w+:)?si(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?si>/g;
+      while ((m = re.exec(a[0]))) strs.push(tTexts(m[1]));
+      var target = '', sh = a[1].match(/<(?:\w+:)?sheet\s[^>]*?r:id="([^"]+)"/);
       if (sh) {
-        var rid = sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id') || sh.getAttribute('r:id');
-        [].forEach.call(tags(xmlDoc(a[2]), 'Relationship'), function (r) {
-          if (r.getAttribute('Id') === rid) target = 'xl/' + r.getAttribute('Target').replace(/^\/?xl\//, '').replace(/^\//, '');
-        });
+        var rel = new RegExp('<Relationship[^>]*Id="' + sh[1] + '"[^>]*>').exec(a[2]) || [''], tg = rel[0].match(/Target="([^"]+)"/);
+        if (tg) target = 'xl/' + tg[1].replace(/^\/?xl\//, '').replace(/^\//, '');
       }
-      if (!zip.file(target)) target = Object.keys(zip.files).filter(function (k) { return /^xl\/worksheets\/[^\/]+\.xml$/.test(k); }).sort()[0];
+      if (!target || !zip.file(target)) target = Object.keys(zip.files).filter(function (k) { return /^xl\/worksheets\/[^\/]+\.xml$/.test(k); }).sort()[0];
       if (!target) throw new Error('Excel 裡找不到工作表');
       return zip.file(target).async('string').then(function (x) { return { x: x, strs: strs }; });
     }).then(function (o) {
-      var doc = xmlDoc(o.x), rows = [];
-      [].forEach.call(tags(doc, 'row'), function (row) {
-        var cells = [];
-        [].forEach.call(tags(row, 'c'), function (c) {
-          var ref = c.getAttribute('r') || '', col = 0, m = ref.match(/^[A-Z]+/);
-          if (m) for (var i = 0; i < m[0].length; i++) col = col * 26 + m[0].charCodeAt(i) - 64;
-          var t = c.getAttribute('t'), v = tags(c, 'v')[0], is = tags(c, 't')[0], val = '';
-          if (t === 's' && v) val = o.strs[+v.textContent] || '';
-          else if (t === 'inlineStr' && is) val = is.textContent;
-          else if (v) val = v.textContent;
-          cells[col - 1] = val;
-        });
+      var rows = [], rm, rre = /<(?:\w+:)?row(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?row>/g;
+      while ((rm = rre.exec(o.x))) {
+        var cells = [], cm, cre = /<(?:\w+:)?c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g;
+        while ((cm = cre.exec(rm[1]))) {
+          var at = cm[1], body = cm[2] || '', ref = (at.match(/\br="([A-Z]+)\d+"/) || [])[1] || '', col = 0;
+          for (var i = 0; i < ref.length; i++) col = col * 26 + ref.charCodeAt(i) - 64;
+          var t = (at.match(/\bt="([^"]+)"/) || [])[1], v = (body.match(/<(?:\w+:)?v>([\s\S]*?)<\/(?:\w+:)?v>/) || [])[1], val = '';
+          if (t === 's' && v != null) val = o.strs[+v] || '';
+          else if (t === 'inlineStr') val = tTexts(body);
+          else if (v != null) val = unx(v);
+          if (col) cells[col - 1] = val; else cells.push(val);
+        }
         rows.push(cells);
-      });
+      }
       var hi = -1, sc = -1, period = '';
       rows.forEach(function (r, i) {
         r.forEach(function (v) { var m = String(v).match(/(\d{4})-(\d\d)-\d\d\s*-\s*(\d{4})-(\d\d)-\d\d/); if (m && !period) period = m[3] + '-' + m[4]; });
