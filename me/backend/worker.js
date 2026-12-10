@@ -62,10 +62,61 @@ async function doGet(db, p) {
     return h ? { ok: true, base: h.base, title: h.title, data: J(h.d, null) } : { ok: false, msg: '找不到這個邀約' };
   }
   if (p.get('g')) return gainsOf(db, s_(p.get('g')).toLowerCase());
+  if (p.get('hub')) return hubInfo(db, s_(p.get('hub')).toLowerCase());
   const rows = (await db.prepare('SELECT k,d FROM legacy').all()).results, data = {};
   rows.forEach(r => { data[r.k] = J(r.d, {}); });
   const k = p.get('k') || '';
   return { ok: true, data: k ? (data[k] || null) : data };
+}
+
+// ===================================================================
+// 分會管理：每個分會＝kpi_db 一筆；方案、到期日、備註放在 settings.meta
+// ===================================================================
+const CH_PLANS = ['promo', 'draw', 'kpi'];
+const pass6 = () => String(100000 + Math.floor(Math.random() * 900000));
+const today_ = () => now_().slice(0, 10).replace(/\//g, '-');
+function metaOf(id, st) {
+  const m = (st && st.meta) || {};
+  const plans = Array.isArray(m.plans) ? m.plans.filter(x => CH_PLANS.includes(x)) : (id === 'daheng' ? CH_PLANS.slice() : []);
+  return { plans, until: s_(m.until), note: s_(m.note) };
+}
+async function chapterList(db) {
+  const rows = (await db.prepare("SELECT id, json_extract(data,'$.settings') st, json_array_length(json_extract(data,'$.members')) n FROM kpi_db ORDER BY rowid").all()).results;
+  return rows.map(r => { const st = J(r.st, {}) || {}; const mt = metaOf(r.id, st);
+    return { code: r.id, name: s_(st.chapter), adminPass: s_(st.adminPass), leaderPass: s_(st.leaderPass), members: +r.n || 0, plans: mt.plans, until: mt.until, note: mt.note }; });
+}
+async function hubInfo(db, code) {
+  if (!/^[a-z0-9-]{2,20}$/.test(code)) return { ok: false, msg: '分會代號不對' };
+  const r = await db.prepare("SELECT json_extract(data,'$.settings') st FROM kpi_db WHERE id=?").bind(code).first();
+  if (!r) return { ok: false, msg: '找不到這個分會' };
+  const st = J(r.st, {}) || {}, mt = metaOf(code, st);
+  const expired = !!(mt.until && mt.until.replace(/\//g, '-') < today_());
+  return { ok: true, code, name: s_(st.chapter), plans: expired ? [] : mt.plans, until: mt.until, expired };
+}
+async function chapterSave(db, x, isNew) {
+  const code = s_(x.code).toLowerCase();
+  if (!/^[a-z0-9][a-z0-9-]{1,19}$/.test(code)) return { ok: false, msg: '代號只能用英文小寫、數字、-（2–20 字）' };
+  if (!s_(x.name)) return { ok: false, msg: '請填分會名稱' };
+  const meta = { plans: (x.plans || []).filter(p => CH_PLANS.includes(p)), until: s_(x.until), note: s_(x.note).slice(0, 300) };
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const row = await db.prepare('SELECT data, ver FROM kpi_db WHERE id=?').bind(code).first();
+    if (isNew) {
+      if (row) return { ok: false, msg: '這個代號已經有人用了' };
+      const ap = s_(x.adminPass) || pass6();
+      const d = { settings: { chapter: s_(x.name), adminPass: ap, leaderPass: pass6(), vicePass: '', meta,
+                              rules: { refs: 10, oto: 10, gifts: 2, prize: '', items: KPI.DEF_ITEMS } },
+                  groups: ['第 1 組', '第 2 組', '第 3 組'].map(n => ({ name: n, pass: pass6() })), members: [], meetings: [], uploads: [], bonus: [], draws: [] };
+      await db.prepare('INSERT INTO kpi_db(id,data,ver) VALUES(?,?,1)').bind(code, JSON.stringify(d)).run();
+      return { ok: true };
+    }
+    if (!row) return { ok: false, msg: '找不到這個分會' };
+    const d = J(row.data, null); if (!d) return { ok: false, msg: '分會資料壞掉了' };
+    d.settings.chapter = s_(x.name); d.settings.meta = meta;
+    if (s_(x.adminPass)) d.settings.adminPass = s_(x.adminPass);
+    const res = await db.prepare('UPDATE kpi_db SET data=?, ver=ver+1 WHERE id=? AND ver=?').bind(JSON.stringify(d), code, row.ver).run();
+    if (res.meta.changes) return { ok: true };
+  }
+  return { ok: false, msg: '系統忙碌中，請再按一次' };
 }
 
 async function doPost(db, b) {
@@ -116,6 +167,27 @@ async function doPost(db, b) {
       await backup(db, '會員（刪除）', JSON.stringify(row), t);
       await db.prepare('DELETE FROM members WHERE u=?').bind(dc).run();
       return { ok: true, list: await adminAll(db) };
+    }
+
+    // ===== 分會管理（只有馬克）=====
+    case 'chList':
+      if (m.u !== ADMIN) return { ok: false, msg: '只有管理者可以用' };
+      return { ok: true, list: await chapterList(db) };
+    case 'chSave': {
+      if (m.u !== ADMIN) return { ok: false, msg: '只有管理者可以用' };
+      const r = await chapterSave(db, b.ch || {}, !!b.isNew);
+      if (!r.ok) return r;
+      return { ok: true, time: t, list: await chapterList(db) };
+    }
+    case 'chDel': {
+      if (m.u !== ADMIN) return { ok: false, msg: '只有管理者可以用' };
+      const dc = s_(b.code).toLowerCase();
+      if (dc === 'daheng') return { ok: false, msg: '大恆不能刪' };
+      const row = await db.prepare('SELECT data FROM kpi_db WHERE id=?').bind(dc).first();
+      if (!row) return { ok: false, msg: '找不到這個分會' };
+      await backup(db, '分會（刪除）' + dc, row.data, t);
+      await db.batch([db.prepare('DELETE FROM kpi_db WHERE id=?').bind(dc), db.prepare('DELETE FROM kpi_img WHERE meeting LIKE ?').bind(dc + ':%')]);
+      return { ok: true, list: await chapterList(db) };
     }
 
     // ===== AI 代邀 =====
