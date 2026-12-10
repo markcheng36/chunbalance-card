@@ -877,7 +877,7 @@ function drawCore(c, H, part){
 }
 
 // ---------- 啟用碼 ----------
-const API = 'https://script.google.com/macros/s/AKfycbxkLISRhqpi14GYeXPG3uKMK9bY2Q9xVtm5L65pYzDoV573WLRwJs9_aRQzVI648fjvaA/exec';
+const API = 'https://chun-hub.a89524005-e3c.workers.dev/';   // 啟用碼：分會管理（me/chapters.html）設定
 const LIC = { info:null, paidDate:'', msg:'' };
 function curDate(){ if (S.mode !== 'speakers') { const ss = sessions(); return ss.length ? ss[0].v : ''; } return $('date').value; }
 function isClean(){ const i = LIC.info; if (!i || !i.ok) return false; if (i.unlimited && !i.expired) return true; return !!(LIC.paidDate && LIC.paidDate === curDate()); }

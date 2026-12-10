@@ -63,6 +63,7 @@ async function doGet(db, p) {
   }
   if (p.get('g')) return gainsOf(db, s_(p.get('g')).toLowerCase());
   if (p.get('hub')) return hubInfo(db, s_(p.get('hub')).toLowerCase());
+  if (p.get('action') === 'check' || p.get('action') === 'use') return inviteLicense(db, p.get('action'), s_(p.get('code')).toUpperCase(), s_(p.get('date')));
   const rows = (await db.prepare('SELECT k,d FROM legacy').all()).results, data = {};
   rows.forEach(r => { data[r.k] = J(r.d, {}); });
   const k = p.get('k') || '';
@@ -78,12 +79,58 @@ const today_ = () => now_().slice(0, 10).replace(/\//g, '-');
 function metaOf(id, st) {
   const m = (st && st.meta) || {};
   const plans = Array.isArray(m.plans) ? m.plans.filter(x => CH_PLANS.includes(x)) : (id === 'daheng' ? CH_PLANS.slice() : []);
-  return { plans, until: s_(m.until), note: s_(m.note) };
+  return { plans, until: s_(m.until), note: s_(m.note), code: s_(m.code).toUpperCase(), left: m.left === '' || m.left == null ? '' : Math.max(0, +m.left || 0) };
+}
+const code6 = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = ''; for (let i = 0; i < 6; i++) c += A[Math.floor(Math.random() * A.length)]; return c; };
+// 一次性：把原本 Google 試算表「邀請函啟用碼」的資料搬過來（大恆 DHTYXJ 不限；大恩 DE8Z4Z 試用剩 2 次）
+async function inviteMigrate(db) {
+  const dh = await db.prepare("SELECT json_extract(data,'$.settings.meta.code') c FROM kpi_db WHERE id='daheng'").first();
+  if (!dh || dh.c) return;
+  await setMeta(db, 'daheng', m => { m.code = 'DHTYXJ'; });
+  const hit = await db.prepare("SELECT id, json_extract(data,'$.settings.meta.code') c FROM kpi_db WHERE id='daen' OR json_extract(data,'$.settings.chapter')='大恩白金分會' ORDER BY id='daen' DESC").first();
+  if (hit) { if (!hit.c) await setMeta(db, hit.id, m => { m.code = 'DE8Z4Z'; if (m.left === '' || m.left == null) m.left = 2; }); }
+  else await chapterSave(db, { code: 'daen', name: '大恩白金分會', plans: [], until: '', note: '從邀請函試算表搬過來：試用 2 次', inviteCode: 'DE8Z4Z', inviteLeft: 2 }, true);
+}
+async function setMeta(db, id, fn) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const row = await db.prepare('SELECT data, ver FROM kpi_db WHERE id=?').bind(id).first();
+    if (!row) return false;
+    const d = J(row.data, null); if (!d) return false;
+    d.settings.meta = d.settings.meta || (id === 'daheng' ? { plans: CH_PLANS.slice() } : { plans: [] });
+    fn(d.settings.meta);
+    const res = await db.prepare('UPDATE kpi_db SET data=?, ver=ver+1 WHERE id=? AND ver=?').bind(JSON.stringify(d), id, row.ver).run();
+    if (res.meta.changes) return true;
+  }
+  return false;
+}
+// 邀請函／宣傳單的啟用碼：分會有「宣傳」方案＝不限次數；沒有的話看「次數」（試用或次數包）
+// 同一組啟用碼、同一個開會日期只扣一次
+async function inviteLicense(db, action, code, date) {
+  if (!code) return { ok: false, msg: '請輸入啟用碼' };
+  await inviteMigrate(db);
+  const row = await db.prepare("SELECT id, json_extract(data,'$.settings') st FROM kpi_db WHERE upper(json_extract(data,'$.settings.meta.code'))=?").bind(code).first();
+  if (!row) return { ok: false, msg: '找不到這組啟用碼' };
+  const st = J(row.st, {}) || {}, mt = metaOf(row.id, st), name = s_(st.chapter);
+  const expires = mt.until ? mt.until.replace(/\//g, '-') : null, expired = !!(expires && expires < today_());
+  const unlimited = mt.plans.includes('promo');
+  const left = unlimited ? null : (mt.left === '' ? 0 : mt.left);
+  date = date.replace(/\//g, '-');
+  const used = /^\d{4}-\d{2}-\d{2}$/.test(date) ? await db.prepare('SELECT 1 FROM invite_use WHERE code=? AND date=?').bind(code, date).first() : null;
+  if (action === 'check') return { ok: true, chapter: name, unlimited, left, expires, expired, paid: !!used };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { ok: false, msg: '請先選開會日期' };
+  if (expired) return { ok: false, msg: '啟用碼已在 ' + expires + ' 到期' };
+  if (used) return { ok: true, chapter: name, unlimited, left, expires, charged: false };
+  if (!unlimited && !(left > 0)) return { ok: false, msg: '次數已用完，請聯絡鈞衡舍加購' };
+  let nl = left;
+  if (!unlimited) { nl = left - 1; await setMeta(db, row.id, m => { m.left = Math.max(0, (+m.left || 0) - 1); }); }
+  await db.prepare('INSERT OR IGNORE INTO invite_use(code,date,chapter,at) VALUES(?,?,?,?)').bind(code, date, row.id, now_()).run();
+  return { ok: true, chapter: name, unlimited, left: nl, expires, charged: true };
 }
 async function chapterList(db) {
+  await inviteMigrate(db);
   const rows = (await db.prepare("SELECT id, json_extract(data,'$.settings') st, json_array_length(json_extract(data,'$.members')) n FROM kpi_db ORDER BY rowid").all()).results;
   return rows.map(r => { const st = J(r.st, {}) || {}; const mt = metaOf(r.id, st);
-    return { code: r.id, name: s_(st.chapter), adminPass: s_(st.adminPass), leaderPass: s_(st.leaderPass), members: +r.n || 0, plans: mt.plans, until: mt.until, note: mt.note }; });
+    return { code: r.id, name: s_(st.chapter), adminPass: s_(st.adminPass), leaderPass: s_(st.leaderPass), members: +r.n || 0, plans: mt.plans, until: mt.until, note: mt.note, inviteCode: mt.code, inviteLeft: mt.left }; });
 }
 async function hubInfo(db, code) {
   if (!/^[a-z0-9-]{2,20}$/.test(code)) return { ok: false, msg: '分會代號不對' };
@@ -97,7 +144,13 @@ async function chapterSave(db, x, isNew) {
   const code = s_(x.code).toLowerCase();
   if (!/^[a-z0-9][a-z0-9-]{1,19}$/.test(code)) return { ok: false, msg: '代號只能用英文小寫、數字、-（2–20 字）' };
   if (!s_(x.name)) return { ok: false, msg: '請填分會名稱' };
-  const meta = { plans: (x.plans || []).filter(p => CH_PLANS.includes(p)), until: s_(x.until), note: s_(x.note).slice(0, 300) };
+  let ic = s_(x.inviteCode).toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (!ic) { const o = await db.prepare("SELECT json_extract(data,'$.settings.meta.code') c FROM kpi_db WHERE id=?").bind(code).first(); ic = s_(o && o.c) || code6(); }
+  if (ic.length < 4) return { ok: false, msg: '啟用碼至少 4 個字' };
+  const dup = await db.prepare("SELECT id FROM kpi_db WHERE upper(json_extract(data,'$.settings.meta.code'))=? AND id<>?").bind(ic, code).first();
+  if (dup) return { ok: false, msg: '這組啟用碼已經給別的分會用了' };
+  const meta = { plans: (x.plans || []).filter(p => CH_PLANS.includes(p)), until: s_(x.until), note: s_(x.note).slice(0, 300),
+                 code: ic, left: x.inviteLeft === '' || x.inviteLeft == null ? '' : Math.max(0, +x.inviteLeft || 0) };
   for (let attempt = 0; attempt < 6; attempt++) {
     const row = await db.prepare('SELECT data, ver FROM kpi_db WHERE id=?').bind(code).first();
     if (isNew) {
