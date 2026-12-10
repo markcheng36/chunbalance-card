@@ -152,7 +152,7 @@ input::placeholder,textarea::placeholder{color:#c9c2b6;opacity:1}
 
   <section class="panel">
     <h2>5. 卡片數量與圖片 <small>最多 6 張；有上傳就用你的圖，沒上傳就用上面資料自動排版</small></h2>
-    <p class="hint" style="margin:0">可以用 Canva 等軟體做好整張圖再上傳。圖片比例請跟上面的「長寬比」一樣（例如正方形 1080×1080），超出的部分會被裁掉。可用 JPG、PNG 或會動的 GIF（GIF 會自動轉成 LINE 能播的格式，太大會自動縮小）。</p>
+    <p class="hint" style="margin:0">可以用 Canva 等軟體做好整張圖再上傳。圖片比例請跟上面的「長寬比」一樣（寬 1200 以上最清楚，例如正方形 1200×1200、長條 9:16 1200×2133），超出的部分會被裁掉。可用 JPG、PNG 或會動的 GIF（GIF 會自動轉成 LINE 能播的格式，太大會自動縮小）。</p>
     <div id="ownImgs"></div>
     <div style="display:flex;gap:10px;align-items:center;margin-top:10px"><button type="button" class="mini" id="addCard">＋ 加一張卡（用自己的圖）</button><span class="hint" id="cardCount" style="margin:0"></span></div>
   </section>
@@ -309,11 +309,14 @@ const services = d => d.services.split('\n').map(s => s.trim()).filter(Boolean).
 const slugOk = s => /^[a-z0-9][a-z0-9-]{1,40}$/.test(s)
 
 // ---------- 卡片圖 ----------
+const SCALE = 1.6
 function base (t) {
   const [rw, rh] = state.ratio.split(':').map(Number)
   const H = Math.round(750 * rh / rw)
-  const c = document.createElement('canvas'); c.width = 750; c.height = H
-  const g = c.getContext('2d'); g.fillStyle = t.bg; g.fillRect(0, 0, 750, H)
+  // 版面用 750 寬排，實際輸出放大 SCALE 倍（1200 寬），手機高解析螢幕上才不會糊
+  const c = document.createElement('canvas'); c.width = Math.round(750 * SCALE); c.height = Math.round(H * SCALE)
+  const g = c.getContext('2d'); g.scale(SCALE, SCALE); g.imageSmoothingQuality = 'high'
+  g.fillStyle = t.bg; g.fillRect(0, 0, 750, H)
   g.textAlign = 'center'; g.textBaseline = 'alphabetic'
   g.translate(0, Math.round((H - 750) / 2)) // 內容排在正方形區塊，較長的比例上下平均留白
   return [c, g]
