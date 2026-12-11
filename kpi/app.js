@@ -188,10 +188,9 @@ function gate(title, need, cb0) {
   }
   function ask(msg) {
     $('app').innerHTML = '<div class="pg"><div class="k">' + esc(title) + '</div><div class="h">請輸入密碼</div>' +
-      '<input id="pw" class="field" type="password" autocomplete="current-password" placeholder="密碼">' +
-      '<button class="btn" id="pwGo">進入</button><p class="hint" id="pwMsg">' + esc(msg || (DEMO ? '示範密碼：管理者 admin、副主席 vice、主持人 leader、第 1 組組長 111111' : '')) + '</p></div>';
-    $('pwGo').onclick = function () { tryPass($('pw').value.trim(), $('pwGo')); };
-    $('pw').onkeydown = function (e) { if (e.key === 'Enter') tryPass($('pw').value.trim()); };
+      '<form id="pwF" autocomplete="on"><input id="pw" class="field" type="password" autocomplete="current-password" placeholder="密碼" enterkeyhint="go">' +
+      '<button type="submit" class="btn" id="pwGo">進入</button></form><p class="hint" id="pwMsg">' + esc(msg || (DEMO ? '示範密碼：管理者 admin、副主席 vice、主持人 leader、第 1 組組長 111111' : '')) + '</p></div>';
+    $('pwF').onsubmit = function (e) { e.preventDefault(); tryPass($('pw').value.trim(), $('pwGo')); };
   }
   function tryPass(x, btn) {
     if (!x) return;

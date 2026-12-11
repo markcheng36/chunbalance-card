@@ -213,11 +213,11 @@
 <div class="wrap">
   <div class="top"><img src="images/logo.png" alt=""><b>教練後台</b><span id="who"></span></div>
 
-  <div class="box login" id="login" hidden>
+  <form class="box login" id="login" hidden>
     <h2>請輸入後台密碼</h2>
-    <input type="password" id="pw" placeholder="密碼">
-    <button class="go" id="pw-go">進入</button>
-  </div>
+    <input type="password" id="pw" placeholder="密碼" autocomplete="current-password" enterkeyhint="go">
+    <button type="submit" class="go" id="pw-go">進入</button>
+  </form>
 
   <div id="app" hidden>
   <div class="tabs">
@@ -361,7 +361,7 @@
   }
   function keepScroll(fn){const y=window.scrollY;fn();window.scrollTo(0,y);}
   function showLogin(){$('app').hidden=true;$('login').hidden=false;}
-  $('pw-go').onclick=()=>{K=$('pw').value.trim();load();if(location.hash==='#sync')openTab('sync');};
+  $('login').onsubmit=e=>{e.preventDefault();K=$('pw').value.trim();load();if(location.hash==='#sync')openTab('sync');};
 
   document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
