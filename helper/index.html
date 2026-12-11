@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>分會小幫手｜BNI 分會工具網站</title>
+<meta name="description" content="分會小幫手：KPI 截圖自動讀數字、小組競賽排名、專講加權抽獎、週會邀請函，一個網址全分會都能用。">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+:root{--red:#cf2030;--red-soft:#fbecec;--ink:#2e2a27;--mute:#8a8178;--line:#e4dccd;--soft:#efe9de;--olive:#7e9150;--cream:#f7f3ec;--charcoal:#4a4441}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.7;-webkit-tap-highlight-color:transparent}
+a,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+img{display:block;max-width:100%}
+.cobrand{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;background:#fffdf9;border-bottom:3px solid var(--red);position:sticky;top:0;z-index:5}
+.cobrand .l,.cobrand .r{display:flex;align-items:center;gap:8px}
+.cobrand .bni{font-weight:900;color:var(--red);font-size:20px;font-family:Arial,Helvetica,sans-serif;line-height:1}
+.cobrand .t{font-size:13px;font-weight:800;color:var(--charcoal);letter-spacing:1px;white-space:nowrap;padding-left:8px;border-left:1px solid var(--line)}
+.cobrand img{height:34px;width:auto}
+.cobrand .t2{font-size:13px;font-weight:800;color:var(--charcoal);letter-spacing:1px;white-space:nowrap}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+section{padding:44px 0}
+.hero{padding:46px 0 36px;text-align:center}
+.kick{display:inline-block;font-size:13px;font-weight:800;color:var(--red);background:var(--red-soft);border-radius:20px;padding:4px 14px;letter-spacing:1px}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.25;margin:14px 0 10px;letter-spacing:1px}
+h1 em{font-style:normal;color:var(--red)}
+.lead{font-size:17px;color:var(--charcoal);max-width:620px;margin:0 auto}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:800;padding:13px 24px;border-radius:30px;text-decoration:none;border:2px solid var(--ink);color:var(--ink);background:#fff;min-width:170px}
+.btn.line{background:#06c755;border-color:#06c755;color:#fff}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+h2{font-size:clamp(24px,5vw,32px);text-align:center;line-height:1.35;letter-spacing:1px}
+.sub{text-align:center;color:var(--mute);margin:8px auto 26px;max-width:600px}
+.pains{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.pain{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.pain b{display:block;font-size:16px;margin-bottom:2px}
+.pain span{color:var(--mute);font-size:14px}
+.feat{display:grid;grid-template-columns:1fr;gap:22px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;margin-bottom:18px}
+@media(min-width:760px){.feat{grid-template-columns:1.1fr .9fr;padding:30px 34px}.feat.rev .txt{order:2}}
+.tag{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--olive);border-radius:12px;padding:2px 10px;letter-spacing:1px}
+.tag.free{background:var(--charcoal)}
+.feat h3{font-size:22px;margin:8px 0 6px;line-height:1.4}
+.feat ul{list-style:none;margin-top:8px}
+.feat li{padding-left:22px;position:relative;margin:6px 0;font-size:15px}
+.feat li::before{content:"✓";position:absolute;left:0;color:var(--red);font-weight:900}
+.shots{display:flex;gap:10px;justify-content:center}
+.shots img{width:48%;max-width:220px;border-radius:18px;border:1px solid var(--line);box-shadow:0 10px 26px rgba(46,42,39,.12)}
+.shots.one img{width:70%;max-width:260px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;counter-reset:s}
+.step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;counter-increment:s}
+.step::before{content:counter(s);display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;align-items:center;justify-content:center;margin-bottom:6px}
+.step b{display:block;font-size:16px}
+.step span{color:var(--mute);font-size:14px}
+.draft{display:block;width:max-content;margin:0 auto 18px;font-size:13px;font-weight:800;color:#a2620d;background:#fdf2dc;border:1px dashed #e0b46a;border-radius:10px;padding:4px 12px}
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 18px;position:relative}
+.plan.hot{border:2px solid var(--red)}
+.plan.hot::after{content:"推薦";position:absolute;top:-12px;right:16px;background:var(--red);color:#fff;font-size:12px;font-weight:800;border-radius:10px;padding:2px 10px}
+.plan b{font-size:18px}
+.plan .p{font-size:30px;font-weight:900;margin:6px 0 2px;line-height:1.2}
+.plan .p small{font-size:14px;color:var(--mute);font-weight:700}
+.plan .s{font-size:13px;color:var(--mute)}
+.plan p{font-size:14px;margin-top:8px}
+.ptitle{font-size:18px;font-weight:900;margin:28px 0 12px;display:flex;align-items:center;gap:8px}
+.ptitle:first-of-type{margin-top:0}
+.note{font-size:14px;color:var(--charcoal);background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:14px}
+.note li{margin-left:18px}
+.faq details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
+.faq summary{font-weight:800;cursor:pointer;list-style:none}
+.faq summary::after{content:"＋";float:right;color:var(--mute)}
+.faq details[open] summary::after{content:"－"}
+.faq p{margin-top:8px;color:var(--charcoal);font-size:15px}
+.end{background:var(--charcoal);color:#fff;text-align:center;border-radius:24px;padding:36px 20px;margin:10px 0 40px}
+.end h2{color:#fff}
+.end p{color:#ddd5c8;margin-top:8px}
+footer{text-align:center;font-size:13px;color:var(--mute);padding:10px 0 40px}
+</style>
+</head>
+<body>
+<div class="cobrand"><div class="l"><span class="bni">BNI</span><span class="t">分會小幫手</span></div><div class="r"><img src="../images/logo.png" alt="鈞衡舍"><span class="t2">鈞衡舍 ChunBalance</span></div></div>
+
+<div class="wrap">
+<header class="hero">
+  <span class="kick">BNI 分會專用工具網站</span>
+  <h1>幹部少花時間，<br><em>會員更想交 KPI</em></h1>
+  <p class="lead">KPI 截圖自動讀數字、小組競賽自動排名、專講禮物依引薦公平抽、週會邀請函一鍵做好。一個網址，全分會用手機就能打開，不用裝 App。</p>
+  <div class="cta">
+    <a class="btn line" href="https://line.me/R/ti/p/@chunbalance" target="_blank" rel="noopener">加官方 LINE 聊聊</a>
+    <a class="btn" href="#price">看方案與價格</a>
+  </div>
+</header>
+
+<section>
+  <h2>這些事，是不是每週都在發生？</h2>
+  <p class="sub">分會越大，幹部花在「收、算、做」的時間就越多。</p>
+  <div class="pains">
+    <div class="pain"><b>📥 收截圖收到崩潰</b><span>LINE 群組裡一張一張找，還要追沒交的人。</span></div>
+    <div class="pain"><b>🧮 小組分數手算</b><span>引薦、一對一、來賓、加分，算完還怕算錯。</span></div>
+    <div class="pain"><b>🎁 專講抽獎沒依據</b><span>想讓有引薦的人多一點機會，卻沒有好工具。</span></div>
+    <div class="pain"><b>✉ 邀請函每週重做</b><span>換日期、換講者、換照片，每次都要開設計軟體。</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>分會小幫手幫你做好</h2>
+  <p class="sub">依分會需要開通方案。「本週」首頁永遠免費。</p>
+
+  <div class="feat">
+    <div class="txt">
+      <span class="tag">例會競賽</span>
+      <h3>會員上傳截圖，數字自動讀出來</h3>
+      <ul>
+        <li>會員在手機上傳 BNI App 截圖，系統自動讀出引薦和一對一</li>
+        <li>截止時間自動判斷，有問題的才交給組長確認</li>
+        <li>每個小組長只看到自己的組，一鍵 LINE 提醒還沒交的人</li>
+        <li>小組競賽規則可以照你們分會的方式調整</li>
+      </ul>
+    </div>
+    <div class="shots"><img src="img/upload.jpg" alt="會員上傳畫面" loading="lazy"><img src="img/leader.jpg" alt="組長收件畫面" loading="lazy"></div>
+  </div>
+
+  <div class="feat rev">
+    <div class="txt">
+      <span class="tag">例會競賽</span>
+      <h3>排行榜即時更新，每個人都看得到</h3>
+      <ul>
+        <li>本週、本月小組排名，每個人的分數都列出來</li>
+        <li>全分會引薦單、一對一合計一目了然</li>
+        <li>來賓登記、全員到齊、組聚加分都算進去</li>
+      </ul>
+    </div>
+    <div class="shots one"><img src="img/rank.jpg" alt="小組競賽排行榜" loading="lazy"></div>
+  </div>
+
+  <div class="feat">
+    <div class="txt">
+      <span class="tag">抽獎</span>
+      <h3>專講禮物依引薦加權，投影抽獎超有感</h3>
+      <ul>
+        <li>引薦越多、籤越多，直接用本週上傳的資料</li>
+        <li>可排除講者本人、一人只中一次，開關自己選</li>
+        <li>來賓組、帶來賓的會員組分開抽</li>
+        <li>投影在大螢幕上抽，現場氣氛好</li>
+      </ul>
+    </div>
+    <div class="shots one"><img src="img/draw.jpg" alt="專講抽獎畫面" loading="lazy"></div>
+  </div>
+
+  <div class="feat rev">
+    <div class="txt">
+      <span class="tag">宣傳</span>
+      <h3>週會邀請函、跨分會宣傳單，填好就能下載</h3>
+      <ul>
+        <li>選日期、填講者、放照片，馬上出圖</li>
+        <li>4:5 貼文、9:16 限動，多種配色</li>
+        <li>照片只在手機上處理，不會上傳</li>
+      </ul>
+    </div>
+    <div class="shots one"><img src="img/invite.jpg" alt="週會邀請函產生器" loading="lazy"></div>
+  </div>
+</section>
+
+<section>
+  <h2>開通很簡單</h2>
+  <p class="sub">不用裝 App，也不用懂電腦。</p>
+  <div class="steps">
+    <div class="step"><b>加官方 LINE「鈞衡舍」</b><span>告訴我們分會名稱和想用的方案。</span></div>
+    <div class="step"><b>收到專屬網址</b><span>分會網站和管理後台的網址、密碼一起給你。</span></div>
+    <div class="step"><b>設定小組與成員</b><span>貼上名單就好，組長也能各自登入。</span></div>
+    <div class="step"><b>傳給全體會員</b><span>下次例會就開始用。</span></div>
+  </div>
+</section>
+
+<section id="price">
+  <h2>方案與價格</h2>
+  <p class="sub">年費制，一年付一次。</p>
+  <span class="draft">預覽版：價格暫定</span>
+
+  <div class="ptitle">🤝 分會版<span class="s" style="font-size:13px;color:var(--mute);font-weight:700">分會付費，全分會一起用</span></div>
+  <div class="prices">
+    <div class="plan"><b>宣傳</b><div class="p">1,200<small> 元／年</small></div><div class="s">不用建置費</div><p>週會邀請函＋跨分會宣傳單，不限次數、沒有浮水印。</p></div>
+    <div class="plan"><b>抽獎</b><div class="p">1,200<small> 元／年</small></div><div class="s">不用建置費</div><p>專講加權抽獎、來賓組、交叉抽。</p></div>
+    <div class="plan"><b>例會競賽</b><div class="p">3,600<small> 元／年</small></div><div class="s">建置費 3,000（一次）</div><p>截圖上傳、自動讀數字、小組排名、組長收件、加分。</p></div>
+    <div class="plan hot"><b>全包</b><div class="p">4,800<small> 元／年</small></div><div class="s">建置費 3,000（一次）</div><p>以上三個全部，省 1,200。</p></div>
+  </div>
+
+  <div class="ptitle">👤 個人版<span class="s" style="font-size:13px;color:var(--mute);font-weight:700">會員自己用</span></div>
+  <div class="prices">
+    <div class="plan"><b>電子名片</b><div class="p">600<small> 元／年</small></div><p>LINE 滿版電子名片，自己就能做。</p></div>
+    <div class="plan"><b>GAINS 網頁</b><div class="p">600<small> 元／年</small></div><p>自己的 GAINS 一頁網頁，舊檔案可以直接匯入。</p></div>
+    <div class="plan"><b>AI 代邀</b><div class="p">600<small> 元／年</small></div><p>3 個情境的代邀頁，讓 AI 幫你寫邀約。</p></div>
+    <div class="plan hot"><b>個人全包</b><div class="p">1,500<small> 元／年</small></div><p>以上三個全部，省 300。</p></div>
+  </div>
+
+  <div class="note">
+    <ul>
+      <li>首發優惠：前 3 個分會建置費半價（1,500）＋多送 1 個月</li>
+      <li>個人版加購：多 1 張名片 +300／年、名片動畫 +500（一次）、代邀多 1 個情境 +200／年</li>
+      <li>沒時間自己做？鈞衡舍代做（名片＋GAINS＋1 個代邀頁）3,600 起，含第一年個人全包</li>
+      <li>付款方式：轉帳，再傳官方 LINE 通知，確認後就開通</li>
+    </ul>
+  </div>
+</section>
+
+<section class="faq">
+  <h2>常見問題</h2>
+  <p class="sub"></p>
+  <details><summary>需要下載 App 嗎？</summary><p>不用。手機或電腦的瀏覽器打開網址就能用，也能加到手機桌面。</p></details>
+  <details><summary>截圖會被看到嗎？</summary><p>數字是在會員自己的手機上讀出來的。系統只存一張縮小的截圖，給組長確認用，只有登入的幹部看得到。</p></details>
+  <details><summary>我們分會的競賽規則不一樣，可以用嗎？</summary><p>可以。每個項目的分數、每月上限、誰可以加分，都能在管理後台自己調。</p></details>
+  <details><summary>到期沒續約會怎樣？</summary><p>「本週」首頁照常可以用，付費功能會先關起來。資料會保留，續約後馬上恢復。</p></details>
+  <details><summary>可以先看看實際畫面嗎？</summary><p>可以，加官方 LINE「鈞衡舍」，我們傳示範網址給你，直接用手機玩玩看。</p></details>
+</section>
+
+<div class="end">
+  <h2>讓分會的每週例會，輕鬆一點</h2>
+  <p>有任何問題，加官方 LINE「鈞衡舍」直接問。</p>
+  <div class="cta"><a class="btn line" href="https://line.me/R/ti/p/@chunbalance" target="_blank" rel="noopener">加官方 LINE 聊聊</a></div>
+</div>
+</div>
+<footer>分會小幫手 by 鈞衡舍 ChunBalance・<a href="/" style="color:inherit">chunbalance.com</a></footer>
+</body>
+</html>
