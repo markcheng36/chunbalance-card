@@ -43,6 +43,13 @@ section h2 small{font-weight:600;color:var(--mute);font-size:12px;letter-spacing
 .bar{position:fixed;left:0;right:0;bottom:0;background:#fffdf9;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;overflow-x:auto;z-index:5}
 .chip{flex-shrink:0;font-size:14px;font-weight:800;padding:9px 14px;border-radius:20px;background:#fff;border:1px solid var(--line);color:var(--mute)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.row{display:flex;align-items:stretch;border-top:1px solid var(--soft)}
+.row:first-child{border-top:0}
+.row .item{flex:1;min-width:0;border-top:0}
+.cp{flex:0 0 48px;border:0;border-left:1px solid var(--soft);background:#fff;color:var(--mute);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cp:active,.cp.ok{background:var(--olive-soft);color:var(--olive)}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:rgba(46,42,39,.92);color:#fff;font-size:14px;font-weight:700;padding:9px 16px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
 footer{text-align:center;font-size:12px;color:var(--mute);margin:26px 0 6px}
 </style>
 </head>
@@ -64,7 +71,7 @@ var GROUPS = [
   ]},
   { id: 'me', short: '個人版', name: '分會小幫手・個人版', icon: '👤', items: [
     ['🗂', '會員管理', '開通會員、方案、名片、代邀上限、到期日', '/me/admin.html', ['密碼']],
-    ['🏢', '分會管理', '開新分會、方案、到期日、主席的管理者密碼、邀請函啟用碼', '/me/chapters.html', ['密碼']],
+    ['🏢', '分會管理', '開新分會、方案、到期日、管理者密碼、邀請函啟用碼；「傳給主席」文字含操作說明網址', '/me/chapters.html', ['密碼']],
     ['🏠', '我的個人版首頁', '馬克自己的名片、GAINS、AI 代邀入口', '/me/?u=chunbalance', []],
     ['📝', '修改我的 GAINS', '改完 chunbalance.com/gains.html 就會更新', '/me/gains-edit.html?u=chunbalance', ['密碼']],
     ['💌', 'AI 代邀設定', '新增／編輯我的邀約情境', '/me/invite.html?u=chunbalance', []]
@@ -78,6 +85,17 @@ var GROUPS = [
     ['✉', '週會邀請函產生器', '本週專講人邀請函 4:5 / 9:16', '/invite-bni.html', []],
     ['📣', '跨分會宣傳單產生器', '場次邀約／講者公布', '/invite-cross.html', []]
   ]},
+  { id: 'sell', short: '介紹說明', name: '介紹頁與操作說明', icon: '📖', note: '可以直接傳給客人、主席、會員', items: [
+    ['🧭', '分會小幫手 介紹頁', '給主席看的功能介紹＋價格（價格暫定）', '/helper/', ['預覽']],
+    ['🪪', '電子名片 介紹頁', '給所有人看的 LINE 滿版名片介紹＋價格（價格暫定）', '/ecard/', ['預覽']],
+    ['📖', '操作說明 目錄', '6 份圖文說明；其他分會網址後面加 ?c=代號', '/guide/', []],
+    ['📷', '說明：會員上傳 KPI', '給全體會員', '/guide/member.html', []],
+    ['📥', '說明：小組長收件與提醒', '給各組組長', '/guide/leader.html', []],
+    ['⚙', '說明：主席／管理者後台', '給主席、副主席、管理者', '/guide/admin.html', []],
+    ['🎁', '說明：主持人專講抽獎', '給主持人', '/guide/draw.html', []],
+    ['✉', '說明：週會邀請函', '給負責宣傳的領導人', '/guide/invite.html', []],
+    ['🪪', '說明：電子名片製作', '給想做名片的人', '/guide/ecard.html', []]
+  ]},
   { id: 'old', short: '舊版', name: '舊版／預覽頁', icon: '🗄', note: '已有新版取代，留著備查', items: [
     ['💰', '場地費結算（舊網頁版）', '現在改用試算表＋捷徑，這頁不再更新', '/fee.html', ['舊版']],
     ['📅', '預約後台（預覽版）', '當初的示意畫面，不會存資料', '/book-admin-preview.html', ['舊版']],
@@ -87,6 +105,9 @@ var GROUPS = [
   ]}
 ];
 var cur = 'all';
+var CP_ICON='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+function copyTxt(t){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);return new Promise(function(ok,no){var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){no(e)}document.body.removeChild(a)})}
+function toast(m){var t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.className='show';clearTimeout(toast._t);toast._t=setTimeout(function(){t.className=''},1600)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function tagHtml(t){var c=t==='密碼'?'pw':(t.indexOf('Google')===0?'ext':(t==='舊版'||t==='預覽'?'old':''));return '<i class="tag '+c+'" style="font-style:normal">'+esc(t)+'</i>'}
 function render(){
@@ -95,8 +116,8 @@ function render(){
     if(cur!=='all'&&cur!==g.id)return;
     h+='<section><h2>'+g.icon+' '+esc(g.name)+(g.note?' <small>'+esc(g.note)+'</small>':'')+'</h2><div class="list">';
     g.items.forEach(function(it){
-      var ext=/^https?:/.test(it[3]);
-      h+='<a class="item" href="'+esc(it[3])+'"'+(ext?' target="_blank" rel="noopener"':'')+'><div class="ic">'+it[0]+'</div><div class="tx"><b>'+esc(it[1])+'</b><span>'+esc(it[2])+'</span>'+(it[4].length?'<div class="tags">'+it[4].map(tagHtml).join('')+'</div>':'')+'</div><div class="go">›</div></a>';
+      var full=/^https?:/.test(it[3])?it[3]:location.origin+it[3];
+      h+='<div class="row"><a class="item" href="'+esc(it[3])+'" target="_blank" rel="noopener"><div class="ic">'+it[0]+'</div><div class="tx"><b>'+esc(it[1])+'</b><span>'+esc(it[2])+'</span>'+(it[4].length?'<div class="tags">'+it[4].map(tagHtml).join('')+'</div>':'')+'</div><div class="go">↗</div></a><button class="cp" type="button" data-u="'+esc(full)+'" aria-label="複製網址">'+CP_ICON+'</button></div>';
     });
     h+='</div></section>';
   });
@@ -106,6 +127,7 @@ function render(){
   GROUPS.forEach(function(g){b+='<button class="chip'+(cur===g.id?' on':'')+'" data-g="'+g.id+'">'+g.icon+' '+esc(g.short)+'</button>'});
   document.getElementById('bar').innerHTML=b;
 }
+document.getElementById('main').addEventListener('click',function(e){var b=e.target.closest('.cp');if(!b)return;var u=b.getAttribute('data-u');copyTxt(u).then(function(){b.classList.add('ok');toast('已複製網址');setTimeout(function(){b.classList.remove('ok')},1200)},function(){window.prompt('長按複製',u)})});
 document.getElementById('bar').addEventListener('click',function(e){var t=e.target.closest('[data-g]');if(!t)return;cur=t.getAttribute('data-g');try{history.replaceState(null,'',cur==='all'?location.pathname:'#'+cur)}catch(x){}render();window.scrollTo(0,0)});
 var hs=location.hash.slice(1);if(GROUPS.some(function(g){return g.id===hs}))cur=hs;
 render();
