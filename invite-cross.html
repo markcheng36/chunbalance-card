@@ -22,6 +22,9 @@
   body { margin:0; background:var(--bg); color:var(--text); font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; font-size:16px; line-height:1.5; }
   main { max-width:1100px; margin:0 auto; padding:16px; }
   h1 { font-family:"Noto Serif TC",serif; font-size:24px; margin:4px 0 2px; text-align:center; letter-spacing:2px; }
+  .exnote { display:flex; gap:10px; align-items:center; justify-content:space-between; background:#FFF6DC; border:1px solid #E7C873; color:#5A4520; border-radius:12px; padding:10px 14px; margin:0 auto 14px; max-width:860px; font-size:14px; line-height:1.55; }
+  .exnote[hidden] { display:none; }
+  .exnote button { flex:none; border:1px solid #C9A25E; background:#fff; color:#5A4520; border-radius:999px; padding:6px 12px; font-size:13px; cursor:pointer; }
   .sub { text-align:center; color:var(--muted); font-size:14px; margin:0 0 14px; }
   .layout { display:grid; gap:18px; }
   @media (min-width:860px) { .layout { grid-template-columns: 420px 1fr; align-items:start; } .view { position:sticky; top:12px; } }
@@ -81,6 +84,7 @@
 <main>
   <h1>BNI 跨分會宣傳單產生器</h1>
   <p class="sub">填好資料就能下載圖片。照片只在你的手機上處理，不會上傳。</p>
+  <div class="exnote" id="exnote" hidden><span><b>以下內容以大恆所在會館（禾秝商務會館）的區域交流會為例。</b>請把場次、日期時間、主辦人、報名連結改成你們的。</span><button type="button" id="exok">知道了</button></div>
 
   <div class="layout">
     <div class="view">
@@ -954,6 +958,12 @@ $('mklink').addEventListener('click', async () => {
 
 recheck();
 document.fonts && document.fonts.ready.then(render);
+
+// 範例提示：還是預設（以大恆為例）的內容時，上方提醒改成自己的
+function exNote(){ let off = false; try { off = localStorage.getItem('chun-exnote-cross') === '1'; } catch(e) {}
+  document.getElementById('exnote').hidden = off || !(!new URLSearchParams(location.search).has('s')); }
+document.getElementById('exok').addEventListener('click', () => { try { localStorage.setItem('chun-exnote-cross', '1'); } catch(e) {} exNote(); });
+exNote();
 })();
 </script>
 <script src="/guide/help.js" defer></script>
