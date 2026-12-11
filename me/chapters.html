@@ -35,7 +35,7 @@
 <script>
 // 分會管理：開新分會、勾方案、設到期日、管理者密碼（資料在後台 kpi_db，每個分會一筆）
 var ADMIN = 'chunbalance', LIST = [], E = null;
-var PLANS = [['kpi', '例會競賽', '截圖上傳、小組排名、組長收件、專講抽獎'], ['draw', '抽獎', '專講禮物、券號抽獎'], ['promo', '宣傳', '週會邀請函、跨分會宣傳單']];
+var PLANS = [['draw', '抽獎＋單量統計', '截圖上傳、組長收件、全分會統計、專講抽獎、券號抽獎'], ['kpi', '小組競賽（加價購）', '小組排名、加分、競賽規則；要搭配抽獎＋單量統計'], ['promo', '宣傳', '週會邀請函、跨分會宣傳單']];
 var SITE = 'https://chunbalance.com';
 function pass6() { return String(100000 + Math.floor(Math.random() * 900000)); }
 function cq(c) { return c === 'daheng' ? '' : '?c=' + c; }
@@ -120,6 +120,7 @@ function save() {
   if (!c.name) return toast('請填分會名稱');
   if (!c.code) return toast('請填代號');
   if (!c.adminPass) return toast('請設管理者密碼');
+  if (c.plans.indexOf('kpi') >= 0 && c.plans.indexOf('draw') < 0) return toast('小組競賽要搭配「抽獎＋單量統計」一起開');
   if (E.isNew && LIST.some(function (x) { return x.code === c.code; })) return toast('這個代號已經有人用了');
   var btn = $('save'); busy(btn, true); btn.textContent = E.isNew ? '開通中…' : '儲存中…';
   post({ act: 'chSave', u: ADMIN, pw: getPw(ADMIN), ch: c, isNew: E.isNew }).then(function (r) {

@@ -393,10 +393,10 @@ function guestSheet(opt) {
 (function planGuard() {
   if (DEMO) return;
   var page = (location.pathname.split('/').pop() || 'index.html').replace(/\?.*$/, '');
-  var need = { 'index.html': 'kpi', '': 'kpi', 'leader.html': 'kpi', 'rank.html': 'kpi', 'draw.html': 'draw' }[page];
+  var need = { 'index.html': 'draw', '': 'draw', 'leader.html': 'draw', 'rank.html': 'kpi', 'draw.html': 'draw' }[page];
   var isAdmin = page === 'admin.html';
   if (!need && !isAdmin) return;
-  var NAME = { kpi: '例會競賽', draw: '抽獎' };
+  var NAME = { kpi: '小組競賽', draw: '抽獎＋單量統計' };
   fetch(API_URL.replace(/\/kpi$/, '/') + '?hub=' + encodeURIComponent(CHAPTER)).then(function (r) { return r.json(); }).then(function (h) {
     if (!h || !h.ok || !Array.isArray(h.plans)) return;          // 查不到就不擋（連線問題時照常可用）
     var until = String(h.until || '').replace(/\//g, '-');
@@ -406,7 +406,7 @@ function guestSheet(opt) {
       if (days > 7) return;
       var b = document.createElement('div');
       b.style.cssText = 'background:#fdf2dc;color:#8a5a0b;border-bottom:1px solid #e0b46a;font-size:14px;font-weight:700;text-align:center;padding:8px 12px;line-height:1.5';
-      b.innerHTML = (days < 0 ? '分會小幫手方案已在 ' + esc(until) + ' 到期，例會競賽和抽獎已暫停（資料都還在）。' : '分會小幫手方案將在 ' + esc(until) + ' 到期（還有 ' + days + ' 天）。') +
+      b.innerHTML = (days < 0 ? '分會小幫手方案已在 ' + esc(until) + ' 到期，抽獎、單量統計和小組競賽已暫停（資料都還在）。' : '分會小幫手方案將在 ' + esc(until) + ' 到期（還有 ' + days + ' 天）。') +
         ' <a href="https://line.me/R/ti/p/@chunbalance" target="_blank" rel="noopener" style="color:#cf2030">找鈞衡舍續約 ›</a>';
       document.body.insertBefore(b, document.body.firstChild);
       return;
