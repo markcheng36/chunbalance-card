@@ -11,7 +11,7 @@
 <body style="padding-bottom:24px">
 <div id="app"><div class="pg"><div class="empty"><div class="spin"></div>載入中…</div></div></div>
 <script src="core.js?v=3"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script>
 var S = { init: null, me: '', img: null, thumb: '', ocr: null, busy: false };
 var NAME_KEY = lsKey('daheng-kpi-me');
@@ -84,7 +84,7 @@ function doneBox(u) {
   });
   var late = (u.reasons || []).some(function (r) { return /截止後/.test(r); });
   var lt = '組長好，我是' + S.me + '，' + mdw(S.init.meeting.date) + ' 例會的 KPI 截圖在等你確認：引薦 ' + u.refs + '、一對一 ' + u.oto +
-    '\n原因：' + why.join('；') + '\n確認這裡 👉 ' + location.href.replace(/index\.html.*$|\?.*$/, '').replace(/\/?$/, '/') + 'leader.html';
+    '\n原因：' + why.join('；') + '\n確認這裡 👉 ' + kpiUrl('leader.html');
   return '<div class="warnbox"><b>已送出，等小組長確認</b>引薦 ' + u.refs + '・一對一 ' + u.oto + '（+' + pts + ' 分）' +
     '<div style="margin:8px 0 4px">為什麼：' + esc(why.join('；')) + '</div>' +
     '<small>' + (late ? '超過截止時間的，要組長按「算」才會計分。' : '如果到截止時間（' + mdw(S.init.meeting.deadline) + ' ' + S.init.meeting.deadline.slice(11) + '）組長都還沒處理，系統會<b style="display:inline;font-size:inherit">自動幫你計分</b>。') + '</small></div>' +

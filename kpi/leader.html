@@ -11,14 +11,14 @@
 <body>
 <div id="app"><div class="pg"><div class="empty"><div class="spin"></div>載入中…</div></div></div>
 <script src="core.js?v=3"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script>
 var S = { init: null, pass: '', role: '', group: '', meeting: '' };
 var G_KEY = lsKey('daheng-kpi-leader-group');
 var ITEMS = KPI.DEF_ITEMS, ALL_ITEMS = KPI.DEF_ITEMS;   // 後台回傳這個分會的規則後會換掉
 function setRules(R) { if (R && R.items) { ALL_ITEMS = R.items; ITEMS = R.items.filter(function (t) { return !t.off; }); } }
 function guestPts() { var g = ALL_ITEMS.filter(function (t) { return t.key === 'guest'; })[0]; return g && !g.off ? g.pts : 0; }
-function upUrl() { return location.href.replace(/leader\.html.*$/, 'index.html'); }
+function upUrl() { return kpiUrl('index.html'); }
 function remindText(names) {
   var mt = S.meeting, dl = S.deadline || '';
   return (names.length === 1 ? names[0] + ' 你好，' : '各位夥伴好，') + mdw(mt) + ' 例會的 KPI 截圖還沒上傳喔！\n截止：' + mdw(dl) + ' ' + dl.slice(11) +
