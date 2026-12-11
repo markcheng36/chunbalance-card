@@ -22,11 +22,10 @@ function login(u, what, cb, act) {
   if (!u) { $('app').innerHTML = '<div class="empty">網址少了代號</div>'; return; }
   function ask(err) {
     $('app').innerHTML = '<div class="k">' + esc(u) + '</div><div class="h">' + esc(what) + '</div>' +
-      '<div class="card"><label for="pw">密碼（鈞衡舍開通時給你的，這支手機會記住）</label><input id="pw" type="password" autocomplete="current-password">' +
-      (err ? '<p class="warn">' + esc(err) + '</p>' : '') + '<button type="button" class="btn" id="go">進入</button>' +
-      '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">忘記密碼？問官方 LINE「鈞衡舍」</a></div>';
-    $('go').onclick = function () { try_($('pw').value.trim()); };
-    $('pw').onkeydown = function (e) { if (e.key === 'Enter') $('go').click(); };
+      '<form class="card" id="pwF"><label for="pw">密碼（鈞衡舍開通時給你的，這支手機會記住）</label><input id="pw" type="password" autocomplete="current-password" enterkeyhint="go">' +
+      (err ? '<p class="warn">' + esc(err) + '</p>' : '') + '<button type="submit" class="btn" id="go">進入</button>' +
+      '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">忘記密碼？問官方 LINE「鈞衡舍」</a></form>';
+    $('pwF').onsubmit = function (e) { e.preventDefault(); try_($('pw').value.trim()); };
   }
   function try_(p) {
     if (!p) return ask('');
