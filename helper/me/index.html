@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>分會小幫手 個人版｜BNI 會員的個人工具網站</title>
+<meta name="description" content="分會小幫手個人版：LINE 電子名片、GAINS 網頁、AI 代邀頁，BNI 會員自己用手機就能改。">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+:root{--red:#cf2030;--red-soft:#fbecec;--ink:#2e2a27;--mute:#8a8178;--line:#e4dccd;--soft:#efe9de;--olive:#7e9150;--cream:#f7f3ec;--charcoal:#4a4441}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.7;-webkit-tap-highlight-color:transparent}
+a,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+img{display:block;max-width:100%}
+.cobrand{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;background:#fffdf9;border-bottom:3px solid var(--red);position:sticky;top:0;z-index:5}
+.cobrand .l,.cobrand .r{display:flex;align-items:center;gap:8px}
+.cobrand .bni{font-weight:900;color:var(--red);font-size:20px;font-family:Arial,Helvetica,sans-serif;line-height:1}
+.cobrand .t{font-size:13px;font-weight:800;color:var(--charcoal);letter-spacing:1px;white-space:nowrap;padding-left:8px;border-left:1px solid var(--line)}
+.cobrand img{height:34px;width:auto}
+.cobrand .t2{font-size:13px;font-weight:800;color:var(--charcoal);letter-spacing:1px;white-space:nowrap}
+.wrap{max-width:980px;margin:0 auto;padding:0 18px}
+section{padding:44px 0}
+.hero{padding:46px 0 36px;text-align:center}
+.kick{display:inline-block;font-size:13px;font-weight:800;color:var(--red);background:var(--red-soft);border-radius:20px;padding:4px 14px;letter-spacing:1px}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.25;margin:14px 0 10px;letter-spacing:1px}
+h1 em{font-style:normal;color:var(--red)}
+.lead{font-size:17px;color:var(--charcoal);max-width:620px;margin:0 auto}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:16px;font-weight:800;padding:13px 24px;border-radius:30px;text-decoration:none;border:2px solid var(--ink);color:var(--ink);background:#fff;min-width:170px}
+.btn.line{background:#06c755;border-color:#06c755;color:#fff}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+h2{font-size:clamp(24px,5vw,32px);text-align:center;line-height:1.35;letter-spacing:1px}
+.sub{text-align:center;color:var(--mute);margin:8px auto 26px;max-width:600px}
+.pains{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.pain{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.pain b{display:block;font-size:16px;margin-bottom:2px}
+.pain span{color:var(--mute);font-size:14px}
+.feat{display:grid;grid-template-columns:1fr;gap:22px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:22px;padding:22px;margin-bottom:18px}
+@media(min-width:760px){.feat{grid-template-columns:1.1fr .9fr;padding:30px 34px}.feat.rev .txt{order:2}}
+.tag{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:var(--olive);border-radius:12px;padding:2px 10px;letter-spacing:1px}
+.tag.free{background:var(--charcoal)}
+.feat h3{font-size:22px;margin:8px 0 6px;line-height:1.4}
+.feat ul{list-style:none;margin-top:8px}
+.feat li{padding-left:22px;position:relative;margin:6px 0;font-size:15px}
+.feat li::before{content:"✓";position:absolute;left:0;color:var(--red);font-weight:900}
+.shots{display:flex;gap:10px;justify-content:center}
+.shots img{width:48%;max-width:220px;border-radius:18px;border:1px solid var(--line);box-shadow:0 10px 26px rgba(46,42,39,.12)}
+.shots.one img{width:70%;max-width:260px}
+.ex{display:block;width:max-content;max-width:100%;margin:-12px auto 22px;font-size:13px;font-weight:800;color:var(--charcoal);background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 12px}
+.cards{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;max-width:300px;margin:0 auto}
+.cards img{width:78%;flex:none;scroll-snap-align:center;border-radius:14px;border:1px solid var(--line);box-shadow:0 8px 20px rgba(46,42,39,.12)}
+.hint{text-align:center;font-size:12px;color:var(--mute);margin-top:4px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;counter-reset:s}
+.step{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;counter-increment:s}
+.step::before{content:counter(s);display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--red);color:#fff;font-weight:900;align-items:center;justify-content:center;margin-bottom:6px}
+.step b{display:block;font-size:16px}
+.step span{color:var(--mute);font-size:14px}
+.draft{display:block;width:max-content;margin:0 auto 18px;font-size:13px;font-weight:800;color:#a2620d;background:#fdf2dc;border:1px dashed #e0b46a;border-radius:10px;padding:4px 12px}
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.plan{background:#fff;border:1px solid var(--line);border-radius:18px;padding:20px 18px;position:relative}
+.plan.hot{border:2px solid var(--red)}
+.plan.hot::after{content:"推薦";position:absolute;top:-12px;right:16px;background:var(--red);color:#fff;font-size:12px;font-weight:800;border-radius:10px;padding:2px 10px}
+.plan b{font-size:18px}
+.plan .p{font-size:30px;font-weight:900;margin:6px 0 2px;line-height:1.2}
+.plan .p small{font-size:14px;color:var(--mute);font-weight:700}
+.plan .s{font-size:13px;color:var(--mute)}
+.plan p{font-size:14px;margin-top:8px}
+.ptitle{font-size:18px;font-weight:900;margin:28px 0 12px;display:flex;align-items:center;gap:8px}
+.ptitle:first-of-type{margin-top:0}
+.note{font-size:14px;color:var(--charcoal);background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:14px}
+.note li{margin-left:18px}
+.faq details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
+.faq summary{font-weight:800;cursor:pointer;list-style:none}
+.faq summary::after{content:"＋";float:right;color:var(--mute)}
+.faq details[open] summary::after{content:"－"}
+.faq p{margin-top:8px;color:var(--charcoal);font-size:15px}
+.end{background:var(--charcoal);color:#fff;text-align:center;border-radius:24px;padding:36px 20px;margin:10px 0 40px}
+.end h2{color:#fff}
+.end p{color:#ddd5c8;margin-top:8px}
+footer{text-align:center;font-size:13px;color:var(--mute);padding:10px 0 40px}
+</style>
+</head>
+<body>
+<div class="cobrand"><div class="l"><span class="bni">BNI</span><span class="t">分會小幫手・個人版</span></div><div class="r"><img src="../../images/logo.png" alt="鈞衡舍"><span class="t2">鈞衡舍 ChunBalance</span></div></div>
+
+<div class="wrap">
+<header class="hero">
+  <span class="kick">BNI 會員個人工具網站</span>
+  <h1>名片、GAINS、邀約，<br><em>一個網址帶著走</em></h1>
+  <p class="lead">LINE 電子名片、GAINS 網頁、AI 代邀頁，全部放在你自己的工具網站。用手機就能改，不用每次找人重做。</p>
+  <div class="cta">
+    <a class="btn line" href="https://line.me/R/ti/p/@chunbalance" target="_blank" rel="noopener">加官方 LINE 聊聊</a>
+    <a class="btn" href="#price">看方案與價格</a>
+    <a class="btn" href="/guide/ecard.html">看操作說明</a>
+  </div>
+</header>
+
+<section>
+  <h2>一對一前後，是不是常遇到這些？</h2>
+  <p class="sub">BNI 靠的是讓別人記得你、了解你，再願意幫你引薦。</p>
+  <div class="pains">
+    <div class="pain"><b>📄 GAINS 表傳檔案</b><span>Word、PDF 傳過去，對方在手機上根本懶得打開。</span></div>
+    <div class="pain"><b>🪪 交換名片就沒下文</b><span>紙本名片收進抽屜，過兩週就忘了你在做什麼。</span></div>
+    <div class="pain"><b>💬 邀約開不了口</b><span>想約一對一、邀來賓來早餐會，打了又刪不知道怎麼說。</span></div>
+    <div class="pain"><b>🔁 改一個字要找人</b><span>換職稱、換服務，每次都要重新找設計師。</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>個人版幫你做好</h2>
+  <p class="sub">三個工具可以單買，也可以全包。</p>
+  <span class="ex">以下畫面以鈞衡舍 馬克為例</span>
+
+  <div class="feat">
+    <div class="txt">
+      <span class="tag">電子名片</span>
+      <h3>LINE 滿版電子名片，一按就傳出去</h3>
+      <ul>
+        <li>在 LINE 裡左右滑動的多頁名片，服務、地點、聯絡方式都放得下</li>
+        <li>每頁都能放按鈕：預約、官網、地圖、加 LINE、追蹤 IG</li>
+        <li>自己在手機上填資料就能做，也能放動畫圖</li>
+        <li>一般版、BNI 版可以分開做，不同場合傳不同張</li>
+      </ul>
+    </div>
+    <div><div class="cards"><img src="../../assets/card1_opening_sq_anim_v2.png" alt="名片範例：開場" loading="lazy"><img src="../../assets/card2_services_sq_anim_v2.png" alt="名片範例：服務" loading="lazy"><img src="../../assets/card4_location_sq_anim_v2.png" alt="名片範例：地點" loading="lazy"><img src="../../assets/card6_contact_sq_anim_v2.png" alt="名片範例：聯絡" loading="lazy"></div><div class="hint">← 左右滑動 →</div></div>
+  </div>
+
+  <div class="feat rev">
+    <div class="txt">
+      <span class="tag">GAINS 網頁</span>
+      <h3>GAINS 表變成一頁網頁，對方手機一點就看</h3>
+      <ul>
+        <li>目標、成就、興趣、人脈、技能，排成好讀的一頁</li>
+        <li>舊的 GAINS 檔案可以直接匯入，不用重打</li>
+        <li>內容自己隨時改，網址不變</li>
+        <li>一對一前傳過去，見面就有話題</li>
+      </ul>
+    </div>
+    <div class="shots one"><img src="img/gains.jpg" alt="GAINS 網頁範例" loading="lazy"></div>
+  </div>
+
+  <div class="feat">
+    <div class="txt">
+      <span class="tag">AI 代邀</span>
+      <h3>讓 AI 小幫手替你開口邀約</h3>
+      <ul>
+        <li>傳一個網址給對方，小幫手用聊天的方式幫你邀請</li>
+        <li>早餐會、一對一、體驗你的服務，3 個情境自己選</li>
+        <li>對方按「好啊」就能直接排時間</li>
+        <li>邀約的話自己改，用你的口氣說</li>
+      </ul>
+    </div>
+    <div class="shots one"><img src="img/ai.jpg" alt="AI 代邀頁範例" loading="lazy"></div>
+  </div>
+
+  <div class="feat rev">
+    <div class="txt">
+      <span class="tag free">你的工具網站</span>
+      <h3>一個網址，管理你所有的工具</h3>
+      <ul>
+        <li>名片、GAINS、代邀的連結都在這裡，一鍵複製</li>
+        <li>手機輸入一次密碼就記住</li>
+        <li>要加開工具，跟鈞衡舍說一聲就打開</li>
+      </ul>
+    </div>
+    <div class="shots one"><img src="img/tool.jpg" alt="個人工具網站首頁" loading="lazy"></div>
+  </div>
+</section>
+
+<section>
+  <h2>開通很簡單</h2>
+  <p class="sub">不用裝 App，也不用懂電腦。</p>
+  <div class="steps">
+    <div class="step"><b>加官方 LINE「鈞衡舍」</b><span>告訴我們你想開的工具。</span></div>
+    <div class="step"><b>收到專屬網址和密碼</b><span>你的個人工具網站馬上能用。</span></div>
+    <div class="step"><b>填資料、匯入 GAINS</b><span>照著操作說明，手機就能完成。</span></div>
+    <div class="step"><b>傳給你想認識的人</b><span>一對一、早餐會、交換名片都用得到。</span></div>
+  </div>
+</section>
+
+<section id="price">
+  <h2>方案與價格</h2>
+  <p class="sub">年費制，一年付一次。</p>
+  <span class="draft">預覽版：價格暫定</span>
+  <div class="prices">
+    <div class="plan"><b>電子名片</b><div class="p">600<small> 元／年</small></div><p>LINE 滿版電子名片，自己就能做。</p></div>
+    <div class="plan"><b>GAINS 網頁</b><div class="p">600<small> 元／年</small></div><p>自己的 GAINS 一頁網頁，舊檔案可以直接匯入。</p></div>
+    <div class="plan"><b>AI 代邀</b><div class="p">600<small> 元／年</small></div><p>3 個情境的代邀頁，讓 AI 幫你開口。</p></div>
+    <div class="plan hot"><b>個人全包</b><div class="p">1,500<small> 元／年</small></div><p>以上三個全部，省 300。</p></div>
+  </div>
+  <div class="note">
+    <ul>
+      <li>加購：多 1 張名片 +300／年、名片動畫 +500（一次）、代邀多 1 個情境 +200／年</li>
+      <li>沒時間自己做？鈞衡舍代做（名片＋GAINS＋1 個代邀頁）3,600 起，含第一年個人全包</li>
+      <li>不是 BNI 會員也想做名片：<a href="/ecard/" style="color:var(--red)">看電子名片介紹 ›</a></li>
+      <li>分會想一起用（KPI 競賽、專講抽獎、邀請函）：<a href="/helper/" style="color:var(--red)">看分會版介紹 ›</a></li>
+      <li>付款方式：轉帳，再傳官方 LINE 通知，確認後就開通</li>
+    </ul>
+  </div>
+</section>
+
+<section class="faq">
+  <h2>常見問題</h2>
+  <p class="sub"></p>
+  <details><summary>需要下載 App 嗎？</summary><p>不用。手機或電腦的瀏覽器打開網址就能用，也能加到手機桌面。</p></details>
+  <details><summary>我們分會沒有開分會版，我可以自己買個人版嗎？</summary><p>可以。個人版是會員自己用的，跟分會有沒有開通沒有關係。</p></details>
+  <details><summary>我不太會用電腦，做得出來嗎？</summary><p>每個工具都有圖文操作說明，照著做就好。真的沒時間，也可以請鈞衡舍代做。</p></details>
+  <details><summary>到期沒續約會怎樣？</summary><p>工具會先關起來，資料會保留，續約後馬上恢復。</p></details>
+  <details><summary>可以先看看實際畫面嗎？</summary><p>可以，加官方 LINE「鈞衡舍」，我們傳範例給你，直接用手機看看。</p></details>
+</section>
+
+<div class="end">
+  <h2>讓別人記得你，也更好開口邀約</h2>
+  <p>有任何問題，加官方 LINE「鈞衡舍」直接問。</p>
+  <div class="cta"><a class="btn line" href="https://line.me/R/ti/p/@chunbalance" target="_blank" rel="noopener">加官方 LINE 聊聊</a></div>
+</div>
+</div>
+<footer>分會小幫手 個人版 by 鈞衡舍 ChunBalance・<a href="/" style="color:inherit">chunbalance.com</a></footer>
+</body>
+</html>
