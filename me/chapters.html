@@ -64,6 +64,7 @@ function sendText(c) {
   return c.name + ' 主席您好，貴分會的「分會小幫手」開通好了 🎉\n\n' +
     '分會工具網站（傳給全體會員）：\n' + SITE + '/hub/' + cq(c.code) + '\n\n' +
     '管理後台（設定小組、成員、例會、競賽規則）：\n' + SITE + '/kpi/admin.html' + cq(c.code) + '\n管理者密碼：' + c.adminPass +
+    '\n\n操作說明（圖文，可以直接轉傳給會員和組長）：\n' + SITE + '/guide/' + cq(c.code) +
     (c.inviteCode ? '\n\n邀請函／宣傳單產生器：\n' + SITE + '/invite-bni.html\n' + SITE + '/invite-cross.html\n啟用碼：' + c.inviteCode : '') +
     (c.until ? '\n\n方案到期日：' + c.until : '') + '\n\n有任何問題請找官方 LINE「鈞衡舍」';
 }
