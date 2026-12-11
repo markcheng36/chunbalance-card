@@ -66,24 +66,28 @@ footer{text-align:center;font-size:12px;color:var(--mute);margin:26px 0 6px}
 var GROUPS = [
   { id: 'chun', short: '本業', name: '鈞衡舍 本業', icon: '🌿', items: [
     ['📅', '預約系統後台', '開關時段、看預約、回覆需求單方案卡', '/book-admin.html', ['密碼']],
-    ['💰', '場地費紀錄（試算表）', '捷徑寫進來的紀錄；對帳頁從試算表的 Apps Script 開', 'https://docs.google.com/spreadsheets/d/1-iC5yEgmLQjdmzxrSm7-QPivpP8GMJnHtCqO6rBz-bM/edit', ['Google 試算表']],
+    ['💰', '場地費紀錄（試算表）', '捷徑寫進來的紀錄；對帳頁從試算表的 Apps Script 開', 'https://docs.google.com/spreadsheets/d/1-iC5yEgmLQjdmzxrSm7-QPivpP8GMJnHtCqO6rBz-bM/edit', ['Google 試算表']]
+  ]},
+  { id: 'ops', short: '開通客戶', name: '分會小幫手・開通客戶（只有馬克）', icon: '🛠', note: '用 chunbalance 的密碼登入', items: [
+    ['🏢', '分會管理', '分會版：開新分會、方案、到期日、管理者密碼、邀請函啟用碼；「傳給主席」文字含操作說明網址', '/me/chapters.html', ['密碼']],
+    ['🗂', '會員管理', '個人版：開通會員、方案、名片、代邀上限、到期日', '/me/admin.html', ['密碼']],
     ['🪪', '電子名片製作（管理模式）', '幫客人做滿版名片；管理模式才看得到分享連結', '/card-maker.html?login=admin', []]
   ]},
-  { id: 'me', short: '個人版', name: '分會小幫手・個人版', icon: '👤', items: [
-    ['🗂', '會員管理', '開通會員、方案、名片、代邀上限、到期日', '/me/admin.html', ['密碼']],
-    ['🏢', '分會管理', '開新分會、方案、到期日、管理者密碼、邀請函啟用碼；「傳給主席」文字含操作說明網址', '/me/chapters.html', ['密碼']],
+  { id: 'bni', short: '分會版', name: '分會版・大恆白金分會', icon: '🤝', note: '其他分會網址後面加 ?c=代號', items: [
+    ['🧭', '分會工具網站', '本週、例會競賽、抽獎、宣傳全部在這（傳給全體會員）', '/hub/', []],
+    ['⚙', 'KPI 維護後台', '小組成員、例會與專講人、競賽規則、加分', '/kpi/admin.html', ['密碼']],
+    ['📷', '會員上傳 KPI', '會員每週上傳 BNI App 截圖', '/kpi/', []],
+    ['🏆', '小組排名', '本週／本月小組競賽排行榜', '/kpi/rank.html', []],
+    ['📥', '小組長收件', '收截圖、提醒、登記來賓、補登', '/kpi/leader.html', ['密碼']],
+    ['🎁', '專講抽獎', '依引薦加權抽專講禮物、來賓抽獎', '/kpi/draw.html', ['密碼']],
+    ['🎟', '券號抽獎', '實體券號抽獎（BNI 會員／領導人用）', '/draw.html', []],
+    ['✉', '週會邀請函產生器', '本週專講人邀請函 4:5 / 9:16', '/invite-bni.html', []],
+    ['📣', '跨分會宣傳單產生器', '場次邀約／講者公布', '/invite-cross.html', []]
+  ]},
+  { id: 'me', short: '個人版', name: '個人版・馬克自己的', icon: '👤', items: [
     ['🏠', '我的個人版首頁', '馬克自己的名片、GAINS、AI 代邀入口', '/me/?u=chunbalance', []],
     ['📝', '修改我的 GAINS', '改完 chunbalance.com/gains.html 就會更新', '/me/gains-edit.html?u=chunbalance', ['密碼']],
     ['💌', 'AI 代邀設定', '新增／編輯我的邀約情境', '/me/invite.html?u=chunbalance', []]
-  ]},
-  { id: 'bni', short: '大恆分會', name: '分會小幫手・大恆分會', icon: '🤝', items: [
-    ['🧭', '分會工具網站', '本週、例會競賽、抽獎、宣傳全部在這', '/hub/', []],
-    ['⚙', 'KPI 維護後台', '成員與小組、例會與專講人、加分', '/kpi/admin.html', ['密碼']],
-    ['📥', '小組長收件', '收截圖、補登、調整籤數', '/kpi/leader.html', ['密碼']],
-    ['🎁', '專講抽獎（大恆）', '依引薦加權抽專講禮物、來賓抽獎', '/kpi/draw.html', ['密碼']],
-    ['🎟', '券號抽獎', '實體券號抽獎（BNI 會員／幹部用）', '/draw.html', []],
-    ['✉', '週會邀請函產生器', '本週專講人邀請函 4:5 / 9:16', '/invite-bni.html', []],
-    ['📣', '跨分會宣傳單產生器', '場次邀約／講者公布', '/invite-cross.html', []]
   ]},
   { id: 'sell', short: '介紹說明', name: '介紹頁與操作說明', icon: '📖', note: '可以直接傳給客人、主席、會員', items: [
     ['🧭', '分會小幫手 介紹頁', '給主席看的功能介紹＋價格（價格暫定）', '/helper/', ['預覽']],
