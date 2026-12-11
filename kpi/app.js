@@ -9,6 +9,8 @@ var DEMO = !API_URL || /[?&]demo=1/.test(location.search);
 var DEMO_KEY = 'daheng-kpi-demo-v1';
 // 分會代號：網址 ?c=xxx，沒帶就是大恆。每個分會在這台手機記的東西（密碼、名字）分開放
 var CHAPTER = (function () { var m = location.search.match(/[?&]c=([a-z0-9-]{2,20})/i); return m ? m[1].toLowerCase() : 'daheng'; })();
+// 傳出去的網址：一律 https://網域/kpi/<頁面>，其他分會帶 ?c=代號（不帶示範參數）
+function kpiUrl(page) { return location.origin + location.pathname.replace(/[^\/]*$/, '') + page + (CHAPTER === 'daheng' ? '' : '?c=' + CHAPTER); }
 function lsKey(k) { return CHAPTER === 'daheng' ? k : k.replace(/^daheng-/, CHAPTER + '-'); }
 var BASE_TITLE = document.title;
 var CH_NAME = (function () { try { return localStorage.getItem(lsKey('daheng-kpi-chname')) || ''; } catch (e) { return ''; } })() || (CHAPTER === 'daheng' ? '大恆白金分會' : '');

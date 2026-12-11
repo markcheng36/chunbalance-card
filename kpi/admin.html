@@ -17,7 +17,7 @@
 <body>
 <div id="app"><div class="pg"><div class="empty"><div class="spin"></div>載入中…</div></div></div>
 <script src="core.js?v=3"></script>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 <script>
 var S = { pass: '', tab: 'members', d: null, cur: '', renames: [] };
 // 只送出這次有改的那一塊（parts），其他部分不碰，避免用舊畫面蓋掉別處改過的資料
@@ -70,7 +70,7 @@ function render() {
   } else if (S.tab === 'rules') {
     h += greenHtml() + rulesHtml();
   } else {
-    var base = location.href.replace(/admin\.html.*$/, ''), cq = CHAPTER === 'daheng' ? '' : '?c=' + CHAPTER;
+    var base = kpiUrl('').replace(/\?.*$/, ''), cq = CHAPTER === 'daheng' ? '' : '?c=' + CHAPTER;
     h += '<div class="lab">分會名稱</div><input class="field" id="chap" value="' + esc(d.settings.chapter) + '">' +
       '<div class="lab">副主席密碼（權限和管理者一樣：後台、加分、補登籤數）</div><input class="field" id="vp" placeholder="還沒設定，填了才能用" value="' + esc(d.settings.vicePass || '') + '">' +
       '<div class="lab">主持人密碼（看得到全部小組，抽獎也用這個）</div><input class="field" id="lp" value="' + esc(d.settings.leaderPass) + '">' +
@@ -302,7 +302,7 @@ function bindRules() {
 function passRow(g, ms) {
   if (!g.pass) return '';
   var ld = ms.filter(function (m) { return m.leader; })[0];
-  var url = location.href.replace(/admin\.html.*$/, '') + 'leader.html' + (CHAPTER === 'daheng' ? '' : '?c=' + CHAPTER);
+  var url = kpiUrl('leader.html');
   var t = (ld ? ld.name + ' ' : '') + g.name + '組長你好，這是' + (S.d.settings.chapter || CH_NAME) + ' KPI 小組長收件頁：\n' + url +
     '\n你的組長密碼：' + g.pass + '\n（登入後只會看到' + g.name + '，可以確認截圖、提醒還沒交的人、補登加分）';
   return '<div class="gpass">🔑 組長密碼 <b>' + esc(g.pass) + '</b><a href="https://line.me/R/share?text=' + encodeURIComponent(t) + '" target="_blank" rel="noopener">用 LINE 傳給組長</a></div>';
