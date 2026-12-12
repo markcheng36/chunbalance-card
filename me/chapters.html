@@ -79,7 +79,7 @@ function edit(c, isNew) {
     return '<div class="sw"><span>' + p[1] + '<small>' + p[2] + '</small></span><button type="button" class="tg' + (c.plans.indexOf(p[0]) >= 0 ? ' on' : '') + '" data-p="' + p[0] + '"></button></div>'; }).join('') + '</div>';
   h += '<div class="card"><label>方案到期日（空白＝不限期；過了這天只剩「本週」）</label><input id="until" type="date" value="' + esc(String(c.until || '').replace(/\//g, '-')) + '">' +
     '<div class="row" style="margin-top:6px"><button type="button" class="mini" data-add="14">試用 14 天</button><button type="button" class="mini" data-add="365">一年</button><button type="button" class="mini" id="nolimit">不限期</button></div>' +
-    '<label>備註（只有你看得到）</label><textarea id="note" rows="2" placeholder="例：12/10 匯款 4,800，主席 王小明">' + esc(c.note || '') + '</textarea></div>';
+    '<label>備註（只有你看得到）</label><textarea id="note" rows="2" placeholder="例：12/10 匯款 5,000，主席 王小明">' + esc(c.note || '') + '</textarea></div>';
   h += '<div class="card"><div class="k" style="font-weight:800;margin-bottom:4px">邀請函／宣傳單啟用碼</div>' +
     '<small>主席在 chunbalance.com/invite-bni.html 和 invite-cross.html 輸入這組碼就能用。有開「宣傳」方案＝不限次數；沒開的話用下面的次數（試用或單買）。同一個開會日期只扣一次。</small>' +
     '<label>啟用碼</label><div class="row"><input id="ic" value="' + esc(c.inviteCode || '') + '" placeholder="空白＝自動產生" autocapitalize="characters" style="flex:1;text-transform:uppercase"><button type="button" class="mini" id="genIc">換一組</button></div>' +
