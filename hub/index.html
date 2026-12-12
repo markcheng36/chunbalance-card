@@ -120,13 +120,13 @@ function notFound(msg) {
 // ===== header 與子項目 =====
 var TABS = [
   { id: 'week', label: '本週', free: true },
-  { id: 'kpi', label: '例會競賽', plan: 'kpi', pitch: '會員上傳截圖自動計分<br>小組排名、組長收件<br>主席不用再手算',
-    subs: [['upload', '上傳截圖', '../kpi/index.html'], ['rank', '小組排名', '../kpi/rank.html'], ['leader', '組長收件', '../kpi/leader.html']] },
+  { id: 'kpi', label: '單量統計', plan: 'draw', pitch: '會員上傳截圖自動讀數字<br>全分會引薦、一對一統計<br>組長收件，主席不用再手算',
+    subs: [['upload', '上傳截圖', '../kpi/index.html'], ['leader', '組長收件', '../kpi/leader.html'], ['rank', '小組競賽', '../kpi/rank.html', 'kpi']] },
   { id: 'draw', label: '抽獎', plan: 'draw', pitch: '專講禮物依引薦數抽<br>活動用券號抽獎<br>投影模式，現場氣氛好',
-    home: true, subs: [['gift', '專講禮物', '../kpi/draw.html', 'kpi'], ['ticket', '券號抽獎', '../draw.html']] },
+    home: true, subs: [['gift', '專講禮物', '../kpi/draw.html'], ['ticket', '券號抽獎', '../draw.html']] },
   { id: 'promo', label: '宣傳', plan: 'promo', pitch: '每週例會邀請函<br>跨分會交流會宣傳單<br>手機填一填就出圖',
     subs: [['invite', '週會邀請函', '../invite-bni.html'], ['cross', '跨分會宣傳單', '../invite-cross.html']] },
-  { id: 'admin', label: '⚙', g: true, plan: 'kpi', pitch: '成員與小組、例會與專講人<br>主席／副主席管理用',
+  { id: 'admin', label: '⚙', g: true, plan: 'draw', pitch: '成員與小組、例會與專講人<br>主席／副主席管理用',
     subs: [['admin', '管理後台', '../kpi/admin.html']] }
 ];
 function has(plan) { return !plan || (CH && CH.plans.indexOf(plan) >= 0); }
@@ -171,7 +171,7 @@ function render() {
   if (t.id === 'week') return weekPage(main);
   if (t.home && !cur.sub) return drawPick(main);
   var s = t.subs.filter(function (x) { return x[0] === cur.sub; })[0] || t.subs[0];
-  if (s[3] && !has(s[3])) return lockPage(main, TABS[1], s[1] + ' 要搭配「例會競賽」');
+  if (s[3] && !has(s[3])) return lockPage(main, { label: s[1], pitch: '小組排名、每月冠軍、加分項目<br>搭配單量統計加價購' }, '「' + s[1] + '」是加價購');
   if (main.dataset.src !== s[2]) {
     main.dataset.src = s[2];
     main.innerHTML = '<iframe src="' + s[2] + (/\/kpi\//.test(s[2]) ? CQ : '') + '" title="' + s[1] + '"></iframe>';
@@ -188,7 +188,7 @@ function lockPage(main, t, title) {
 
 function drawPick(main) {
   main.dataset.src = '';
-  var giftOk = has('kpi');
+  var giftOk = has('draw');
   main.innerHTML = '<div class="pg"><div class="k">今天要抽哪一種？</div><div class="h">抽獎</div>' +
     '<button type="button" class="opt" data-s="gift"><div class="ic">🎁</div><div><b>專講禮物<span class="tag">依引薦</span>' + (giftOk ? '' : ' 🔒') + '</b><small>引薦越多籤越多，每位講者的禮物交叉抽<br>只有會員能抽</small></div></button>' +
     '<button type="button" class="opt" data-s="ticket"><div class="ic">🎟️</div><div><b>券號抽獎<span class="tag r">活動用</span></b><small>用實體抽獎券號碼抽，來賓也能抽<br>專講現場、市集、交流會</small></div></button>' +
@@ -211,7 +211,7 @@ function dt(s) { return s ? s.slice(5, 10).replace('-', '/') + ' ' + (s.slice(11
 var weekData = null;
 function weekPage(main) {
   main.dataset.src = '';
-  if (!has('kpi')) {   // 沒有例會競賽：首頁只放快速入口
+  if (!has('draw')) {   // 沒有單量統計：首頁只放快速入口
     main.innerHTML = '<div class="pg"><div class="k">' + esc(CH.name) + '</div><div class="h">分會小幫手</div>' +
       '<a class="btn" href="#promo/invite">做本週邀請函</a><a class="btn ghost" href="#promo/cross">做跨分會宣傳單</a><a class="btn ghost" href="#draw/ticket">券號抽獎</a></div>';
     return;
@@ -239,7 +239,7 @@ function weekView(main, d) {
   } else h += '<div class="k">' + esc(CH.name) + '</div><div class="h">本週</div><div class="card empty" style="padding:20px">還沒有設定下一次例會</div>';
   if (sp.length) h += '<div class="card"><div class="sec">本週專講人</div><div class="spk">' + sp.map(function (n) { return '<div><div class="av">' + esc(n.slice(0, 1)) + '</div><b>' + esc(dn(n)) + '</b></div>'; }).join('') + '</div></div>';
   h += '<a class="btn" href="#kpi/upload">📷 上傳本週截圖</a>';
-  if (rows.length) {
+  if (rows.length && has('kpi')) {
     h += '<div class="card"><div class="sec">小組排名（本月）</div>' + rows.map(function (r, i) {
       var v = Math.round((r.total || 0) * 10) / 10;
       return '<div class="lb"><span class="nm">' + (['🥇', '🥈', '🥉'][i] || '') + esc(r.group) + '</span><div class="bar"><i style="width:' + Math.max(4, (r.total || 0) / max * 100) + '%"></i></div><span class="n">' + v + '</span></div>';
