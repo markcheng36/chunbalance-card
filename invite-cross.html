@@ -466,7 +466,8 @@ function drawCard(c, T, i, x, y, w, h, vertical, rev, sc){
   const pending = !(s.n || '').trim(); const nameTxt = pending ? '即將公布' : s.n;
   while (c.measureText(nameTxt).width > tw && nf > 16) { nf -= 2; c.font = `900 ${nf}px ${SERIF}`; }
   const cc = s.c || '分會名稱'; const jobs = pending ? [s.c || '敬請期待'] : (narrow ? [cc, s.j || '產業別代表'] : [cc + ' ' + (s.j || '產業別代表')]);
-  let jf = pending ? Math.max(jobF, Math.round(32*sc)) : jobF; c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
+  const bare = !(s.g || '').trim() && !(s.t || '').trim(); // 沒 slogan、沒題目 → 分會／產業字放大
+  let jf = pending ? Math.max(jobF, Math.round(32*sc), bare ? Math.round(nameF*0.64) : 0) : (bare ? Math.max(jobF, Math.round(nameF*0.64)) : jobF); c.font = `700 ${jf}px ${SANS}`; sp(c, 2);
   while (Math.max(...jobs.map(t => c.measureText(t).width)) > tw && jf > 11) { jf -= 1; c.font = `700 ${jf}px ${SANS}`; }
   let tf = ttlF, tl; const maxL = vertical ? (narrow ? 5 : 4) : (h < 260 ? 2 : 3);
   for (;;) { c.font = `900 ${tf}px ${SERIF}`; sp(c, 0); tl = (s.t || '').trim() ? wrap(c, s.t, tw) : []; if (tl.length <= maxL || tf <= 14) break; tf -= 2; }
