@@ -482,7 +482,7 @@ function vClean(d) {
     id: s_(x.id).slice(0, 12) || ('o' + (i + 1)), name: s_(x.name).slice(0, 40), note: s_(x.note).slice(0, 80) })).filter(x => x.name);
   const ids = {}; opts.forEach((x, i) => { if (ids[x.id]) x.id = 'o' + (i + 1) + vid_().slice(0, 3); ids[x.id] = 1; });
   return { title: s_(o.title).slice(0, 40) || '最佳表演票選', sub: s_(o.sub).slice(0, 60), options: opts,
-           needName: o.needName === undefined ? true : !!o.needName, date: s_(o.date).slice(0, 10), state: V_STATES.includes(o.state) ? o.state : 'wait', reveal: !!o.reveal, note: s_(o.note).slice(0, 200), roster: !!o.roster, img: s_(o.img).slice(0, 20),
+           needName: o.needName === undefined ? true : !!o.needName, date: s_(o.date).slice(0, 10), state: V_STATES.includes(o.state) ? o.state : 'wait', reveal: !!o.reveal, note: s_(o.note).slice(0, 200), roster: !!o.roster, img: s_(o.img).slice(0, 20), org: s_(o.org).slice(0, 60), hero: s_(o.hero).slice(0, 12), slogan: s_(o.slogan).slice(0, 16),
            selfCheck: o.selfCheck === undefined ? true : !!o.selfCheck, verify: ['tel', 'grp', 'none'].includes(o.verify) ? o.verify : 'tel' };
 }
 async function vPoll(db, id) { const r = await db.prepare('SELECT * FROM vote_poll WHERE id=?').bind(s_(id).toLowerCase()).first(); return r ? { id: r.id, pass: r.pass, at: r.at, d: vClean(J(r.data, {})) } : null; }
@@ -505,7 +505,7 @@ async function voteRun(db, b) {
     const { counts, total } = await vCounts(db, P.id);
     const o = { ok: true, id: P.id, title: P.d.title, sub: P.d.sub, options: P.d.options, needName: P.d.needName, state: P.d.state, reveal: P.d.reveal, total };
     if (P.d.reveal) o.counts = counts;
-    o.img = P.d.img; o.roster = P.d.roster; o.selfCheck = P.d.selfCheck; o.verify = P.d.verify;
+    o.img = P.d.img; o.org = P.d.org; o.hero = P.d.hero; o.slogan = P.d.slogan; o.date = P.d.date; o.roster = P.d.roster; o.selfCheck = P.d.selfCheck; o.verify = P.d.verify;
     if (b.v) {
       let key = s_(b.v).slice(0, 40);
       if (P.d.roster) { const me = await vPerson(db, P.id, key); o.me = me ? { name: me.name, grp: me.grp || '' } : null; key = me ? 'p:' + me.pid : ''; }

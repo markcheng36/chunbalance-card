@@ -151,9 +151,6 @@ function pollView() {
   var q = qrcode(0, 'M'); q.addData(voteUrl); q.make();
   $('main').innerHTML =
     '<div class="card" id="live"></div>' +
-    '<div class="card"><h2>🖼 主視覺（活動海報）<small>投票頁上方、大螢幕左側</small></h2>' +
-    '<div id="kvp" class="tip" style="margin-top:0">' + (D.img ? '載入中…' : '還沒放圖。可以放活動 DM／海報，畫面會跟活動一致。') + '</div>' +
-    '<div class="row" style="margin-top:8px"><label class="btn ghost" style="flex:1;margin:0">📷 選擇圖片<input type="file" id="kvf" accept="image/*" style="display:none"></label>' + (D.img ? '<button class="btn warn" style="flex:0 0 auto" id="kvx">移除</button>' : '') + '</div></div>' +
     '<div class="card"><h2>🙋 報到名單<small id="pst2">' + (d.people.n ? '已報到 ' + d.people.bound + '／' + d.people.n + ' 人' : '還沒上傳') + '</small></h2>' +
     '<p class="tip" style="margin-top:0">上傳名單後就變成「一人一票」：來賓掃入口 QR → 打名字找到自己 → 輸入確認碼 → 這支手機綁定他。票算在人身上，換手機也不能再投。</p>' +
     '<label>報到確認方式</label><select id="vf" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:16px;background:#fffdf8">' +
@@ -172,8 +169,11 @@ function pollView() {
     '<label>② 投票頁（給來賓；也可以把 QR 印在桌卡）</label><div class="link"><code>' + esc(voteUrl) + '</code><button class="btn ghost" data-c="' + esc(voteUrl) + '">複製</button></div>' +
     '<div class="qrbox"><img alt="投票 QR Code" src="' + q.createDataURL(8, 16) + '"><p class="tip">長按圖片可以存到手機，拿去印桌卡</p></div></div>' +
     '<div class="card" id="setc"><h2>✏️ 標題與表演組</h2>' +
-    '<label>標題</label><input id="st" maxlength="40" value="' + esc(D.title) + '">' +
+    '<label>投票標題</label><input id="st" maxlength="40" value="' + esc(D.title) + '">' +
     '<label>活動日期</label><input id="sd" type="date" value="' + esc(D.date) + '">' +
+    '<label>主視覺：主辦單位（小字）</label><input id="so" maxlength="60" value="' + esc(D.org) + '" placeholder="例如：BNI 台北市南區程俊區董・十二分會聯合春酒">' +
+    '<label>主視覺：活動主標（大字）</label><input id="sh" maxlength="12" value="' + esc(D.hero) + '" placeholder="例如：拾貳風華">' +
+    '<label>主視覺：標語（金字）</label><input id="sg" maxlength="16" value="' + esc(D.slogan) + '" placeholder="例如：再創巔峰">' +
     '<label>副標題</label><input id="ss" maxlength="60" value="' + esc(D.sub) + '" placeholder="例如：投下你最喜歡的一組">' +
     '<label>表演組（名稱／節目或成員，可空白）</label><div id="opts"></div>' +
     '<button class="btn ghost full" id="addo" type="button">＋ 新增一組</button>' +
@@ -192,10 +192,10 @@ function pollView() {
     if (c) return copy(c, '已複製網址');
     var ib = t.closest && t.closest('.ib'); if (ib) { opEdit(ib); return; }
     if (t.id === 'addo') { var o = readOpts(); o.push({ id: '', name: '', note: '' }); drawOpts(o); var ins = document.querySelectorAll('#opts .nm'); ins[ins.length - 1].focus(); return; }
-    if (t.id === 'save') { var op = readOpts().filter(function (x) { return x.name; }); if (!op.length) return toast('至少要有一組'); act({ op: 'save', d: { title: $('st').value, sub: $('ss').value, options: op, needName: $('nn').checked, date: $('sd').value, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify } }, '已儲存'); return; }
+    if (t.id === 'save') { var op = readOpts().filter(function (x) { return x.name; }); if (!op.length) return toast('至少要有一組'); act({ op: 'save', d: { title: $('st').value, sub: $('ss').value, options: op, needName: $('nn').checked, date: $('sd').value, org: $('so').value, hero: $('sh').value, slogan: $('sg').value, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify } }, '已儲存'); return; }
     if (t.id === 'csv') return downloadCsv();
     if (t.id === 'kvx') { if (twice('kvx', t, '確定移除？')) act({ op: 'img', data: '' }, '已移除主視覺').then(function () { pollView(); }); return; }
-    if (t.id === 'vsave') { act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, roster: D.roster, selfCheck: $('sc').checked, verify: $('vf').value } }, '已儲存報到設定'); return; }
+    if (t.id === 'vsave') { act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, org: D.org, hero: D.hero, slogan: D.slogan, roster: D.roster, selfCheck: $('sc').checked, verify: $('vf').value } }, '已儲存報到設定'); return; }
     if (t.id === 'radd' || t.id === 'rrep') { var rows = parseRoster($('rt').value); if (!rows.length) return toast('請先貼上名單'); if (t.id === 'rrep' && !twice('rrep', t, '會把舊名單全部換掉，確定再按一次')) return;
       post({ a: 'admin', p: A.p, pw: A.pw, op: 'roster', mode: t.id === 'rrep' ? 'replace' : 'add', rows: rows }).then(function (x) { if (!x.ok) return toast(x.msg); toast('加入 ' + x.added + ' 人，名單共 ' + x.people.length + ' 人'); $('rt').value = ''; refresh(true); }); return; }
     if (t.id === 'share') { copy('【' + D.title + '】主持人後台\n' + SITE + 'admin.html?p=' + d.id + '\n投票代號：' + d.id + '\n密碼：' + d.pass + '\n\n大螢幕：' + scrUrl + '\n投票頁：' + voteUrl + '\n\n用法：活動前把表演組名稱填好 → 大螢幕打開 → 表演結束按「開始投票」→ 時間到按「截止投票」→ 按「公布結果」大螢幕就會揭曉。', '已複製，可以貼到 LINE'); return; }

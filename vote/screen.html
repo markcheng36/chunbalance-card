@@ -10,6 +10,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap">
 <link rel="stylesheet" href="vote.css?v=1">
 <style>
 html,body{height:100%;overflow:hidden}
@@ -63,6 +64,11 @@ body.hasimg .row .nm{flex-basis:34%}
 .brandbar b{display:block;font-size:1.9vh;color:#5f6f3a;font-weight:900;letter-spacing:.1vh}
 .brandbar span{display:block;font-size:1.5vh;color:#8a8178;margin-top:.2vh}
 .oline{position:fixed;left:0;right:0;bottom:0;height:.7vh;background:linear-gradient(90deg,#7e9150 0 70%,#c79a3a 70% 100%);z-index:3}
+body{background-image:radial-gradient(circle at 8% 18%,rgba(243,217,145,.5) 0 .25vh,transparent .4vh),radial-gradient(circle at 88% 12%,rgba(255,255,255,.55) 0 .25vh,transparent .4vh),radial-gradient(circle at 75% 80%,rgba(243,217,145,.4) 0 .3vh,transparent .5vh),radial-gradient(circle at 18% 85%,rgba(255,255,255,.35) 0 .2vh,transparent .35vh),radial-gradient(circle at 95% 55%,rgba(243,217,145,.45) 0 .25vh,transparent .4vh),radial-gradient(ellipse at 50% -10%,rgba(255,190,90,.35),transparent 55%),radial-gradient(ellipse at 50% 0%,#c8172f 0%,#8e0d20 55%,#5c0714 100%)}
+header .hero .org{font-size:2vh;letter-spacing:.5vh}header .hero .ht{font-size:9vh;margin-top:.4vh}header .hero .sl{font-size:4.4vh;margin-top:-.4vh}header .hero .dt{font-size:2vh;padding:.4vh 1.8vh;margin:1vh 0 .8vh}
+body.hashero header .tag{display:none}body.hashero header h1{font-size:3.6vh;margin-top:.4vh;letter-spacing:.3vh}body.hashero header p{font-size:2.2vh}
+body.hashero .qr canvas{width:36vh;height:36vh}body.hashero .count{font-size:12vh}body.hashero .body{margin-top:1vh}
+body.hashero.rev header .hero .ht{font-size:6vh}body.hashero.rev header .hero .sl{font-size:3vh}body.hashero.rev header .hero .dt,body.hashero.rev header .hero .org{display:none}body.hashero.rev header p{display:none}
 .fs{position:fixed;right:1.6vh;top:1.6vh;z-index:5;font-size:1.8vh;color:rgba(255,255,255,.55);border:.15vh solid rgba(255,255,255,.3);padding:.8vh 1.4vh;border-radius:2vh;opacity:.6}
 .fs:hover{opacity:1}
 .conf{position:fixed;top:-3vh;width:1.2vh;height:2vh;pointer-events:none;animation:fall linear forwards;z-index:5}
@@ -72,7 +78,7 @@ body.hasimg .row .nm{flex-basis:34%}
 <body class="ns">
 <div class="poster" id="poster"></div>
 <div class="wrap">
-  <header><span class="tag" id="tag">每人一票</span><h1 id="title">表演票選</h1><p id="sub"></p></header>
+  <header><div class="hero" id="hero"></div><span class="tag" id="tag">每人一票</span><h1 id="title">表演票選</h1><p id="sub"></p></header>
   <div class="body" id="body"><div class="msg"><div class="spin"></div>載入中…</div></div>
 </div>
 <div class="oline"></div>
@@ -117,6 +123,7 @@ function revealView(d) {
   });
   setTimeout(function () { $('champ').classList.add('show'); if (winners.length) confetti(); }, 600 + els.length * step + 900);
 }
+function fmtDate(s) { if (!s) return ''; var t = new Date(s + 'T12:00:00'); return isNaN(t) ? s : s.replace(/-/g, '.') + ' ' + ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][t.getDay()]; }
 function confetti() {
   var cs = ['#f3d991', '#ffffff', '#e7c26a', '#ff8a8a', '#ffd1a1'];
   for (var i = 0; i < 90; i++) {
@@ -132,6 +139,10 @@ function load() {
     if (!d.ok) { $('body').innerHTML = '<div class="msg">' + esc(d.msg) + '</div>'; return; }
     if (d.img && d.img !== S.img) { S.img = d.img; fetch(API + '?a=img&p=' + P).then(function (r) { return r.json(); }).then(function (x) { if (x.ok) { $('poster').style.backgroundImage = 'url(' + x.data + ')'; document.body.classList.add('hasimg'); } }); }
     if (!d.img && S.img) { S.img = ''; document.body.classList.remove('hasimg'); }
+    var he = $('hero');
+    if (d.hero) { he.className = 'hero on'; document.body.classList.add('hashero'); he.innerHTML = (d.org ? '<div class="org">' + esc(d.org) + '</div>' : '') + '<div class="ht">' + esc(d.hero) + '</div>' + (d.slogan ? '<div class="sl">' + esc(d.slogan) + '</div>' : '') + (d.date ? '<div class="dt">' + fmtDate(d.date) + '</div>' : ''); }
+    else { he.className = 'hero'; document.body.classList.remove('hashero'); }
+    document.body.classList.toggle('rev', !!d.reveal);
     $('title').textContent = d.title; $('sub').textContent = d.sub || ''; document.title = d.title + '・大螢幕';
     var mode = d.reveal ? 'reveal:' + JSON.stringify(d.counts) : 'live:' + d.state + ':' + JSON.stringify(d.options);
     if (mode !== S.mode) { S.mode = mode; if (d.reveal) revealView(d); else liveView(d); }
