@@ -26,6 +26,10 @@ label:first-child{margin-top:0}
 input,select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:17px;background:#fffdf8;color:var(--ink)}
 .go{width:100%;margin-top:20px;padding:15px;border-radius:14px;background:linear-gradient(180deg,#c8172f,#9d0f23);color:#fff;font-size:18px;font-weight:900;letter-spacing:1px}
 .go[disabled]{opacity:.6}
+.pills{display:flex;gap:8px}.pills button{flex:1;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:#fffdf8;font-size:16px;font-weight:800;color:var(--ink)}
+.pills button.on{background:var(--red);border-color:var(--red);color:#fff}
+label small{font-weight:600;color:var(--mute);margin-left:4px}
+textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:#fffdf8;color:var(--ink)}
 .tip{font-size:12.5px;color:var(--mute);margin-top:12px;line-height:1.6;text-align:center}
 .ok{text-align:center;padding:10px 0}
 .ok .big{font-size:56px}
@@ -55,16 +59,28 @@ else fetch(API + '?a=poll&p=' + P, { cache: 'no-store' }).then(function (r) { re
   if (d.hero) { var h = $('hero'); h.className = 'hero on'; h.innerHTML = (d.org ? '<div class="org">' + esc(d.org) + '</div>' : '') + '<div class="ht">' + esc(d.hero) + '</div>' + (d.slogan ? '<div class="sl">' + esc(d.slogan) + '</div>' : '') + (d.date ? '<div class="dt">' + fmtDate(d.date) + '</div>' : ''); }
   $('title').textContent = '活動報名'; document.title = (d.hero || d.title) + '・報名';
   if (!d.signup) return msg('報名已經截止了，有問題請找主辦單位');
-  var g = d.groups || [];
+  var g = d.groups || [], F = d.fields || [], has = function (k) { return F.indexOf(k) >= 0; }, pick = {};
+  var pills = function (k, opts) { return '<div class="pills" data-k="' + k + '">' + opts.map(function (o) { return '<button type="button" data-v="' + o + '">' + o + '</button>'; }).join('') + '</div>'; };
   $('main').innerHTML = '<form class="card" id="f">' +
+    (has('kind') ? '<label>身分</label>' + pills('kind', ['會員', '來賓']) : '') +
     '<label>姓名</label><input id="nm" maxlength="20" autocomplete="name" required>' +
     '<label>手機</label><input id="tel" type="tel" inputmode="numeric" maxlength="12" autocomplete="tel" placeholder="09xxxxxxxx" required>' +
     (g.length ? '<label>所屬分會</label><select id="grp" required><option value="">請選擇</option>' + g.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select>' : '') +
+    (has('company') ? '<label>公司名稱</label><input id="f_company" maxlength="60" autocomplete="organization" required>' : '') +
+    (has('biz') ? '<label>專業別</label><input id="f_biz" maxlength="60" placeholder="例如：室內設計、保險、身體平衡" required>' : '') +
+    (has('email') ? '<label>Email<small>選填</small></label><input id="f_email" type="email" maxlength="60" autocomplete="email">' : '') +
+    (has('diet') ? '<label>飲食</label>' + pills('diet', ['葷', '素']) : '') +
+    (has('note') ? '<label>備註<small>選填</small></label><textarea id="f_note" rows="2" maxlength="200"></textarea>' : '') +
     '<button class="go" id="go">送出報名</button>' +
     '<p class="tip">手機只用來活動當天確認是你本人（末 3 碼），不會公開。</p></form>';
+  $('f').addEventListener('click', function (e) { var t = e.target.closest('.pills button'); if (!t) return; var w = t.parentNode; [].forEach.call(w.children, function (x) { x.classList.toggle('on', x === t); }); pick[w.getAttribute('data-k')] = t.getAttribute('data-v'); });
+  if (g.length) $('grp').previousSibling.innerHTML = '所屬分會<small>來賓請選邀請你的分會</small>';
   $('f').addEventListener('submit', function (e) {
-    e.preventDefault(); var b = $('go'); b.disabled = true; b.textContent = '送出中…';
-    fetch(API, { method: 'POST', body: JSON.stringify({ a: 'signup', p: P, name: $('nm').value, tel: $('tel').value, grp: g.length ? $('grp').value : '' }) }).then(function (r) { return r.json(); }).then(function (x) {
+    e.preventDefault(); var b = $('go');
+    if (has('kind') && !pick.kind) return toast('請選身分：會員或來賓');
+    if (has('diet') && !pick.diet) return toast('請選飲食：葷或素');
+    var info = { kind: pick.kind || '', diet: pick.diet || '' }; ['company', 'biz', 'email', 'note'].forEach(function (k) { var el = $('f_' + k); if (el) info[k] = el.value.trim(); }); b.disabled = true; b.textContent = '送出中…';
+    fetch(API, { method: 'POST', body: JSON.stringify({ a: 'signup', p: P, name: $('nm').value, tel: $('tel').value, grp: g.length ? $('grp').value : '', info: info }) }).then(function (r) { return r.json(); }).then(function (x) {
       if (!x.ok) { toast(x.msg); b.disabled = false; b.textContent = '送出報名'; return; }
       done(x.name, x.again);
     }).catch(function () { toast('網路不穩，請再按一次'); b.disabled = false; b.textContent = '送出報名'; });

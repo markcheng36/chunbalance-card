@@ -169,7 +169,8 @@ function pollView() {
     '<div class="sw"><input type="checkbox" id="sc"' + (D.selfCheck ? ' checked' : '') + '><label for="sc" style="margin:0;color:var(--ink);font-size:14.5px">來賓可以自己報到（不勾＝只能由報到人員產生 QR）</label></div>' +
     '<button class="btn ghost full" style="margin-top:10px" id="vsave">儲存報到設定</button>' +
     '<div style="background:#fffaf1;border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:14px"><b style="font-size:14.5px">📝 報名表（方法一）</b>' +
-    '<div class="sw" style="margin-top:8px"><input type="checkbox" id="su"' + (D.signup ? ' checked' : '') + '><label for="su" style="margin:0;color:var(--ink);font-size:14.5px">開放報名（填姓名、手機、分會，直接進名單）</label></div>' +
+    '<div class="sw" style="margin-top:8px"><input type="checkbox" id="su"' + (D.signup ? ' checked' : '') + '><label for="su" style="margin:0;color:var(--ink);font-size:14.5px">開放報名（報名的人直接進報到名單）</label></div>' +
+    '<label>要問的資料（姓名、手機一定會問）</label><div style="display:flex;flex-wrap:wrap;gap:6px 14px">' + FIELDS.map(function (f) { return '<label style="margin:0;display:flex;align-items:center;gap:5px;color:var(--ink);font-size:14.5px"><input type="checkbox" class="sf" value="' + f[0] + '"' + ((D.fields || []).indexOf(f[0]) >= 0 ? ' checked' : '') + ' style="width:18px;height:18px;accent-color:var(--red)">' + f[1] + '</label>'; }).join('') + '</div>' +
     '<label>分會選項（一行一個；空白＝不問分會）</label><textarea id="sgp" rows="4" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:15px;background:#fffdf8" placeholder="大恆分會&#10;大耀分會">' + esc((D.groups || []).join('\n')) + '</textarea>' +
     '<button class="btn ghost full" style="margin-top:8px" id="ssave">儲存報名表設定</button>' +
     '<div class="link"><code>' + esc(SITE + 'signup.html?p=' + d.id) + '</code><button class="btn ghost" data-c="' + esc(SITE + 'signup.html?p=' + d.id) + '">複製</button><a class="btn ghost" href="' + esc(SITE + 'signup.html?p=' + d.id) + '" target="_blank" rel="noopener">開啟</a></div></div>' +
@@ -207,7 +208,7 @@ function pollView() {
     if (t.id === 'save') { var op = readOpts().filter(function (x) { return x.name; }); if (!op.length) return toast('至少要有一組'); act({ op: 'save', d: { title: $('st').value, sub: $('ss').value, options: op, needName: $('nn').checked, date: $('sd').value, org: $('so').value, hero: $('sh').value, slogan: $('sg').value, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify } }, '已儲存'); return; }
     if (t.id === 'csv' || t.id === 'csv2') return downloadCsv();
     if (t.id === 'kvx') { if (twice('kvx', t, '確定移除？')) act({ op: 'img', data: '' }, '已移除主視覺').then(function () { pollView(); }); return; }
-    if (t.id === 'ssave') { var gs = $('sgp').value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x; }); act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, org: D.org, hero: D.hero, slogan: D.slogan, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify, signup: $('su').checked, groups: gs } }, $('su').checked ? '報名表已開放' : '報名表已關閉'); return; }
+    if (t.id === 'ssave') { var gs = $('sgp').value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x; }); act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, org: D.org, hero: D.hero, slogan: D.slogan, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify, signup: $('su').checked, groups: gs, fields: [].filter.call(document.querySelectorAll('.sf'), function (x) { return x.checked; }).map(function (x) { return x.value; }) } }, $('su').checked ? '報名表已開放' : '報名表已關閉'); return; }
     if (t.id === 'vsave') { act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, org: D.org, hero: D.hero, slogan: D.slogan, roster: D.roster, selfCheck: $('sc').checked, verify: $('vf').value } }, '已儲存報到設定'); return; }
     if (t.id === 'radd' || t.id === 'rrep') { var rows = parseRoster($('rt').value); if (!rows.length) return toast('請先貼上名單'); if (t.id === 'rrep' && !twice('rrep', t, '會把舊名單全部換掉，確定再按一次')) return;
       post({ a: 'admin', p: A.p, pw: A.pw, op: 'roster', mode: t.id === 'rrep' ? 'replace' : 'add', rows: rows }).then(function (x) { if (!x.ok) return toast(x.msg); toast('加入 ' + x.added + ' 人，名單共 ' + x.people.length + ' 人'); $('rt').value = ''; refresh(true); }); return; }
@@ -220,6 +221,8 @@ function pollView() {
 }
 // 名單：貼上文字／CSV／Excel 都會變成一行一人。有標題列（Google 表單匯出）就照欄名抓：姓名、手機、桌號／組別／分會
 var COLS = { name: /姓名|名字|^name$|稱呼/i, tel: /手機|電話|行動|phone|tel|mobile/i, grp: /桌|組別|組$|分會|單位|公司|所屬|group|table/i };
+var FIELDS = [['kind', '身分'], ['company', '公司名稱'], ['biz', '專業別'], ['email', 'Email'], ['diet', '飲食'], ['note', '備註']];
+var ICOLS = { kind: /身分|身份|會員.*來賓|來賓/, company: /公司|店名|品牌/, biz: /專業|產業|行業|職業類別/, email: /e-?mail|電子郵件|信箱/i, diet: /飲食|葷|素/, note: /備註|其他|留言/ };
 function parseRoster(txt) {
   var out = [], map = null;
   String(txt || '').replace(/^\ufeff/, '').split(/\r?\n/).forEach(function (line) {
@@ -227,11 +230,11 @@ function parseRoster(txt) {
     if (!raw.some(function (x) { return x; })) return;
     if (!map && !out.length) {                                    // 第一行是標題列？
       var m = {}; raw.forEach(function (h, k) { ['name', 'tel', 'grp'].forEach(function (f) { if (m[f] == null && COLS[f].test(h)) m[f] = k; }); });
-      if (m.name != null) { map = m; return; }
+      if (m.name != null) { raw.forEach(function (h, k) { if (k === m.name || k === m.tel || k === m.grp) return; FIELDS.forEach(function (f) { if (m['i_' + f[0]] == null && ICOLS[f[0]].test(h)) m['i_' + f[0]] = k; }); }); map = m; return; }
       if (/^(姓名|名字|name)$/i.test(raw[0])) return;
     }
     var r = { name: '', grp: '', tel: '' };
-    if (map) { r.name = raw[map.name] || ''; r.tel = map.tel != null ? String(raw[map.tel] || '').replace(/[^\d]/g, '') : ''; r.grp = map.grp != null ? raw[map.grp] || '' : ''; }
+    if (map) { r.name = raw[map.name] || ''; r.tel = map.tel != null ? String(raw[map.tel] || '').replace(/[^\d]/g, '') : ''; r.grp = map.grp != null ? raw[map.grp] || '' : ''; r.info = {}; FIELDS.forEach(function (f) { var k = map['i_' + f[0]]; if (k != null && raw[k]) r.info[f[0]] = raw[k]; }); }
     else raw.filter(function (x) { return x && !/^\d{4}[\/-]\d{1,2}[\/-]\d{1,2}/.test(x); }).forEach(function (x) { var dg = x.replace(/[-\s()+]/g, ''); if (/^\d{8,}$/.test(dg) && !r.tel) r.tel = dg; else if (!r.name) r.name = x; else if (!r.grp) r.grp = x; });
     if (r.tel && r.tel.length === 9 && r.tel[0] === '9') r.tel = '0' + r.tel;   // Excel 把開頭的 0 吃掉
     if (r.name) out.push(r);
@@ -310,8 +313,8 @@ function csvOut(people) {
   rows.push([], ['序號', '投票時間', '投票人', '投給', '手機代碼']);
   L.forEach(function (x, i) { rows.push([i + 1, x.at, x.name || '（匿名）', optNm(x.pick), x.dev]); });
   if (people.length) {
-    rows.push([], ['報到名單', '已報到 ' + people.filter(function (x) { return x.bound; }).length + '／' + people.length], ['姓名', '桌號／組別', '報到時間', '報到方式', '投給', '投票時間']);
-    people.forEach(function (x) { rows.push([x.name, x.grp, x.at, x.bound ? (x.how === 'staff' ? '櫃台' : '自助') : '未報到', x.pick ? optNm(x.pick) : '', x.vat]); });
+    rows.push([], ['報到名單', '已報到 ' + people.filter(function (x) { return x.bound; }).length + '／' + people.length], ['姓名', '桌號／組別', '手機'].concat(FIELDS.map(function (f) { return f[1]; }), ['報到時間', '報到方式', '投給', '投票時間']));
+    people.forEach(function (x) { var I = x.info || {}; rows.push([x.name, x.grp, x.tel ? '="' + x.tel + '"' : ''].concat(FIELDS.map(function (f) { return I[f[0]] || ''; })).concat([x.at, x.bound ? (x.how === 'staff' ? '櫃台' : '自助') : '未報到', x.pick ? optNm(x.pick) : '', x.vat])); });
   }
   var csv = '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
