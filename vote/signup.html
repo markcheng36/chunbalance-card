@@ -30,6 +30,11 @@ input,select{width:100%;border:1.5px solid var(--line);border-radius:12px;paddin
 .pills button.on{background:var(--red);border-color:var(--red);color:#fff}
 label small{font-weight:600;color:var(--mute);margin-left:4px}
 textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:16px;background:#fffdf8;color:var(--ink)}
+.ev{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.ev .r{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed #efe5d3;font-size:15px;line-height:1.5}.ev .r:last-of-type{border-bottom:0}
+.ev .r i{flex:0 0 64px;font-style:normal;color:var(--mute);font-weight:700;font-size:13.5px;padding-top:1px}
+.ev .r a{color:var(--red);font-weight:800}
+.ev .ds{font-size:14.5px;line-height:1.75;color:var(--ink);white-space:pre-wrap;margin-top:8px;padding-top:10px;border-top:1px solid #efe5d3}
 .tip{font-size:12.5px;color:var(--mute);margin-top:12px;line-height:1.6;text-align:center}
 .ok{text-align:center;padding:10px 0}
 .ok .big{font-size:56px}
@@ -61,7 +66,11 @@ else fetch(API + '?a=poll&p=' + P, { cache: 'no-store' }).then(function (r) { re
   if (!d.signup) return msg('報名已經截止了，有問題請找主辦單位');
   var g = d.groups || [], F = d.fields || [], has = function (k) { return F.indexOf(k) >= 0; }, pick = {};
   var pills = function (k, opts) { return '<div class="pills" data-k="' + k + '">' + opts.map(function (o) { return '<button type="button" data-v="' + o + '">' + o + '</button>'; }).join('') + '</div>'; };
-  $('main').innerHTML = '<form class="card" id="f">' +
+  var E = d.ev || {}, row = function (k, v) { return v ? '<div class="r"><i>' + k + '</i><div>' + v + '</div></div>' : ''; };
+  var evh = (E.time || E.place || E.fee || E.until || E.info || d.date) ? '<div class="ev">' + row('日期', d.date ? esc(fmtDate(d.date)) : '') + row('時間', esc(E.time || '')) +
+    row('地點', E.place || E.addr ? esc(E.place || '') + (E.addr ? '<br><a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(E.addr) + '" target="_blank" rel="noopener">📍 ' + esc(E.addr) + '</a>' : '') : '') +
+    row('費用', esc(E.fee || '')) + row('報名截止', esc(E.until || '')) + (E.info ? '<div class="ds">' + esc(E.info) + '</div>' : '') + '</div>' : '';
+  $('main').innerHTML = evh + '<form class="card" id="f">' +
     (has('kind') ? '<label>身分</label>' + pills('kind', ['會員', '來賓']) : '') +
     '<label>姓名</label><input id="nm" maxlength="20" autocomplete="name" required>' +
     '<label>手機</label><input id="tel" type="tel" inputmode="numeric" maxlength="12" autocomplete="tel" placeholder="09xxxxxxxx" required>' +

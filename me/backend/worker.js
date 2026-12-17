@@ -476,6 +476,10 @@ async function bookFetch(db, req) {
 // ===================================================================
 const V_STATES = ['wait', 'open', 'closed'];
 const V_FIELDS = ['kind', 'company', 'biz', 'email', 'diet', 'note'];   // 報名表可選欄位：身分、公司、專業別、Email、飲食、備註
+function vInfoEv(x) {   // 報名頁的活動資訊：時間、地點、地址、費用、報名截止、說明
+  const o = {}; [['time', 40], ['place', 60], ['addr', 100], ['fee', 60], ['until', 40], ['info', 600]].forEach(([k, n]) => { const v = s_(x && x[k]).trim().slice(0, n); if (v) o[k] = v; });
+  return o;
+}
 function vInfo(x, fields) {
   const o = {}; (fields || V_FIELDS).forEach(k => { const v = s_(x && x[k]).replace(/[\r\n\t]+/g, ' ').trim().slice(0, k === 'note' ? 200 : 60); if (v) o[k] = v; });
   return o;
@@ -489,7 +493,7 @@ function vClean(d) {
   return { title: s_(o.title).slice(0, 40) || '最佳表演票選', sub: s_(o.sub).slice(0, 60), options: opts,
            needName: o.needName === undefined ? true : !!o.needName, date: s_(o.date).slice(0, 10), state: V_STATES.includes(o.state) ? o.state : 'wait', reveal: !!o.reveal, note: s_(o.note).slice(0, 200), roster: !!o.roster, img: s_(o.img).slice(0, 20), org: s_(o.org).slice(0, 60), hero: s_(o.hero).slice(0, 12), slogan: s_(o.slogan).slice(0, 16),
            selfCheck: o.selfCheck === undefined ? true : !!o.selfCheck, verify: ['tel', 'grp', 'none'].includes(o.verify) ? o.verify : 'tel',
-           signup: !!o.signup, fields: Array.isArray(o.fields) ? V_FIELDS.filter(k => o.fields.includes(k)) : V_FIELDS.slice(), groups: (Array.isArray(o.groups) ? o.groups : []).map(x => s_(x).slice(0, 20)).filter(x => x).slice(0, 60) };
+           ev: vInfoEv(o.ev), signup: !!o.signup, fields: Array.isArray(o.fields) ? V_FIELDS.filter(k => o.fields.includes(k)) : V_FIELDS.slice(), groups: (Array.isArray(o.groups) ? o.groups : []).map(x => s_(x).slice(0, 20)).filter(x => x).slice(0, 60) };
 }
 async function vPoll(db, id) { const r = await db.prepare('SELECT * FROM vote_poll WHERE id=?').bind(s_(id).toLowerCase()).first(); return r ? { id: r.id, pass: r.pass, at: r.at, d: vClean(J(r.data, {})) } : null; }
 async function vCounts(db, id) {
@@ -511,7 +515,7 @@ async function voteRun(db, b) {
     const { counts, total } = await vCounts(db, P.id);
     const o = { ok: true, id: P.id, title: P.d.title, sub: P.d.sub, options: P.d.options, needName: P.d.needName, state: P.d.state, reveal: P.d.reveal, total };
     if (P.d.reveal) o.counts = counts;
-    o.img = P.d.img; o.org = P.d.org; o.hero = P.d.hero; o.slogan = P.d.slogan; o.date = P.d.date; o.roster = P.d.roster; o.selfCheck = P.d.selfCheck; o.verify = P.d.verify; o.signup = P.d.signup; o.groups = P.d.groups; o.fields = P.d.fields;
+    o.img = P.d.img; o.org = P.d.org; o.hero = P.d.hero; o.slogan = P.d.slogan; o.date = P.d.date; o.roster = P.d.roster; o.selfCheck = P.d.selfCheck; o.verify = P.d.verify; o.signup = P.d.signup; o.groups = P.d.groups; o.fields = P.d.fields; o.ev = P.d.ev;
     if (b.v) {
       let key = s_(b.v).slice(0, 40);
       if (P.d.roster) { const me = await vPerson(db, P.id, key); o.me = me ? { name: me.name, grp: me.grp || '' } : null; key = me ? 'p:' + me.pid : ''; }
@@ -607,6 +611,7 @@ async function voteRun(db, b) {
       if (b.d && b.d.signup === undefined) nd.signup = P.d.signup;
       if (b.d && b.d.groups === undefined) nd.groups = P.d.groups;
       if (b.d && b.d.fields === undefined) nd.fields = P.d.fields;
+      if (b.d && b.d.ev === undefined) nd.ev = P.d.ev;
       nd.img = P.d.img;
       if (!nd.options.length) return { ok: false, msg: '至少要有一組表演' };
       P.d = nd; await vSave(db, P);
