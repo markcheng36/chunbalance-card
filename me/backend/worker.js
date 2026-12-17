@@ -544,11 +544,8 @@ async function voteRun(db, b) {
     if (P.d.fields.includes('kind') && !['會員', '來賓'].includes(info.kind)) return { ok: false, msg: '請選身分：會員或來賓' };
     if (info.email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(info.email)) return { ok: false, msg: 'Email 格式不對' };
     const putInfo = pid => db.prepare('INSERT INTO vote_info(poll,pid,data) VALUES(?,?,?) ON CONFLICT(poll,pid) DO UPDATE SET data=excluded.data').bind(P.id, pid, JSON.stringify(info)).run();
-    const old = await db.prepare('SELECT pid, name FROM vote_people WHERE poll=? AND tel=?').bind(P.id, tel).first();
-    if (old) {
-      await db.prepare('UPDATE vote_people SET name=?, grp=? WHERE poll=? AND pid=?').bind(name, grp, P.id, old.pid).run(); await putInfo(old.pid);
-      return { ok: true, again: true, name };
-    }
+    const old = await db.prepare('SELECT pid FROM vote_people WHERE poll=? AND (tel=? OR (name=? AND grp=?))').bind(P.id, tel, name, grp).first();
+    if (old) return { ok: false, msg: '你已經報名過了，一人只能報名一次。要修改資料請找主辦單位' };   // 一人一次：同手機、或同姓名＋同分會
     const c = await db.prepare('SELECT COUNT(*) n, MAX(CAST(pid AS INTEGER)) m FROM vote_people WHERE poll=?').bind(P.id).first();
     if ((c.n || 0) >= 2000) return { ok: false, msg: '報名人數已滿' };
     const pid = String((c.m || 0) + 1);
