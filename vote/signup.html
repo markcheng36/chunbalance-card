@@ -56,7 +56,7 @@ function toast(m) { var t = $('toast'); t.textContent = m; t.className = 'show';
 function fmtDate(s) { if (!s) return ''; var t = new Date(s + 'T12:00:00'); return isNaN(t) ? s : s.replace(/-/g, '.') + ' ' + ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][t.getDay()]; }
 function msg(t) { $('main').innerHTML = '<div class="card ok"><p>' + esc(t) + '</p></div>'; }
 function done(name, again) {
-  $('main').innerHTML = '<div class="card ok"><div class="big">🎉</div><h2>' + esc(name) + '，' + (again ? '資料已更新' : '報名成功') + '！</h2><p>活動當天進場時，用手機掃報到處的 QR，<br>打自己的名字、輸入手機末 3 碼就完成報到。</p></div>';
+  $('main').innerHTML = '<div class="card ok"><div class="big">🎉</div><h2>' + esc(name) + '，' + '報名成功' + '！</h2><p>活動當天進場時，用手機掃報到處的 QR，<br>打自己的名字、輸入手機末 3 碼就完成報到。</p></div>';
 }
 if (!P) msg('網址少了活動代號，請跟主辦單位要正確的報名連結');
 else fetch(API + '?a=poll&p=' + P, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
