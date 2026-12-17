@@ -4,6 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
+<script>
+// 舊名片最後一張連的是 card-maker.html（沒帶參數）→ 直接打開就先到電子名片介紹頁
+// 要真的進製作頁請用 card-maker.html?make=1（或 ?login=admin、?u=代號）
+(function () { var q = new URLSearchParams(location.search); q.delete('openExternalBrowser'); if (![...q.keys()].length) location.replace('/ecard/') })()
+</script>
 <title>電子名片製作｜鈞衡舍</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="電子名片製作｜鈞衡舍">
