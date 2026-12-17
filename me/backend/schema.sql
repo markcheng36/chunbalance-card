@@ -9,3 +9,4 @@ CREATE TABLE IF NOT EXISTS book_db (id TEXT PRIMARY KEY, data TEXT, ver INTEGER 
 CREATE TABLE IF NOT EXISTS invite_use (code TEXT, date TEXT, chapter TEXT, at TEXT, PRIMARY KEY (code, date));
 CREATE TABLE IF NOT EXISTS vote_poll (id TEXT PRIMARY KEY, data TEXT, pass TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS vote_ballot (poll TEXT, voter TEXT, pick TEXT, name TEXT, at TEXT, PRIMARY KEY (poll, voter));
+CREATE TABLE IF NOT EXISTS vote_people (poll TEXT, pid TEXT, name TEXT, grp TEXT, tel TEXT, token TEXT, voter TEXT, at TEXT, fail INTEGER DEFAULT 0, how TEXT, PRIMARY KEY (poll, pid));

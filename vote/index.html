@@ -54,6 +54,14 @@ main{max-width:560px;margin:0 auto;padding:16px 14px}
 .bar .t{height:10px;border-radius:6px;background:#f6ead4;margin-top:6px;overflow:hidden}
 .bar .t i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:6px;width:0;transition:width 1s ease}
 .bar.win{border-color:var(--gold2);background:#fffaf0}
+.hello{background:#fff4e0;border:1px solid #f0d9a8;color:#8a5a12;border-radius:12px;padding:9px 12px;font-size:14.5px;font-weight:700;text-align:center;margin-bottom:12px}
+.ck-h{text-align:center;margin:6px 0 14px}.ck-h b{display:block;font-size:20px;font-weight:900}.ck-h span{display:block;font-size:14px;color:var(--mute);margin-top:4px;line-height:1.6}
+.srch{width:100%;border:2px solid var(--line);border-radius:14px;padding:13px 14px;font-size:18px;background:#fff;-webkit-user-select:text;user-select:text}
+.srch:focus{outline:none;border-color:var(--red)}
+.who{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:13px 14px;margin-top:9px}
+.who b{font-size:17px;font-weight:800}.who span{font-size:13px;color:var(--mute);margin-left:auto}
+.who.on{border-color:var(--red);background:#fff4f2}.who[disabled]{opacity:.5}
+.panel .lab{font-size:14px;font-weight:800;margin-bottom:8px;text-align:center}
 .foot{text-align:center;font-size:12px;color:#bba893;margin-top:20px}
 </style>
 </head>
@@ -70,7 +78,9 @@ main{max-width:560px;margin:0 auto;padding:16px 14px}
 var API = 'https://chun-hub.a89524005-e3c.workers.dev/vote';
 var P = (location.search.match(/[?&]p=([a-z0-9-]{3,20})/i) || [])[1];
 P = P ? P.toLowerCase() : '';
-var armed = 0, S = { poll: null, pick: '', busy: false, timer: 0 };
+var armed = 0, S = { poll: null, pick: '', busy: false, timer: 0, who: null, q: '', found: [] };
+var TOKEN = (location.search.match(/[?&]t=([a-z0-9]{6,20})/i) || [])[1] || '';
+if (TOKEN) try { history.replaceState(null, '', location.pathname + '?p=' + P); } catch (e) {}
 function vid() {
   var v = ''; try { v = localStorage.getItem('vote-device') || ''; } catch (e) {}
   if (v.length < 8) {
@@ -89,7 +99,14 @@ function load(quiet) {
   if (!P) { $('main').innerHTML = '<div class="msg"><div class="big">🔗</div><h2>網址少了投票代號</h2><p>請重新掃描現場的 QR Code</p></div>'; return; }
   fetch(API + '?a=poll&p=' + P + '&v=' + V, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     if (!d.ok) { $('main').innerHTML = '<div class="msg"><div class="big">🔍</div><h2>' + esc(d.msg) + '</h2></div>'; return; }
-    var changed = !S.poll || S.poll.state !== d.state || S.poll.reveal !== d.reveal || S.poll.mine !== d.mine || (d.reveal && JSON.stringify(S.poll.counts) !== JSON.stringify(d.counts));
+    if (d.roster && !d.me && TOKEN) {                                   // 報到人員給的專屬 QR：直接綁定
+      var t = TOKEN; TOKEN = '';
+      return fetch(API, { method: 'POST', body: JSON.stringify({ a: 'bind', p: P, t: t, v: V }) }).then(function (r) { return r.json(); }).then(function (x) {
+        if (!x.ok) toast(x.msg); else toast('報到完成：' + x.me.name);
+        S.poll = null; return load();
+      });
+    }
+    var changed = !S.poll || JSON.stringify(S.poll.me) !== JSON.stringify(d.me) || S.poll.state !== d.state || S.poll.reveal !== d.reveal || S.poll.mine !== d.mine || (d.reveal && JSON.stringify(S.poll.counts) !== JSON.stringify(d.counts));
     S.poll = d;
     if (!quiet || changed) render();
   }).catch(function () { if (!quiet) $('main').innerHTML = '<div class="msg"><div class="big">📶</div><h2>網路不穩</h2><p>請稍後重新整理</p></div>'; })
@@ -110,6 +127,8 @@ function render() {
   var d = S.poll;
   document.title = d.title; $('title').textContent = d.title; $('sub').textContent = d.sub || '投下你最喜歡的一組';
   var panel = $('panel');
+  if (d.roster && !d.me && !d.reveal) return checkinView();
+  if (!$('go')) restorePanel();
   if (d.mine) {
     panel.style.display = 'none';
     $('main').innerHTML = '<div class="msg"><div class="big">🎉</div><h2>投票成功，謝謝你！</h2><div class="pick">' + esc(optName(d.mine)) + '</div>' +
@@ -120,14 +139,66 @@ function render() {
   if (d.reveal) { panel.style.display = 'none'; $('main').innerHTML = '<div class="msg" style="padding-bottom:16px"><div class="big">🏆</div><h2>結果揭曉</h2></div>' + resultsHtml(d); grow(); return; }
   if (d.state === 'closed') { panel.style.display = 'none'; $('main').innerHTML = '<div class="msg"><div class="big">⏰</div><h2>投票已經截止</h2><p>結果即將由主持人揭曉，請留意台上</p></div>'; return; }
   var open = d.state === 'open';
-  $('main').innerHTML = '<p class="hint">' + (open ? '點選你最喜歡的一組，再按下方「投票」' : '⏳ 投票還沒開始，可以先看看有哪些表演') + '</p>' +
+  $('main').innerHTML = (d.me ? '<div class="hello">👋 ' + esc(d.me.name) + '，你好！你的一票：</div>' : '') + '<p class="hint">' + (open ? '點選你最喜歡的一組，再按下方「投票」' : '⏳ 投票還沒開始，可以先看看有哪些表演') + '</p>' +
     d.options.map(function (o, i) {
       return '<button class="opt' + (S.pick === o.id ? ' on' : '') + '" data-id="' + esc(o.id) + '"' + (open ? '' : ' disabled') + '><div class="no">' + (i + 1) + '</div><div><b>' + esc(o.name) + '</b>' + (o.note ? '<span>' + esc(o.note) + '</span>' : '') + '</div><div class="ck"></div></button>';
     }).join('') + '<p class="foot">鈞衡舍 ChunBalance・活動投票</p>';
   panel.style.display = open ? '' : 'none';
-  $('name').style.display = d.needName ? '' : 'none';
+  $('name').style.display = d.needName && !d.roster ? '' : 'none';
   btn();
 }
+// ===== 自助報到：打名字 → 點自己 → 末 3 碼確認 =====
+function checkinView() {
+  var d = S.poll, panel = $('panel');
+  if (!d.selfCheck) { panel.style.display = 'none'; $('main').innerHTML = '<div class="msg"><div class="big">🙋</div><h2>請先到報到處報到</h2><p>工作人員會給你一個專屬 QR<br>用這支手機掃描就可以投票</p></div>'; return; }
+  if (!$('q')) {
+    $('main').innerHTML = '<div class="ck-h"><b>🙋 先報到，再投票</b><span>打你名字裡的一兩個字（或桌號），點自己的名字</span></div>' +
+      '<input class="srch" id="q" placeholder="例如：小明" autocomplete="off" enterkeyhint="search"><div id="res"></div><p class="foot">報到後這支手機就是你的投票機，一人一票</p>';
+    var tm = 0;
+    $('q').addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(find, 250); });
+    $('res').addEventListener('click', function (e) {
+      var w = e.target.closest('.who'); if (!w || w.disabled) return;
+      S.who = S.found.filter(function (x) { return x.pid === w.getAttribute('data-pid'); })[0] || null; drawFound(); ckPanel();
+    });
+  }
+  drawFound(); ckPanel();
+}
+function find() {
+  var q = $('q').value.trim(); S.q = q;
+  if (!q) { S.found = []; S.who = null; drawFound(); ckPanel(); return; }
+  fetch(API + '?a=find&p=' + P + '&q=' + encodeURIComponent(q), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (x) {
+    if (S.q !== q) return; S.found = x.list || [];
+    if (S.who && !S.found.some(function (y) { return y.pid === S.who.pid; })) S.who = null;
+    if (S.found.length === 1 && !S.found[0].bound) S.who = S.found[0];
+    drawFound(); ckPanel();
+  });
+}
+function drawFound() {
+  var el = $('res'); if (!el) return;
+  el.innerHTML = !S.q ? '' : S.found.length ? S.found.map(function (x) {
+    return '<button class="who' + (S.who && S.who.pid === x.pid ? ' on' : '') + '" data-pid="' + esc(x.pid) + '"' + (x.bound ? ' disabled' : '') + '><b>' + esc(x.name) + '</b><span>' + (x.bound ? '已報到' : esc(x.grp)) + '</span></button>';
+  }).join('') : '<p class="hint" style="margin-top:14px">名單裡找不到，換個字試試，或請報到人員協助</p>';
+}
+function ckPanel() {
+  var panel = $('panel'), d = S.poll;
+  if (!S.who) { panel.style.display = 'none'; return; }
+  var tel = d.verify === 'tel', none = d.verify === 'none';
+  panel.querySelector('.in').innerHTML = '<div class="lab">我是「' + esc(S.who.name) + '」</div>' +
+    (none ? '' : '<input id="code" ' + (tel ? 'inputmode="numeric" maxlength="3" placeholder="輸入你的手機末 3 碼"' : 'maxlength="20" placeholder="輸入你的桌號或組別"') + ' autocomplete="off">') +
+    '<button class="go" id="ckgo">確認報到</button><div class="sub">確認後這支手機就綁定你，不能再換人</div>';
+  panel.style.display = '';
+  $('ckgo').onclick = function () {
+    var code = $('code') ? $('code').value.trim() : '';
+    if (!none && !code) { toast(tel ? '請輸入手機末 3 碼' : '請輸入桌號或組別'); return; }
+    this.disabled = true; this.textContent = '確認中…';
+    fetch(API, { method: 'POST', body: JSON.stringify({ a: 'self', p: P, pid: S.who.pid, v: V, code: code }) }).then(function (r) { return r.json(); }).then(function (x) {
+      if (!x.ok) { toast(x.msg); $('ckgo').disabled = false; $('ckgo').textContent = '確認報到'; return; }
+      toast('報到完成，' + x.me.name + '！'); restorePanel(); S.poll = null; load();
+    }).catch(function () { toast('網路不穩，請再按一次'); $('ckgo').disabled = false; $('ckgo').textContent = '確認報到'; });
+  };
+}
+var PANEL0 = '';
+function restorePanel() { $('panel').querySelector('.in').innerHTML = PANEL0; $('go').addEventListener('click', goClick); }
 function btn() {
   var b = $('go');
   if (!S.pick) { b.disabled = true; b.textContent = '請先選一組'; return; }
@@ -139,18 +210,20 @@ $('main').addEventListener('click', function (e) {
   [].forEach.call(document.querySelectorAll('.opt'), function (x) { x.classList.toggle('on', x.getAttribute('data-id') === S.pick); });
   btn();
 });
-$('go').addEventListener('click', function () {
+PANEL0 = $('panel').querySelector('.in').innerHTML;
+function goClick() {
   if (!S.pick || S.busy) return;
   var name = $('name').value.trim();
-  if (S.poll.needName && !name) { toast('請先填你的名字'); $('name').focus(); return; }
+  if (S.poll.needName && !S.poll.roster && !name) { toast('請先填你的名字'); $('name').focus(); return; }
   if (Date.now() - armed > 3000) { armed = Date.now(); $('go').textContent = '確定投給「' + optName(S.pick) + '」？再按一次'; return; }
   armed = 0; S.busy = true; btn();
   fetch(API, { method: 'POST', body: JSON.stringify({ a: 'vote', p: P, v: V, pick: S.pick, name: name }) }).then(function (r) { return r.json(); }).then(function (d) {
     S.busy = false;
     if (d.ok || d.already) { S.poll.mine = d.mine; if (d.already) toast('這支手機已經投過了'); render(); return; }
-    toast(d.msg || '投票失敗，請再試一次'); if (d.state) load(); else btn();
+    toast(d.msg || '投票失敗，請再試一次'); if (d.state || d.needCheckin) { S.poll = null; load(); } else btn();
   }).catch(function () { S.busy = false; btn(); toast('網路不穩，請再按一次'); });
-});
+}
+$('go').addEventListener('click', goClick);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) load(true); });
 load();
 </script>

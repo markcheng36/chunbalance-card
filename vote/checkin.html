@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>報到控制台</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="vote.css?v=1">
+<style>
+body{padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+header{background:linear-gradient(160deg,var(--red),var(--red2));color:#fff;padding:14px 16px 12px}
+header h1{font-size:18px;font-weight:900;letter-spacing:1px}
+header p{font-size:12.5px;color:#ffe3c2;margin-top:2px}
+.stat{display:flex;gap:8px;margin-top:10px}
+.stat div{flex:1;background:rgba(255,255,255,.12);border-radius:10px;padding:7px 8px;text-align:center}
+.stat b{display:block;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
+.stat span{font-size:11.5px;color:#ffe3c2}
+.prog{height:6px;border-radius:4px;background:rgba(255,255,255,.18);margin-top:9px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--gold);transition:width .5s}
+.bar{position:sticky;top:0;z-index:10;background:var(--cream);padding:10px 14px 6px;max-width:620px;margin:0 auto}
+.srch{width:100%;border:2px solid var(--line);border-radius:12px;padding:11px 12px;font-size:17px;background:#fff;-webkit-user-select:text;user-select:text}
+.chips{display:flex;gap:6px;margin-top:8px;overflow-x:auto}
+.chip{flex:0 0 auto;font-size:13px;font-weight:800;padding:6px 12px;border-radius:16px;background:#fff;border:1px solid var(--line);color:var(--mute)}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+main{max-width:620px;margin:0 auto;padding:2px 14px 20px}
+.p{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-top:7px}
+.p b{font-size:16px;font-weight:800}
+.p small{font-size:12.5px;color:var(--mute);margin-left:6px}
+.p .s{margin-left:auto;font-size:12px;font-weight:800;padding:3px 9px;border-radius:10px;white-space:nowrap}
+.s.no{background:#f3eee6;color:#9a8b7a}.s.ok{background:#e6f4e6;color:#2f7d32}.s.vt{background:#fbf0d6;color:#9a6f12}.s.lk{background:#fdecec;color:var(--red)}
+.p.sel{border-color:var(--red);box-shadow:0 0 0 2px rgba(179,18,42,.15)}
+.empty{text-align:center;color:var(--mute);padding:26px 0;font-size:14px}
+.panel{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(60,30,10,.08);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:20}
+.panel .in{max-width:620px;margin:0 auto}
+.panel .t{font-size:13.5px;color:var(--mute);text-align:center;margin-bottom:8px}
+.panel .t b{color:var(--ink);font-size:15px}
+.row{display:flex;gap:8px}
+.btn{flex:1;display:inline-flex;align-items:center;justify-content:center;padding:12px 10px;border-radius:12px;font-weight:800;font-size:15px;background:#fbefd9}
+.btn.pri{background:linear-gradient(180deg,#c8172f,#9d0f23);color:#fff}
+.btn.ghost{background:#fff;border:1.5px solid var(--line)}
+.btn.warn{background:#fff;border:1.5px solid #e9b4b4;color:var(--red)}
+.ov{position:fixed;inset:0;background:rgba(30,12,6,.86);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;color:#fff;text-align:center}
+.ov .box{background:#fff;border-radius:18px;padding:16px;max-width:92vw}
+.ov canvas{display:block;width:min(74vw,340px);height:min(74vw,340px);image-rendering:pixelated}
+.ov h2{font-size:24px;font-weight:900;margin-bottom:6px}
+.ov p{font-size:15px;color:#ffe3c2;margin-top:12px;line-height:1.6}
+.ov .done{font-size:64px}
+.ov .btn{flex:0 0 auto;margin-top:16px;min-width:160px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:16px}
+.card h2{font-size:16px;font-weight:900;color:var(--red);margin-bottom:10px}
+label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 4px}
+.card input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 11px;font-size:16px;background:#fffdf8}
+.tip{font-size:12.5px;color:var(--mute);line-height:1.6;margin-top:8px}
+</style>
+</head>
+<body>
+<header id="hd"><h1>🙋 報到控制台</h1><p id="hs">來賓自己掃碼報到，這裡只處理例外</p></header>
+<div id="top"></div>
+<main id="main"></main>
+<div class="panel" id="panel" style="display:none"><div class="in" id="pin"></div></div>
+<div id="toast"></div>
+<script src="../assets/qrcode.js"></script>
+<script>
+var API = 'https://chun-hub.a89524005-e3c.workers.dev/vote';
+var SITE = location.origin + '/vote/';
+var A = { p: '', pw: '', people: [], title: '', f: 'all', q: '', sel: null, timer: 0, wait: null };
+try { var sv = JSON.parse(localStorage.getItem('vote-checkin') || '{}'); A.p = sv.p || ''; A.pw = sv.pw || ''; } catch (e) {}
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function toast(m) { var t = $('toast'); t.textContent = m; t.className = 'show'; clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = ''; }, 2000); }
+function post(o) { o.a = 'admin'; o.p = A.p; o.pw = A.pw; return fetch(API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }); }
+function qrCanvas(text) {
+  var q = qrcode(0, 'M'); q.addData(text); q.make();
+  var n = q.getModuleCount(), sc = 8, c = document.createElement('canvas'); c.width = c.height = (n + 2) * sc;
+  var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#3a2418';
+  for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + 1) * sc, (r + 1) * sc, sc, sc);
+  return c;
+}
+var arm = { k: '', t: 0 };
+function twice(k, el, label) { if (arm.k === k && Date.now() - arm.t < 3500) { arm.k = ''; return true; } var old = el.textContent; arm = { k: k, t: Date.now() }; el.textContent = label; setTimeout(function () { if (arm.k === k) { arm.k = ''; if (el.isConnected) el.textContent = old; } }, 3500); return false; }
+
+function loginView(msg) {
+  clearTimeout(A.timer); $('top').innerHTML = ''; $('panel').style.display = 'none';
+  var qp = (location.search.match(/[?&]p=([a-z0-9-]{3,20})/i) || [])[1] || A.p || '';
+  $('main').innerHTML = '<form class="card" id="lf"><h2>🔑 登入報到控制台</h2><label>投票代號</label><input id="lp" autocapitalize="off" value="' + esc(qp) + '">' +
+    '<label>密碼</label><input id="lw" type="password" inputmode="numeric">' + (msg ? '<p class="tip" style="color:var(--red)">' + esc(msg) + '</p>' : '') +
+    '<button class="btn pri" style="width:100%;margin-top:14px">登入</button><p class="tip">跟主持人後台同一組代號和密碼。</p></form>';
+  $('lf').addEventListener('submit', function (e) {
+    e.preventDefault(); A.p = $('lp').value.trim().toLowerCase(); A.pw = $('lw').value.trim();
+    post({ op: 'people' }).then(function (d) { if (!d.ok) return loginView(d.msg); try { localStorage.setItem('vote-checkin', JSON.stringify({ p: A.p, pw: A.pw })); } catch (x) {} got(d); mainView(); refresh(); });
+  });
+}
+function got(d) { A.people = d.people || []; A.title = d.title || ''; }
+function refresh() {
+  clearTimeout(A.timer);
+  post({ op: 'people' }).then(function (d) {
+    if (!d.ok) return loginView(d.msg); got(d); stats(); list(); waitCheck();
+  }).catch(function () {}).then(function () { A.timer = setTimeout(refresh, A.wait ? 1500 : 5000); });
+}
+function mainView() {
+  $('hs').textContent = A.title + '・來賓自己掃碼報到，這裡只處理例外';
+  $('top').innerHTML = '<div class="bar"><input class="srch" id="q" placeholder="🔍 搜尋名字或桌號" autocomplete="off"><div class="chips" id="chips"></div></div>';
+  $('q').addEventListener('input', function () { A.q = this.value.trim(); list(); });
+  $('chips').addEventListener('click', function (e) { var c = e.target.closest('[data-f]'); if (!c) return; A.f = c.getAttribute('data-f'); list(); });
+  $('main').addEventListener('click', function (e) {
+    var p = e.target.closest('.p'); if (p) { A.sel = p.getAttribute('data-pid') === (A.sel && A.sel.pid) ? null : A.people.filter(function (x) { return x.pid === p.getAttribute('data-pid'); })[0]; list(); panel(); return; }
+    if (e.target.id === 'entry') entryQr();
+    if (e.target.id === 'addp') addPerson();
+  });
+  stats(); list(); panel();
+}
+function stats() {
+  var n = A.people.length, b = A.people.filter(function (x) { return x.bound; }).length, v = A.people.filter(function (x) { return x.pick; }).length;
+  var hd = $('hd'), st = hd.querySelector('.stat');
+  var h = '<div class="stat"><div><b>' + b + '/' + n + '</b><span>已報到</span></div><div><b>' + (n - b) + '</b><span>還沒到</span></div><div><b>' + v + '</b><span>已投票</span></div></div><div class="prog"><i style="width:' + (n ? b / n * 100 : 0) + '%"></i></div>';
+  if (st) { st.nextSibling.remove(); st.remove(); } hd.insertAdjacentHTML('beforeend', h);
+}
+function status(x) {
+  if (x.pick) return '<span class="s vt">已投票</span>';
+  if (x.bound) return '<span class="s ok">' + (x.how === 'staff' ? '櫃台' : '自助') + '報到 ' + esc(x.at.slice(11, 16)) + '</span>';
+  if (x.fail >= 5) return '<span class="s lk">輸錯被鎖</span>';
+  return '<span class="s no">未報到</span>';
+}
+function list() {
+  var q = A.q.toLowerCase(), f = A.f, n = { all: 0, no: 0, ok: 0 };
+  var L = A.people.filter(function (x) {
+    if (q && x.name.toLowerCase().indexOf(q) < 0 && x.grp.toLowerCase() !== q) return false;
+    n.all++; n[x.bound ? 'ok' : 'no']++;
+    return f === 'all' || (f === 'no' ? !x.bound : x.bound);
+  });
+  $('chips').innerHTML = [['all', '全部'], ['no', '還沒報到'], ['ok', '已報到']].map(function (c) { return '<button class="chip' + (A.f === c[0] ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + ' ' + n[c[0]] + '</button>'; }).join('');
+  $('main').innerHTML = (L.length ? L.slice(0, 300).map(function (x) {
+    return '<button class="p' + (A.sel && A.sel.pid === x.pid ? ' sel' : '') + '" data-pid="' + esc(x.pid) + '"><b>' + esc(x.name) + '</b><small>' + esc(x.grp) + '</small>' + status(x) + '</button>';
+  }).join('') : '<div class="empty">' + (A.people.length ? '找不到' : '名單是空的，請先到主持人後台上傳名單') + '</div>') +
+    '<div class="row" style="margin-top:16px"><button class="btn ghost" id="addp">＋ 名單外的人</button><button class="btn ghost" id="entry">顯示入口 QR</button></div>';
+  if (A.sel) A.sel = A.people.filter(function (x) { return x.pid === A.sel.pid; })[0] || null;
+}
+function panel() {
+  var x = A.sel, h;
+  if (!x) { $('panel').style.display = 'none'; return; }
+  h = '<div class="t"><b>' + esc(x.name) + '</b>　' + esc(x.grp) + '</div><div class="row">';
+  if (!x.bound) h += '<button class="btn pri" data-a="qr">產生專屬 QR，請他掃</button>';
+  else h += '<button class="btn warn" data-a="unbind">解除綁定（換手機）</button>';
+  h += '<button class="btn ghost" style="flex:0 0 70px" data-a="x">關閉</button></div>';
+  $('pin').innerHTML = h; $('panel').style.display = '';
+}
+$('pin').addEventListener('click', function (e) {
+  var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a'), x = A.sel;
+  if (a === 'x') { A.sel = null; list(); panel(); }
+  if (a === 'qr') showQr(x.pid);
+  if (a === 'unbind' && twice('ub', b, '確定解除？再按一次')) post({ op: 'unbind', pid: x.pid }).then(function (d) { if (d.ok) { got({ people: d.people, title: A.title }); toast('已解除，可以重新報到'); stats(); list(); panel(); } });
+});
+function overlay(html) { var o = document.createElement('div'); o.className = 'ov'; o.innerHTML = html; document.body.appendChild(o); o.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) { o.remove(); A.wait = null; } }); return o; }
+function showQr(pid) {
+  post({ op: 'checkin', pid: pid }).then(function (d) {
+    if (!d.ok) return toast(d.msg);
+    if (d.bound) { toast(d.name + ' 已經報到了'); return refresh(); }
+    var o = overlay('<h2>' + esc(d.name) + '</h2><div class="box" id="qb"></div><p>請用<b>你自己的手機相機</b>掃描<br>掃完會自動顯示 ✓</p><button class="btn ghost" data-close>關閉</button>');
+    o.querySelector('#qb').appendChild(qrCanvas(SITE + '?p=' + A.p + '&t=' + d.token));
+    A.wait = { pid: pid, el: o }; clearTimeout(A.timer); A.timer = setTimeout(refresh, 1500);
+  });
+}
+function waitCheck() {
+  var w = A.wait; if (!w) return;
+  var x = A.people.filter(function (y) { return y.pid === w.pid; })[0];
+  if (x && x.bound) { w.el.innerHTML = '<div class="done">✅</div><h2>' + esc(x.name) + ' 報到完成</h2><button class="btn pri" data-close>下一位</button>'; A.wait = null; A.sel = null; panel(); setTimeout(function () { if (w.el.isConnected) w.el.remove(); }, 2500); }
+}
+function entryQr() {
+  var o = overlay('<h2>掃描報到＆投票</h2><div class="box" id="qb"></div><p>打名字找到自己 → 輸入確認碼 → 完成<br>（可以把這個畫面對著來賓，或截圖印出來）</p><button class="btn ghost" data-close>關閉</button>');
+  o.querySelector('#qb').appendChild(qrCanvas(SITE + '?p=' + A.p));
+}
+function addPerson() {
+  var o = overlay('<div class="box" style="color:var(--ink);text-align:left;width:min(92vw,380px)"><h2 style="color:var(--red);font-size:18px">＋ 名單外的人</h2><label>姓名</label><input id="an" maxlength="20"><label>桌號／組別（可空白）</label><input id="ag" maxlength="20"><div class="row" style="margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn pri" id="ago">加入並產生 QR</button></div></div>');
+  o.querySelector('#an').focus();
+  o.querySelector('#ago').onclick = function () {
+    var n = o.querySelector('#an').value.trim(), g = o.querySelector('#ag').value.trim(); if (!n) return toast('請填姓名');
+    post({ op: 'roster', mode: 'add', rows: [{ name: n, grp: g }] }).then(function (d) {
+      if (!d.ok) return toast(d.msg); o.remove(); got({ people: d.people, title: A.title }); stats(); list();
+      var x = d.people.filter(function (y) { return y.name === n && y.grp === g; })[0]; if (x) showQr(x.pid);
+    });
+  };
+}
+if (A.p && A.pw) post({ op: 'people' }).then(function (d) { if (!d.ok) return loginView(); got(d); mainView(); refresh(); }).catch(function () { loginView('網路不穩'); });
+else loginView();
+</script>
+</body>
+</html>

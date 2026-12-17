@@ -150,6 +150,18 @@ function pollView() {
   var q = qrcode(0, 'M'); q.addData(voteUrl); q.make();
   $('main').innerHTML =
     '<div class="card" id="live"></div>' +
+    '<div class="card"><h2>🙋 報到名單<small>' + (d.people.n ? '已報到 ' + d.people.bound + '／' + d.people.n + ' 人' : '還沒上傳') + '</small></h2>' +
+    '<p class="tip" style="margin-top:0">上傳名單後就變成「一人一票」：來賓掃入口 QR → 打名字找到自己 → 輸入確認碼 → 這支手機綁定他。票算在人身上，換手機也不能再投。</p>' +
+    '<label>報到確認方式</label><select id="vf" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:16px;background:#fffdf8">' +
+    [['tel', '手機末 3 碼（名單要有手機號碼）'], ['grp', '桌號／組別（名單要有桌號或組別）'], ['none', '不用確認，點名字就好（最快，但可能被冒名）']].map(function (o) { return '<option value="' + o[0] + '"' + (D.verify === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+    '<div class="sw"><input type="checkbox" id="sc"' + (D.selfCheck ? ' checked' : '') + '><label for="sc" style="margin:0;color:var(--ink);font-size:14.5px">來賓可以自己報到（不勾＝只能由報到人員產生 QR）</label></div>' +
+    '<button class="btn ghost full" style="margin-top:10px" id="vsave">儲存報到設定</button>' +
+    '<label style="margin-top:16px">貼上名單（從 Excel 複製整欄貼上即可：姓名、桌號或組別、手機，順序不拘）</label>' +
+    '<textarea id="rt" rows="5" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:15px;background:#fffdf8" placeholder="王小明	第1桌	0912345678&#10;陳美玲	第2桌	0922333444"></textarea>' +
+    '<div class="row" style="margin-top:8px"><label class="btn ghost" style="flex:1;margin:0">📄 選 CSV 檔<input type="file" id="rf" accept=".csv,.txt,text/csv,text/plain" style="display:none"></label><button class="btn pri" style="flex:1" id="radd">加入名單</button></div>' +
+    (d.people.n && !d.people.bound ? '<button class="btn warn full" style="margin-top:8px" id="rrep">用上面的內容「整份取代」名單</button>' : '') +
+    '<label style="margin-top:14px">③ 報到控制台（工作人員用，處理沒帶手機、換手機、名單外的人）</label><div class="link"><code>' + esc(SITE + 'checkin.html?p=' + d.id) + '</code><button class="btn ghost" data-c="' + esc(SITE + 'checkin.html?p=' + d.id) + '">複製</button><a class="btn ghost" href="' + esc(SITE + 'checkin.html?p=' + d.id) + '" target="_blank" rel="noopener">開啟</a></div>' +
+    '<p class="tip">投票頁網址＝入口 QR。可以活動前先丟到 LINE 群組，讓大家在家就先報到綁好手機。</p></div>' +
     '<div class="card"><h2>📝 投票紀錄<small>每一票的時間、投票人、投給誰</small></h2><button class="btn ghost full" id="csv">⬇ 下載紀錄（Excel 可以開）</button><div id="log"></div></div>' +
     '<div class="card"><h2>📺 現場要用的網址</h2>' +
     '<label>① 大螢幕（投影機、電視打開，會顯示 QR、即時票數、揭曉動畫）</label><div class="link"><code>' + esc(scrUrl) + '</code><button class="btn ghost" data-c="' + esc(scrUrl) + '">複製</button><a class="btn ghost" href="' + esc(scrUrl) + '" target="_blank" rel="noopener">開啟</a></div>' +
@@ -175,8 +187,11 @@ function pollView() {
     if (c) return copy(c, '已複製網址');
     var ib = t.closest && t.closest('.ib'); if (ib) { opEdit(ib); return; }
     if (t.id === 'addo') { var o = readOpts(); o.push({ id: '', name: '', note: '' }); drawOpts(o); var ins = document.querySelectorAll('#opts .nm'); ins[ins.length - 1].focus(); return; }
-    if (t.id === 'save') { var op = readOpts().filter(function (x) { return x.name; }); if (!op.length) return toast('至少要有一組'); act({ op: 'save', d: { title: $('st').value, sub: $('ss').value, options: op, needName: $('nn').checked, date: $('sd').value } }, '已儲存'); return; }
+    if (t.id === 'save') { var op = readOpts().filter(function (x) { return x.name; }); if (!op.length) return toast('至少要有一組'); act({ op: 'save', d: { title: $('st').value, sub: $('ss').value, options: op, needName: $('nn').checked, date: $('sd').value, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify } }, '已儲存'); return; }
     if (t.id === 'csv') return downloadCsv();
+    if (t.id === 'vsave') { act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, roster: D.roster, selfCheck: $('sc').checked, verify: $('vf').value } }, '已儲存報到設定'); return; }
+    if (t.id === 'radd' || t.id === 'rrep') { var rows = parseRoster($('rt').value); if (!rows.length) return toast('請先貼上名單'); if (t.id === 'rrep' && !twice('rrep', t, '會把舊名單全部換掉，確定再按一次')) return;
+      post({ a: 'admin', p: A.p, pw: A.pw, op: 'roster', mode: t.id === 'rrep' ? 'replace' : 'add', rows: rows }).then(function (x) { if (!x.ok) return toast(x.msg); toast('加入 ' + x.added + ' 人，名單共 ' + x.people.length + ' 人'); $('rt').value = ''; refresh(true); }); return; }
     if (t.id === 'share') { copy('【' + D.title + '】主持人後台\n' + SITE + 'admin.html?p=' + d.id + '\n投票代號：' + d.id + '\n密碼：' + d.pass + '\n\n大螢幕：' + scrUrl + '\n投票頁：' + voteUrl + '\n\n用法：活動前把表演組名稱填好 → 大螢幕打開 → 表演結束按「開始投票」→ 時間到按「截止投票」→ 按「公布結果」大螢幕就會揭曉。', '已複製，可以貼到 LINE'); return; }
     if (t.id === 'reset') { if (twice('reset', t, '會刪掉全部票數！確定再按一次')) act({ op: 'reset' }, '已清空，狀態回到「還沒開始」'); return; }
     if (t.id === 'del') { if (twice('del', t, '會刪掉這場和所有票！確定再按一次')) post({ a: 'del', pw: A.master, p: d.id }).then(function () { toast('已刪除'); A.p = ''; A.data = null; clearTimeout(A.timer); reloadList(); }); return; }
@@ -184,6 +199,21 @@ function pollView() {
     if (t.id === 'bk') { e.preventDefault(); A.data = null; clearTimeout(A.timer); reloadList(); }
   };
 }
+function parseRoster(txt) {
+  var out = [];
+  String(txt || '').replace(/^\ufeff/, '').split(/\r?\n/).forEach(function (line) {
+    var c = line.split(/\t|,|，/).map(function (x) { return x.replace(/^"|"$/g, '').trim(); }).filter(function (x) { return x; });
+    if (!c.length || /^(姓名|名字|name)$/i.test(c[0])) return;
+    var r = { name: '', grp: '', tel: '' };
+    c.forEach(function (x) { var dg = x.replace(/[-\s()+]/g, ''); if (/^\d{8,}$/.test(dg) && !r.tel) r.tel = dg; else if (!r.name) r.name = x; else if (!r.grp) r.grp = x; });
+    if (r.name) out.push(r);
+  });
+  return out;
+}
+document.addEventListener('change', function (e) {
+  if (e.target.id !== 'rf' || !e.target.files[0]) return;
+  var fr = new FileReader(); fr.onload = function () { $('rt').value = fr.result; toast('讀到 ' + parseRoster(fr.result).length + ' 人，按「加入名單」'); }; fr.readAsText(e.target.files[0]);
+});
 function readOpts() { return [].map.call(document.querySelectorAll('#opts .opt'), function (r) { return { id: r.getAttribute('data-id'), name: r.querySelector('.nm').value.trim(), note: r.querySelector('.nt').value.trim() }; }); }
 function drawOpts(list) {
   $('opts').innerHTML = list.map(function (o, i) {
@@ -213,6 +243,9 @@ function logCard() {
   }).join('') + '</div>' : '<div class="empty">還沒有人投票</div>';
 }
 function downloadCsv() {
+  post({ a: 'admin', p: A.p, pw: A.pw, op: 'people' }).then(function (x) { csvOut(x.people || []); }, function () { csvOut([]); });
+}
+function csvOut(people) {
   var d = A.data, D = d.d, L = d.log || [], c = d.counts || {};
   var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
   var rows = [['活動', D.title], ['活動日期', D.date || ''], ['下載時間', new Date().toLocaleString('zh-TW')], ['總票數', d.total], [], ['名次', '表演組', '節目', '票數']];
@@ -220,6 +253,10 @@ function downloadCsv() {
   D.options.slice().sort(function (a, b) { return (c[b.id] || 0) - (c[a.id] || 0); }).forEach(function (o, i) { var n = c[o.id] || 0; if (n !== prev) { rk = i + 1; prev = n; } rows.push([rk, o.name, o.note, n]); });
   rows.push([], ['序號', '投票時間', '投票人', '投給', '手機代碼']);
   L.forEach(function (x, i) { rows.push([i + 1, x.at, x.name || '（匿名）', optNm(x.pick), x.dev]); });
+  if (people.length) {
+    rows.push([], ['報到名單', '已報到 ' + people.filter(function (x) { return x.bound; }).length + '／' + people.length], ['姓名', '桌號／組別', '報到時間', '報到方式', '投給', '投票時間']);
+    people.forEach(function (x) { rows.push([x.name, x.grp, x.at, x.bound ? (x.how === 'staff' ? '櫃台' : '自助') : '未報到', x.pick ? optNm(x.pick) : '', x.vat]); });
+  }
   var csv = '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   a.download = '投票紀錄_' + (D.date || '') + '_' + D.title.replace(/[\\/:*?"<>|]/g, '') + '.csv'; document.body.appendChild(a); a.click(); a.remove();
