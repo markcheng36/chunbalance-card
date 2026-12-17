@@ -95,7 +95,7 @@ function loginView(msg) {
   var qp = (location.search.match(/[?&]p=([a-z0-9-]{3,20})/i) || [])[1] || A.p || '';
   $('main').innerHTML = '<form class="card" id="lf"><h2>🔑 登入</h2>' +
     '<label>投票代號</label><input id="lp" autocapitalize="off" autocomplete="off" value="' + esc(qp) + '" placeholder="例如 spring2027">' +
-    '<label>密碼</label><input id="lw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="這場投票的主持人密碼">' +
+    '<label>密碼</label><input id="lw" type="password" autocomplete="current-password" autocapitalize="off" placeholder="主持人密碼（馬克用 chunbalance 密碼）">' +
     (msg ? '<p class="tip" style="color:var(--red)">' + esc(msg) + '</p>' : '') +
     '<button class="btn pri full" style="margin-top:14px">登入</button>' +
     '<p class="tip">主辦單位：輸入鈞衡舍給你的「投票代號＋密碼」。<br>馬克：代號空白、輸入 chunbalance 的密碼，可以管理所有場次、開新投票。</p></form>';

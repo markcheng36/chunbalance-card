@@ -93,7 +93,7 @@ function loginView(msg) {
   clearTimeout(A.timer); $('top').innerHTML = ''; $('panel').style.display = 'none';
   var qp = (location.search.match(/[?&]p=([a-z0-9-]{3,20})/i) || [])[1] || A.p || '';
   $('main').innerHTML = '<form class="card" id="lf"><h2>🔑 登入報到控制台</h2><label>投票代號</label><input id="lp" autocapitalize="off" value="' + esc(qp) + '">' +
-    '<label>密碼</label><input id="lw" type="password" inputmode="numeric">' + (msg ? '<p class="tip" style="color:var(--red)">' + esc(msg) + '</p>' : '') +
+    '<label>密碼</label><input id="lw" type="password" autocapitalize="off">' + (msg ? '<p class="tip" style="color:var(--red)">' + esc(msg) + '</p>' : '') +
     '<button class="btn pri" style="width:100%;margin-top:14px">登入</button><p class="tip">跟主持人後台同一組代號和密碼。</p></form>';
   $('lf').addEventListener('submit', function (e) {
     e.preventDefault(); A.p = $('lp').value.trim().toLowerCase(); A.pw = $('lw').value.trim();
