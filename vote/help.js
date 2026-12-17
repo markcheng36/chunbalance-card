@@ -1,9 +1,9 @@
 // 活動投票：每頁右上角「？說明」→ 這頁 2–3 句＋5 格流程（這頁亮起來）
 (function () {
-  var page = (location.pathname.match(/\/vote\/([a-z]+)\.html$/) || [])[1] || 'index';
-  var FLOW = [['⚙️', '設定', 'admin'], ['📝', '報名', 'signup admin'], ['🙋', '報到', 'index checkin'], ['▶', '開始投票', 'index screen'], ['⏹', '截止', 'screen'], ['🏆', '公布', 'screen']];
+  var page = (location.pathname.match(/\/vote\/([a-z]+)\.html$/) || [])[1] || 'index'; if (page === 'admin') page = 'setting';
+  var FLOW = [['⚙️', '設定', 'setting'], ['📝', '報名', 'signup setting'], ['🙋', '報到', 'index checkin'], ['▶', '開始投票', 'index screen'], ['⏹', '截止', 'screen'], ['🏆', '公布', 'screen']];
   var PAGE = {
-    admin: ['⚙️ 設定後台', ['建場次、填表演組；名單用報名表或上傳 Excel', '按「傳給主辦」給主持人', '活動後下載紀錄']],
+    setting: ['⚙️ 設定頁', ['建場次、填表演組；名單用報名表或上傳 Excel', '按「傳給主辦」給主持人', '活動後下載紀錄']],
     checkin: ['🙋 報到櫃台', ['搜名字，點他處理', '沒帶手機：產生 QR 給他掃']],
     index: ['📱 投票', ['打名字＋手機末 3 碼報到', '開始後點一組，再按一次確認']],
     signup: ['📝 報名表', ['填姓名、手機、分會就報名好了', '當天掃 QR、輸入手機末 3 碼報到']],

@@ -104,7 +104,7 @@ function $(id) { return document.getElementById(id); }
 function optName(id) { var o = (S.poll.options || []).filter(function (x) { return x.id === id; })[0]; return o ? o.name : ''; }
 
 function load(quiet) {
-  if (!P) { $('main').innerHTML = '<div class="msg"><div class="big">🔗</div><h2>網址少了投票代號</h2><p>請重新掃描現場的 QR Code</p></div>'; return; }
+  if (!P) { location.replace('setting.html'); return; }   // chunbalance.com/vote（沒帶代號）＝馬克的設定頁；來賓的 QR 一定帶 ?p=
   fetch(API + '?a=poll&p=' + P + '&v=' + V, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
     if (!d.ok) { $('main').innerHTML = '<div class="msg"><div class="big">🔍</div><h2>' + esc(d.msg) + '</h2></div>'; return; }
     if (d.roster && !d.me && TOKEN) {                                   // 報到人員給的專屬 QR：直接綁定
