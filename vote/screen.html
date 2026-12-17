@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>表演票選・大螢幕</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="vote.css?v=1">
+<style>
+html,body{height:100%;overflow:hidden}
+body{background:radial-gradient(ellipse at 50% 0%,#c8172f 0%,#8e0d20 55%,#5c0714 100%);color:#fff;cursor:default}
+.wrap{position:absolute;inset:0;display:flex;flex-direction:column;padding:3.2vh 4vw 3vh}
+header{text-align:center}
+header .tag{display:inline-block;color:var(--gold);border:.25vh solid rgba(231,194,106,.5);font-size:2vh;font-weight:800;padding:.5vh 1.6vh;border-radius:3vh;letter-spacing:.6vh}
+header h1{font-size:6.4vh;font-weight:900;letter-spacing:.6vh;margin-top:1.4vh;text-shadow:0 .4vh 1.2vh rgba(0,0,0,.25)}
+header p{font-size:2.8vh;color:#ffe3c2;margin-top:.6vh}
+.body{flex:1;display:flex;gap:4vw;align-items:center;justify-content:center;min-height:0;margin-top:2vh}
+.qr{background:#fff;border-radius:2.4vh;padding:2.2vh;text-align:center;color:var(--ink);box-shadow:0 1.6vh 4vh rgba(0,0,0,.3)}
+.qr canvas{display:block;width:44vh;height:44vh;image-rendering:pixelated}
+.qr b{display:block;font-size:2.8vh;font-weight:900;margin-top:1.4vh;color:var(--red)}
+.qr span{display:block;font-size:1.9vh;color:var(--mute);margin-top:.4vh}
+.side{min-width:0;max-width:56vw;flex:1}
+.state{font-size:4vh;font-weight:900;color:var(--gold)}
+.count{font-size:15vh;font-weight:900;line-height:1;margin-top:1vh;font-variant-numeric:tabular-nums;text-shadow:0 .5vh 1.5vh rgba(0,0,0,.25)}
+.count small{font-size:4vh;margin-left:1vh;color:#ffe3c2}
+.groups{display:flex;flex-wrap:wrap;gap:1.2vh;margin-top:3vh}
+.groups i{font-style:normal;background:rgba(255,255,255,.1);border:.2vh solid rgba(231,194,106,.35);border-radius:3vh;padding:.9vh 2vh;font-size:2.4vh;font-weight:700}
+.pulse{animation:pu 1.4s ease}
+@keyframes pu{0%{transform:scale(1)}30%{transform:scale(1.12);color:var(--gold)}100%{transform:scale(1)}}
+/* 揭曉 */
+.rank{width:min(90vw,150vh);margin:0 auto;display:flex;flex-direction:column;gap:1.4vh;justify-content:center;height:100%}
+.row{display:flex;align-items:center;gap:2vh;opacity:0;transform:translateY(2vh);transition:opacity .6s,transform .6s}
+.row.show{opacity:1;transform:none}
+.row .no{flex:0 0 7vh;height:7vh;border-radius:50%;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-size:3.4vh;font-weight:900}
+.row .nm{flex:0 0 30%;font-size:3.4vh;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .tr{flex:1;height:5vh;background:rgba(255,255,255,.1);border-radius:3vh;overflow:hidden}
+.row .tr i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c79a3a,#f3d991);border-radius:3vh;transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+.row .n{flex:0 0 12vh;text-align:right;font-size:3.6vh;font-weight:900;font-variant-numeric:tabular-nums}
+.row.win .no{background:var(--gold);color:var(--red2)}
+.row.win .nm{color:var(--gold);font-size:4.4vh}
+.row.win .tr{height:6.4vh}
+.row.win.show{animation:glow 1.6s ease 1}
+@keyframes glow{0%{filter:none}40%{filter:drop-shadow(0 0 2.4vh rgba(243,217,145,.9))}100%{filter:none}}
+.champ{text-align:center;font-size:5vh;font-weight:900;color:var(--gold);min-height:7vh;opacity:0;transition:opacity .8s}
+.champ.show{opacity:1}
+.msg{text-align:center;font-size:4vh;font-weight:800}
+.fs{position:fixed;right:1.6vh;bottom:1.6vh;font-size:1.8vh;color:rgba(255,255,255,.55);border:.15vh solid rgba(255,255,255,.3);padding:.8vh 1.4vh;border-radius:2vh;opacity:.6}
+.fs:hover{opacity:1}
+.conf{position:fixed;top:-3vh;width:1.2vh;height:2vh;pointer-events:none;animation:fall linear forwards;z-index:5}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+</style>
+</head>
+<body class="ns">
+<div class="wrap">
+  <header><span class="tag" id="tag">每人一票</span><h1 id="title">表演票選</h1><p id="sub"></p></header>
+  <div class="body" id="body"><div class="msg"><div class="spin"></div>載入中…</div></div>
+</div>
+<button class="fs" id="fs">全螢幕</button>
+<script src="../assets/qrcode.js"></script>
+<script>
+var API = 'https://chun-hub.a89524005-e3c.workers.dev/vote';
+var P = ((location.search.match(/[?&]p=([a-z0-9-]{3,20})/i) || [])[1] || '').toLowerCase();
+var VOTE_URL = location.origin + '/vote/?p=' + P;
+var S = { d: null, mode: '', total: -1 };
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function qrCanvas(text) {
+  var q = qrcode(0, 'M'); q.addData(unescape(encodeURIComponent(text))); q.make();
+  var n = q.getModuleCount(), sc = 10, c = document.createElement('canvas'); c.width = c.height = (n + 2) * sc;
+  var x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.fillStyle = '#3a2418';
+  for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect((k + 1) * sc, (r + 1) * sc, sc, sc);
+  return c;
+}
+function liveView(d) {
+  var txt = d.state === 'open' ? '🗳 投票進行中・掃碼投票' : d.state === 'wait' ? '⏳ 投票即將開始，先掃碼等候' : '⏰ 投票截止・結果即將揭曉';
+  $('body').innerHTML = '<div class="qr" id="qr"><b>手機掃描投票</b><span>' + esc(VOTE_URL.replace(/^https?:\/\//, '')) + '</span></div>' +
+    '<div class="side"><div class="state" id="st">' + txt + '</div><div class="count"><span id="tot">' + d.total + '</span><small>票</small></div>' +
+    '<div class="groups">' + d.options.map(function (o, i) { return '<i>' + (i + 1) + '. ' + esc(o.name) + '</i>'; }).join('') + '</div></div>';
+  $('qr').insertBefore(qrCanvas(VOTE_URL), $('qr').firstChild);
+}
+function revealView(d) {
+  var c = d.counts || {}, list = d.options.slice().sort(function (a, b) { return (c[b.id] || 0) - (c[a.id] || 0); });
+  var max = 0; list.forEach(function (o) { max = Math.max(max, c[o.id] || 0); });
+  var rk = 0, prev = -1;
+  var rows = list.map(function (o, i) { var n = c[o.id] || 0; if (n !== prev) { rk = i + 1; prev = n; } return { o: o, n: n, rk: rk }; });
+  var winners = rows.filter(function (r) { return r.rk === 1 && r.n > 0; });
+  $('body').innerHTML = '<div class="rank"><div class="champ" id="champ">' + (winners.length ? '🏆 最佳表演：' + winners.map(function (r) { return esc(r.o.name); }).join('、') : '還沒有人投票') + '</div>' +
+    rows.map(function (r) {
+      return '<div class="row' + (r.rk === 1 && r.n > 0 ? ' win' : '') + '"><div class="no">' + r.rk + '</div><div class="nm">' + esc(r.o.name) + '</div><div class="tr"><i data-w="' + (max ? Math.round(r.n / max * 100) : 0) + '"></i></div><div class="n">' + r.n + ' 票</div></div>';
+    }).join('') + '</div>';
+  var els = [].slice.call(document.querySelectorAll('.row')), step = Math.min(1400, 7000 / Math.max(1, els.length));
+  els.reverse().forEach(function (el, i) {   // 從最後一名往上揭曉
+    setTimeout(function () { el.classList.add('show'); var b = el.querySelector('i'); setTimeout(function () { b.style.width = b.getAttribute('data-w') + '%'; }, 200); }, 600 + i * step);
+  });
+  setTimeout(function () { $('champ').classList.add('show'); if (winners.length) confetti(); }, 600 + els.length * step + 900);
+}
+function confetti() {
+  var cs = ['#f3d991', '#ffffff', '#e7c26a', '#ff8a8a', '#ffd1a1'];
+  for (var i = 0; i < 90; i++) {
+    var e = document.createElement('i'); e.className = 'conf';
+    e.style.left = Math.random() * 100 + 'vw'; e.style.background = cs[i % cs.length];
+    e.style.animationDuration = (2.6 + Math.random() * 2.4) + 's'; e.style.animationDelay = Math.random() * 1.2 + 's';
+    document.body.appendChild(e); setTimeout(function (x) { return function () { x.remove(); }; }(e), 6500);
+  }
+}
+function load() {
+  if (!P) { $('body').innerHTML = '<div class="msg">網址少了 ?p=投票代號</div>'; return; }
+  fetch(API + '?a=poll&p=' + P, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+    if (!d.ok) { $('body').innerHTML = '<div class="msg">' + esc(d.msg) + '</div>'; return; }
+    $('title').textContent = d.title; $('sub').textContent = d.sub || ''; document.title = d.title + '・大螢幕';
+    var mode = d.reveal ? 'reveal:' + JSON.stringify(d.counts) : 'live:' + d.state + ':' + JSON.stringify(d.options);
+    if (mode !== S.mode) { S.mode = mode; if (d.reveal) revealView(d); else liveView(d); }
+    else if (!d.reveal && d.total !== S.total) { var t = $('tot'); if (t) { t.textContent = d.total; t.classList.remove('pulse'); void t.offsetWidth; t.classList.add('pulse'); } }
+    $('tag').textContent = d.reveal ? '結果揭曉' : '每人一票';
+    S.total = d.total; S.d = d;
+  }).catch(function () {}).then(function () { setTimeout(load, 2000); });
+}
+$('fs').addEventListener('click', function () {
+  var el = document.documentElement;
+  if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen();
+});
+document.addEventListener('fullscreenchange', function () { $('fs').style.display = document.fullscreenElement ? 'none' : ''; });
+load();
+</script>
+</body>
+</html>

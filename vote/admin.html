@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>活動投票・主持人後台</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="vote.css?v=1">
+<style>
+body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
+header{background:linear-gradient(160deg,var(--red),var(--red2));color:#fff;padding:16px 16px 14px}
+header h1{font-size:19px;font-weight:900;letter-spacing:1px}
+header p{font-size:12.5px;color:#ffe3c2;margin-top:3px}
+main{max-width:620px;margin:0 auto;padding:10px 14px 20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.card h2{font-size:15px;font-weight:900;color:var(--red);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.card h2 small{font-weight:600;color:var(--mute);font-size:12px;margin-left:auto}
+label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 4px}
+input[type=text],input[type=password],input:not([type]){width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 11px;font-size:16px;background:#fffdf8}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 16px;border-radius:12px;font-weight:800;font-size:15px;background:#fbefd9;color:var(--ink)}
+.btn.pri{background:linear-gradient(180deg,#c8172f,#9d0f23);color:#fff}
+.btn.gold{background:linear-gradient(180deg,#f3d991,#d6ab4c);color:#5c0714}
+.btn.ghost{background:none;border:1.5px solid var(--line)}
+.btn.warn{background:#fff;border:1.5px solid #e9b4b4;color:var(--red)}
+.btn.full{width:100%}
+.btn[disabled]{opacity:.5}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+.poll{display:flex;align-items:center;gap:10px;padding:12px 2px;border-top:1px solid #f6ecdc;width:100%;text-align:left}
+.poll:first-child{border-top:0}
+.poll b{display:block;font-size:15.5px}
+.poll span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px}
+.badge{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 8px;border-radius:9px;background:#eee;color:#777;white-space:nowrap}
+.badge.open{background:#e6f4e6;color:#2f7d32}.badge.closed{background:#fdecec;color:var(--red)}.badge.reveal{background:#fbf0d6;color:#9a6f12}
+.res .r{margin-bottom:9px}
+.res .h{display:flex;justify-content:space-between;font-weight:800;font-size:14.5px}
+.res .t{height:9px;border-radius:6px;background:#f6ead4;margin-top:4px;overflow:hidden}
+.res .t i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));transition:width .6s}
+.big{font-size:34px;font-weight:900;color:var(--red);font-variant-numeric:tabular-nums}
+.opt{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.opt .n{flex:0 0 22px;font-weight:900;color:var(--gold2);text-align:center}
+.opt input{padding:9px 10px!important;font-size:15px!important}
+.opt .nm{flex:1.1}.opt .nt{flex:1}
+.ib{flex:0 0 32px;height:36px;border-radius:9px;background:#f8f1e4;font-size:15px;color:var(--mute)}
+.sw{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14.5px;font-weight:700}
+.sw input{width:20px;height:20px;accent-color:var(--red)}
+.link{display:flex;gap:8px;align-items:center;background:#fffaf1;border:1px dashed var(--line);border-radius:10px;padding:9px 10px;margin-top:6px}
+.link code{flex:1;font-size:13px;word-break:break-all;color:var(--ink);font-family:inherit}
+.qrbox{text-align:center;margin-top:10px}
+.qrbox img{width:200px;height:200px;border:1px solid var(--line);border-radius:10px;-webkit-touch-callout:default}
+.tip{font-size:12.5px;color:var(--mute);line-height:1.6;margin-top:8px}
+.names{font-size:13px;color:var(--mute);line-height:1.7;max-height:200px;overflow:auto;margin-top:8px}
+.panel{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(60,30,10,.08);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:20}
+.panel .in{max-width:620px;margin:0 auto}
+.panel .st{font-size:13px;color:var(--mute);text-align:center;margin-bottom:7px}
+.panel .st b{color:var(--ink)}
+.back{font-size:14px;font-weight:800;color:#ffe3c2;margin-bottom:6px;display:inline-block}
+.empty{text-align:center;color:var(--mute);padding:20px 0;font-size:14px}
+</style>
+</head>
+<body>
+<header><div id="hb"></div><h1>🎤 活動投票・主持人後台</h1><p id="hs">春酒表演票選：開始、截止、揭曉都在這裡按</p></header>
+<main id="main"></main>
+<div class="panel" id="panel" style="display:none"><div class="in"><div class="st" id="pst"></div><div class="row" id="pbtn"></div></div></div>
+<div id="toast"></div>
+<script src="../assets/qrcode.js"></script>
+<script src="/guide/help.js"></script>
+<script>
+var API = 'https://chun-hub.a89524005-e3c.workers.dev/vote';
+var SITE = location.origin + '/vote/';
+var A = { p: '', pw: '', master: '', data: null, list: null, timer: 0, dirty: false };
+try { var sv = JSON.parse(sessionStorage.getItem('vote-admin') || '{}'); A.p = sv.p || ''; A.pw = sv.pw || ''; A.master = sv.master || ''; } catch (e) {}
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function toast(m) { var t = $('toast'); t.textContent = m; t.className = 'show'; clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = ''; }, 2000); }
+function saveSess() { try { sessionStorage.setItem('vote-admin', JSON.stringify({ p: A.p, pw: A.pw, master: A.master })); } catch (e) {} }
+function post(o) { return fetch(API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }); }
+function copyTxt(t) { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t); return new Promise(function (ok, no) { var a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); ok(); } catch (e) { no(e); } a.remove(); }); }
+function copy(t, m) { copyTxt(t).then(function () { toast(m || '已複製'); }, function () { window.prompt('長按複製', t); }); }
+var STATE = { wait: '還沒開始', open: '投票中', closed: '已截止' };
+function badge(d) { return d.reveal ? '<i class="badge reveal" style="font-style:normal">已公布</i>' : '<i class="badge ' + d.state + '" style="font-style:normal">' + STATE[d.state] + '</i>'; }
+// 兩次確認（瀏覽器 confirm 在某些 App 內會被擋）
+var arm = { k: '', t: 0 };
+function twice(k, el, label) { if (arm.k === k && Date.now() - arm.t < 3500) { arm.k = ''; return true; } var old = el.textContent; arm = { k: k, t: Date.now() }; el.textContent = label || '確定？再按一次'; setTimeout(function () { if (arm.k === k) { arm.k = ''; if (el.isConnected) el.textContent = old; } }, 3500); return false; }
+
+// ===== 登入 =====
+function loginView(msg) {
+  clearTimeout(A.timer); $('panel').style.display = 'none'; $('hb').innerHTML = '';
+  var qp = (location.search.match(/[?&]p=([a-z0-9-]{3,20})/i) || [])[1] || A.p || '';
+  $('main').innerHTML = '<form class="card" id="lf"><h2>🔑 登入</h2>' +
+    '<label>投票代號</label><input id="lp" autocapitalize="off" autocomplete="off" value="' + esc(qp) + '" placeholder="例如 spring2027">' +
+    '<label>密碼</label><input id="lw" type="password" inputmode="numeric" autocomplete="current-password" placeholder="這場投票的主持人密碼">' +
+    (msg ? '<p class="tip" style="color:var(--red)">' + esc(msg) + '</p>' : '') +
+    '<button class="btn pri full" style="margin-top:14px">登入</button>' +
+    '<p class="tip">主辦單位：輸入鈞衡舍給你的「投票代號＋密碼」。<br>馬克：代號空白、輸入 chunbalance 的密碼，可以管理所有場次、開新投票。</p></form>';
+  $('lf').addEventListener('submit', function (e) {
+    e.preventDefault(); var p = $('lp').value.trim().toLowerCase(), pw = $('lw').value.trim();
+    if (!pw) return toast('請輸入密碼');
+    if (!p) { post({ a: 'list', pw: pw }).then(function (d) { if (!d.ok) return loginView(d.msg); A.master = pw; A.list = d.list; saveSess(); listView(); }).catch(function () { toast('網路不穩'); }); return; }
+    post({ a: 'admin', p: p, pw: pw }).then(function (d) { if (!d.ok) return loginView(d.msg); A.p = p; A.pw = pw; A.data = d; saveSess(); pollView(); }).catch(function () { toast('網路不穩'); });
+  });
+}
+
+// ===== 馬克：所有場次 =====
+function listView() {
+  clearTimeout(A.timer); $('panel').style.display = 'none'; $('hb').innerHTML = '';
+  var l = A.list || [];
+  $('main').innerHTML = '<div class="card"><h2>🗳 所有投票場次<small>' + l.length + ' 場</small></h2>' +
+    (l.length ? l.map(function (x) { return '<button class="poll" data-p="' + esc(x.id) + '"><div style="flex:1"><b>' + esc(x.title) + '</b><span>' + (x.date ? esc(x.date) + '・' : '') + '代號 ' + esc(x.id) + '・密碼 ' + esc(x.pass) + '・' + x.groups + ' 組・' + x.n + ' 票</span></div>' + badge(x) + '</button>'; }).join('') : '<div class="empty">還沒有投票場次</div>') + '</div>' +
+    '<form class="card" id="nf"><h2>＋ 開一場新的投票</h2><label>標題</label><input id="nt" maxlength="40" placeholder="例如：2027 春酒・最佳表演票選">' +
+    '<label>活動日期</label><input id="nd" type="date">' +
+    '<label>投票代號（可空白，自動產生）</label><input id="ni" autocapitalize="off" maxlength="20" placeholder="英文小寫、數字，例如 spring2027">' +
+    '<button class="btn pri full" style="margin-top:14px">建立</button><p class="tip">建立後會自動產生 6 位數主持人密碼，可以傳給主辦單位。</p></form>' +
+    '<p style="text-align:center;margin-top:16px"><button class="btn ghost" id="out">登出</button></p>';
+  $('main').onclick = function (e) {
+    var b = e.target.closest('.poll'); if (b) { A.p = b.getAttribute('data-p'); A.pw = A.master; saveSess(); refresh(true); return; }
+    if (e.target.id === 'out') { A = { p: '', pw: '', master: '' }; saveSess(); loginView(); }
+  };
+  $('nf').addEventListener('submit', function (e) {
+    e.preventDefault(); var t = $('nt').value.trim(); if (!t) return toast('請填標題');
+    post({ a: 'create', pw: A.master, id: $('ni').value.trim().toLowerCase(), d: { title: t, sub: '投下你最喜歡的一組', date: $('nd').value } }).then(function (d) {
+      if (!d.ok) return toast(d.msg); A.p = d.id; A.pw = A.master; saveSess(); toast('已建立'); refresh(true);
+    });
+  });
+}
+function reloadList() { post({ a: 'list', pw: A.master }).then(function (d) { if (d.ok) { A.list = d.list; listView(); } }); }
+
+// ===== 一場投票 =====
+function refresh(full) {
+  clearTimeout(A.timer);
+  return post({ a: 'admin', p: A.p, pw: A.pw }).then(function (d) {
+    if (!d.ok) return loginView(d.msg);
+    var first = !A.data || A.data.id !== d.id; A.data = d;
+    if (full || first) pollView(); else { liveCard(); panel(); }
+  }).catch(function () {}).then(function () { A.timer = setTimeout(function () { refresh(false); }, 3000); });
+}
+function act(o, msg) {
+  o.a = 'admin'; o.p = A.p; o.pw = A.pw;
+  return post(o).then(function (d) { if (!d.ok) return toast(d.msg); A.data = d; if (msg) toast(msg); if (o.op === 'save' || o.op === 'reset') pollView(); else { liveCard(); panel(); } });
+}
+function pollView() {
+  var d = A.data, D = d.d, voteUrl = SITE + '?p=' + d.id, scrUrl = SITE + 'screen.html?p=' + d.id;
+  $('hb').innerHTML = A.master ? '<a class="back" href="#" id="bk">‹ 所有場次</a>' : '';
+  $('hs').textContent = D.title;
+  var q = qrcode(0, 'M'); q.addData(voteUrl); q.make();
+  $('main').innerHTML =
+    '<div class="card" id="live"></div>' +
+    '<div class="card"><h2>📝 投票紀錄<small>每一票的時間、投票人、投給誰</small></h2><button class="btn ghost full" id="csv">⬇ 下載紀錄（Excel 可以開）</button><div id="log"></div></div>' +
+    '<div class="card"><h2>📺 現場要用的網址</h2>' +
+    '<label>① 大螢幕（投影機、電視打開，會顯示 QR、即時票數、揭曉動畫）</label><div class="link"><code>' + esc(scrUrl) + '</code><button class="btn ghost" data-c="' + esc(scrUrl) + '">複製</button><a class="btn ghost" href="' + esc(scrUrl) + '" target="_blank" rel="noopener">開啟</a></div>' +
+    '<label>② 投票頁（給來賓；也可以把 QR 印在桌卡）</label><div class="link"><code>' + esc(voteUrl) + '</code><button class="btn ghost" data-c="' + esc(voteUrl) + '">複製</button></div>' +
+    '<div class="qrbox"><img alt="投票 QR Code" src="' + q.createDataURL(8, 16) + '"><p class="tip">長按圖片可以存到手機，拿去印桌卡</p></div></div>' +
+    '<div class="card" id="setc"><h2>✏️ 標題與表演組</h2>' +
+    '<label>標題</label><input id="st" maxlength="40" value="' + esc(D.title) + '">' +
+    '<label>活動日期</label><input id="sd" type="date" value="' + esc(D.date) + '">' +
+    '<label>副標題</label><input id="ss" maxlength="60" value="' + esc(D.sub) + '" placeholder="例如：投下你最喜歡的一組">' +
+    '<label>表演組（名稱／節目或成員，可空白）</label><div id="opts"></div>' +
+    '<button class="btn ghost full" id="addo" type="button">＋ 新增一組</button>' +
+    '<div class="sw"><input type="checkbox" id="nn"' + (D.needName ? ' checked' : '') + '><label for="nn" style="margin:0;color:var(--ink);font-size:14.5px">記名投票：投票時要填名字</label></div>' +
+    '<p class="tip">勾選：紀錄裡看得到每個人投給誰。不勾：匿名，紀錄只有時間和投給誰。<br>一支手機只能投一次，投了不能改。所有紀錄都會保存，「清空重投」前也會先備份。</p>' +
+    '<button class="btn pri full" id="save" style="margin-top:12px">儲存</button>' +
+    (d.total ? '<p class="tip" style="color:var(--red)">已經有人投票了：改名字沒關係，但不要刪掉已經有票的組。</p>' : '') + '</div>' +
+    '<div class="card"><h2>🔐 主持人密碼</h2><p style="font-size:15px">代號 <b>' + esc(d.id) + '</b>　密碼 <b>' + esc(d.pass) + '</b></p>' +
+    '<button class="btn ghost full" style="margin-top:10px" id="share">複製「傳給主辦」的訊息</button>' +
+    '<button class="btn warn full" style="margin-top:10px" id="reset">清空所有票數，重新開始</button>' +
+    (A.master ? '<button class="btn warn full" style="margin-top:10px" id="del">刪除這場投票</button>' : '<button class="btn ghost full" style="margin-top:10px" id="lo">登出</button>') + '</div>';
+  drawOpts(D.options); liveCard(); panel();
+  $('main').onclick = function (e) {
+    var t = e.target, c = t.getAttribute && t.getAttribute('data-c');
+    if (c) return copy(c, '已複製網址');
+    var ib = t.closest && t.closest('.ib'); if (ib) { opEdit(ib); return; }
+    if (t.id === 'addo') { var o = readOpts(); o.push({ id: '', name: '', note: '' }); drawOpts(o); var ins = document.querySelectorAll('#opts .nm'); ins[ins.length - 1].focus(); return; }
+    if (t.id === 'save') { var op = readOpts().filter(function (x) { return x.name; }); if (!op.length) return toast('至少要有一組'); act({ op: 'save', d: { title: $('st').value, sub: $('ss').value, options: op, needName: $('nn').checked, date: $('sd').value } }, '已儲存'); return; }
+    if (t.id === 'csv') return downloadCsv();
+    if (t.id === 'share') { copy('【' + D.title + '】主持人後台\n' + SITE + 'admin.html?p=' + d.id + '\n投票代號：' + d.id + '\n密碼：' + d.pass + '\n\n大螢幕：' + scrUrl + '\n投票頁：' + voteUrl + '\n\n用法：活動前把表演組名稱填好 → 大螢幕打開 → 表演結束按「開始投票」→ 時間到按「截止投票」→ 按「公布結果」大螢幕就會揭曉。', '已複製，可以貼到 LINE'); return; }
+    if (t.id === 'reset') { if (twice('reset', t, '會刪掉全部票數！確定再按一次')) act({ op: 'reset' }, '已清空，狀態回到「還沒開始」'); return; }
+    if (t.id === 'del') { if (twice('del', t, '會刪掉這場和所有票！確定再按一次')) post({ a: 'del', pw: A.master, p: d.id }).then(function () { toast('已刪除'); A.p = ''; A.data = null; clearTimeout(A.timer); reloadList(); }); return; }
+    if (t.id === 'lo') { A = { p: '', pw: '', master: '' }; saveSess(); loginView(); return; }
+    if (t.id === 'bk') { e.preventDefault(); A.data = null; clearTimeout(A.timer); reloadList(); }
+  };
+}
+function readOpts() { return [].map.call(document.querySelectorAll('#opts .opt'), function (r) { return { id: r.getAttribute('data-id'), name: r.querySelector('.nm').value.trim(), note: r.querySelector('.nt').value.trim() }; }); }
+function drawOpts(list) {
+  $('opts').innerHTML = list.map(function (o, i) {
+    return '<div class="opt" data-id="' + esc(o.id) + '"><div class="n">' + (i + 1) + '</div><input class="nm" maxlength="40" value="' + esc(o.name) + '" placeholder="組名"><input class="nt" maxlength="80" value="' + esc(o.note) + '" placeholder="節目"><button class="ib" data-m="up" type="button">↑</button><button class="ib" data-m="x" type="button">✕</button></div>';
+  }).join('');
+}
+function opEdit(b) {
+  var row = b.closest('.opt'), rows = [].slice.call(document.querySelectorAll('#opts .opt')), i = rows.indexOf(row), o = readOpts(), m = b.getAttribute('data-m');
+  if (m === 'up' && i > 0) { var t = o[i - 1]; o[i - 1] = o[i]; o[i] = t; }
+  if (m === 'x') { var n = (A.data.counts || {})[o[i].id] || 0; if (n && !twice('x' + i, b, '!')) { toast('這組已經有 ' + n + ' 票，確定刪除再按一次 ✕'); return; } o.splice(i, 1); }
+  drawOpts(o);
+}
+function liveCard() {
+  var d = A.data, D = d.d, c = d.counts || {}, max = 0, el = $('live'); if (!el) return;
+  D.options.forEach(function (o) { max = Math.max(max, c[o.id] || 0); });
+  var list = D.options.slice().sort(function (a, b) { return (c[b.id] || 0) - (c[a.id] || 0); });
+  el.innerHTML = '<h2>📊 即時票數 ' + badge(D) + '<small>只有主持人看得到</small></h2><div class="big">' + d.total + ' <span style="font-size:15px;color:var(--mute)">票</span></div><div class="res" style="margin-top:8px">' +
+    list.map(function (o) { var n = c[o.id] || 0; return '<div class="r"><div class="h"><span>' + esc(o.name) + '</span><span>' + n + '</span></div><div class="t"><i style="width:' + (max ? n / max * 100 : 0) + '%"></i></div></div>'; }).join('') + '</div>' +
+    '';
+  logCard();
+}
+function optNm(id) { var o = A.data.d.options.filter(function (y) { return y.id === id; })[0]; return o ? o.name : '（已刪除的組）'; }
+function logCard() {
+  var el = $('log'), L = A.data.log || []; if (!el) return;
+  el.innerHTML = L.length ? '<div class="names" style="max-height:260px">' + L.slice().reverse().map(function (x, i) {
+    return '<div style="display:flex;gap:8px;border-bottom:1px solid #f6ecdc;padding:4px 0"><span style="flex:0 0 32px;color:#bba893">#' + (L.length - i) + '</span><span style="flex:0 0 64px">' + esc(x.at.slice(11, 19)) + '</span><span style="flex:1;color:var(--ink);font-weight:700">' + esc(x.name || '（匿名）') + '</span><span style="flex:1.2">→ ' + esc(optNm(x.pick)) + '</span></div>';
+  }).join('') + '</div>' : '<div class="empty">還沒有人投票</div>';
+}
+function downloadCsv() {
+  var d = A.data, D = d.d, L = d.log || [], c = d.counts || {};
+  var q = function (v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; };
+  var rows = [['活動', D.title], ['活動日期', D.date || ''], ['下載時間', new Date().toLocaleString('zh-TW')], ['總票數', d.total], [], ['名次', '表演組', '節目', '票數']];
+  var rk = 0, prev = -1;
+  D.options.slice().sort(function (a, b) { return (c[b.id] || 0) - (c[a.id] || 0); }).forEach(function (o, i) { var n = c[o.id] || 0; if (n !== prev) { rk = i + 1; prev = n; } rows.push([rk, o.name, o.note, n]); });
+  rows.push([], ['序號', '投票時間', '投票人', '投給', '手機代碼']);
+  L.forEach(function (x, i) { rows.push([i + 1, x.at, x.name || '（匿名）', optNm(x.pick), x.dev]); });
+  var csv = '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = '投票紀錄_' + (D.date || '') + '_' + D.title.replace(/[\\/:*?"<>|]/g, '') + '.csv'; document.body.appendChild(a); a.click(); a.remove();
+  toast('已下載');
+}
+function panel() {
+  if (arm.k === 'close') return;   // 正在等「再按一次」時先不要重畫按鈕
+  var D = A.data.d, b = '', s = '';
+  if (D.reveal) { s = '大螢幕正在顯示<b>結果</b>'; b = '<button class="btn ghost" style="flex:1" data-a="unrev">收起結果</button><button class="btn gold" style="flex:1.4" data-a="rev">🎉 再播一次揭曉</button>'; }
+  else if (D.state === 'wait') { s = '狀態：<b>還沒開始</b>（來賓可以先掃碼看名單）'; b = '<button class="btn pri full" data-a="open">▶ 開始投票</button>'; }
+  else if (D.state === 'open') { s = '狀態：<b>投票中</b>・已收到 <b>' + A.data.total + '</b> 票'; b = '<button class="btn pri full" data-a="close">⏹ 截止投票</button>'; }
+  else { s = '狀態：<b>已截止</b>，大螢幕顯示「結果即將揭曉」'; b = '<button class="btn ghost" style="flex:1" data-a="open">重新開放</button><button class="btn gold" style="flex:1.4" data-a="rev">🏆 公布結果</button>'; }
+  $('pst').innerHTML = s; $('pbtn').innerHTML = b; $('panel').style.display = '';
+}
+$('pbtn').addEventListener('click', function (e) {
+  var t = e.target.closest('[data-a]'); if (!t) return; var a = t.getAttribute('data-a');
+  if (a === 'open') act({ op: 'state', state: 'open' }, '投票開始！');
+  if (a === 'close') { if (twice('close', t, '確定截止？再按一次')) act({ op: 'state', state: 'closed' }, '已截止'); }
+  if (a === 'rev') {
+    if (A.data.d.reveal) act({ op: 'reveal', on: false }).then(function () { setTimeout(function () { act({ op: 'reveal', on: true }, '大螢幕重新揭曉'); }, 2500); });
+    else act({ op: 'reveal', on: true }, '大螢幕開始揭曉！');
+  }
+  if (a === 'unrev') act({ op: 'reveal', on: false }, '已收起結果');
+});
+if (A.p && A.pw) refresh(true); else if (A.master) reloadList(); else loginView();
+</script>
+</body>
+</html>

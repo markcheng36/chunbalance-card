@@ -7,3 +7,5 @@ CREATE TABLE IF NOT EXISTS kpi_db (id TEXT PRIMARY KEY, data TEXT, ver INTEGER D
 CREATE TABLE IF NOT EXISTS kpi_img (meeting TEXT, name TEXT, at TEXT, data TEXT, PRIMARY KEY (meeting, name));
 CREATE TABLE IF NOT EXISTS book_db (id TEXT PRIMARY KEY, data TEXT, ver INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS invite_use (code TEXT, date TEXT, chapter TEXT, at TEXT, PRIMARY KEY (code, date));
+CREATE TABLE IF NOT EXISTS vote_poll (id TEXT PRIMARY KEY, data TEXT, pass TEXT, at TEXT);
+CREATE TABLE IF NOT EXISTS vote_ballot (poll TEXT, voter TEXT, pick TEXT, name TEXT, at TEXT, PRIMARY KEY (poll, voter));
