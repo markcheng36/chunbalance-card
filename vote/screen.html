@@ -71,6 +71,12 @@ body.hashero .qr canvas{width:36vh;height:36vh}body.hashero .count{font-size:12v
 body.hashero.rev header .hero .ht{font-size:6vh}body.hashero.rev header .hero .sl{font-size:3vh}body.hashero.rev header .hero .dt,body.hashero.rev header .hero .org{display:none}body.hashero.rev header p{display:none}
 .fs{position:fixed;right:1.6vh;top:1.6vh;z-index:5;font-size:1.8vh;color:rgba(255,255,255,.55);border:.15vh solid rgba(255,255,255,.3);padding:.8vh 1.4vh;border-radius:2vh;opacity:.6}
 .fs:hover{opacity:1}
+.ctl{position:fixed;left:1.6vh;bottom:1.6vh;z-index:6;display:flex;align-items:center;gap:1vh;background:rgba(40,8,14,.85);border:.15vh solid rgba(231,194,106,.4);border-radius:3vh;padding:.8vh;font-size:1.9vh;color:#ffe3c2;transition:opacity .4s;-webkit-user-select:none;user-select:none}
+.ctl.idle{opacity:0;pointer-events:none}
+.ctl button{font:inherit;font-weight:900;border-radius:2.4vh;padding:1vh 2vh;background:rgba(255,255,255,.12);color:#fff;border:.15vh solid rgba(255,255,255,.25)}
+.ctl button.go{background:linear-gradient(180deg,#f3d991,#d6ab4c);color:#5c0714;border:0}
+.ctl input{font:inherit;width:16vh;padding:.9vh 1.2vh;border-radius:1.6vh;border:0;color:#333}
+.ctl .t{padding:0 .8vh;white-space:nowrap}
 .conf{position:fixed;top:-3vh;width:1.2vh;height:2vh;pointer-events:none;animation:fall linear forwards;z-index:5}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 </style>
@@ -84,6 +90,7 @@ body.hashero.rev header .hero .ht{font-size:6vh}body.hashero.rev header .hero .s
 <div class="oline"></div>
 <div class="brandbar"><img src="/icon-192.png" alt=""><div><b>活動投票系統・鈞衡舍 ChunBalance</b><span>身體平衡找馬克，站得穩才走的久</span></div></div>
 <button class="fs" id="fs">全螢幕</button>
+<div class="ctl" id="ctl"></div>
 <script src="../assets/qrcode.js"></script>
 <script>
 var API = 'https://chun-hub.a89524005-e3c.workers.dev/vote';
@@ -148,7 +155,7 @@ function load() {
     if (mode !== S.mode) { S.mode = mode; if (d.reveal) revealView(d); else liveView(d); }
     else if (!d.reveal && d.total !== S.total) { var t = $('tot'); if (t) { t.textContent = d.total; t.classList.remove('pulse'); void t.offsetWidth; t.classList.add('pulse'); } }
     $('tag').textContent = d.reveal ? '結果揭曉' : '每人一票';
-    S.total = d.total; S.d = d;
+    S.total = d.total; S.d = d; if (!C.arm && C.pw) ctlDraw();
   }).catch(function () {}).then(function () { setTimeout(load, 2000); });
 }
 $('fs').addEventListener('click', function () {
@@ -156,8 +163,48 @@ $('fs').addEventListener('click', function () {
   if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) el.requestFullscreen();
 });
 document.addEventListener('fullscreenchange', function () { $('fs').style.display = document.fullscreenElement ? 'none' : ''; });
+// ===== 控制鈕：投影電腦直接按（滑鼠移動才出現，3 秒不動就藏起來）=====
+var C = { pw: '', arm: 0, t: 0, ask: false };
+try { var hv = JSON.parse(localStorage.getItem('vote-host') || '{}'); if (hv.p === P) C.pw = hv.pw || ''; } catch (e) {}
+function ctlDraw() {
+  var el = $('ctl'), d = S.d; if (!P) { el.style.display = 'none'; return; }
+  if (!C.pw) { el.innerHTML = C.ask ? '<form id="cf" style="display:flex;gap:1vh;align-items:center"><span class="t">密碼</span><input id="cpw" type="password" autocomplete="current-password"><button class="go">確定</button></form>' : '<button id="cl">🎛 控制</button>'; return; }
+  if (!d) return;
+  var st, b;
+  if (d.reveal) { st = '揭曉中'; b = '<button data-a="again">🎉 再播一次</button>'; }
+  else if (d.state === 'wait') { st = '還沒開始'; b = '<button class="go" data-a="open">▶ 開始投票</button>'; }
+  else if (d.state === 'open') { st = '投票中'; b = '<button class="go" data-a="close">' + (C.arm ? '再按一次確定截止' : '⏹ 截止投票') + '</button>'; }
+  else { st = '已截止'; b = '<button data-a="open">重新開放</button><button class="go" data-a="rev">🏆 公布結果</button>'; }
+  el.innerHTML = '<span class="t">' + st + '</span>' + b + '<button data-a="out" title="登出">✕</button>';
+}
+function ctlAct(o) {
+  o.a = 'admin'; o.p = P; o.pw = C.pw;
+  return fetch(API, { method: 'POST', body: JSON.stringify(o) }).then(function (r) { return r.json(); }).then(function (x) {
+    if (!x.ok) { C.pw = ''; try { localStorage.removeItem('vote-host'); } catch (e) {} C.ask = true; ctlDraw(); return; }
+    S.d.state = x.d.state; S.d.reveal = x.d.reveal; ctlDraw();
+  });
+}
+$('ctl').addEventListener('submit', function (e) {
+  e.preventDefault(); var pw = $('cpw').value.trim(); if (!pw) return;
+  fetch(API, { method: 'POST', body: JSON.stringify({ a: 'admin', p: P, pw: pw }) }).then(function (r) { return r.json(); }).then(function (x) {
+    if (!x.ok) { $('cpw').value = ''; $('cpw').placeholder = '密碼不對'; return; }
+    C.pw = pw; C.ask = false; try { localStorage.setItem('vote-host', JSON.stringify({ p: P, pw: pw })); } catch (er) {} ctlDraw();
+  });
+});
+$('ctl').addEventListener('click', function (e) {
+  if (e.target.id === 'cl') { C.ask = true; ctlDraw(); var i = $('cpw'); if (i) i.focus(); return; }
+  var t = e.target.closest('[data-a]'); if (!t) return; var a = t.getAttribute('data-a');
+  if (a === 'out') { C.pw = ''; C.ask = false; try { localStorage.removeItem('vote-host'); } catch (er) {} ctlDraw(); return; }
+  if (a === 'open') ctlAct({ op: 'state', state: 'open' });
+  if (a === 'close') { if (!C.arm) { C.arm = 1; ctlDraw(); setTimeout(function () { C.arm = 0; ctlDraw(); }, 3500); return; } C.arm = 0; ctlAct({ op: 'state', state: 'closed' }); }
+  if (a === 'rev') ctlAct({ op: 'reveal', on: true });
+  if (a === 'again') ctlAct({ op: 'reveal', on: false }).then(function () { setTimeout(function () { ctlAct({ op: 'reveal', on: true }); }, 2500); });
+});
+function wake() { var el = $('ctl'); el.classList.remove('idle'); clearTimeout(C.t); C.t = setTimeout(function () { if (!el.contains(document.activeElement) || !C.ask) el.classList.add('idle'); }, 3000); }
+['mousemove', 'touchstart', 'keydown'].forEach(function (ev) { document.addEventListener(ev, wake, { passive: true }); });
+ctlDraw(); wake();
 load();
 </script>
-<script src="help.js?v=2"></script>
+<script src="help.js?v=3"></script>
 </body>
 </html>

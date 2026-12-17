@@ -1,13 +1,13 @@
 // 活動投票：每頁右上角「？說明」→ 這頁 2–3 句＋5 格流程（這頁亮起來）
 (function () {
   var page = (location.pathname.match(/\/vote\/([a-z]+)\.html$/) || [])[1] || 'index';
-  var FLOW = [['⚙️', '設定', 'admin'], ['🙋', '報到', 'index checkin'], ['▶', '開始投票', 'host index screen'], ['⏹', '截止', 'host'], ['🏆', '公布', 'host screen']];
+  var FLOW = [['⚙️', '設定', 'admin'], ['🙋', '報到', 'index checkin'], ['▶', '開始投票', 'host index screen'], ['⏹', '截止', 'host screen'], ['🏆', '公布', 'host screen']];
   var PAGE = {
     admin: ['⚙️ 設定後台', ['建場次、填表演組、貼名單', '按「傳給主辦」給主持人', '活動後下載紀錄']],
     host: ['🎤 主持人', ['先按「打開大螢幕」投影', '照順序按：開始 → 截止 → 公布']],
     checkin: ['🙋 報到櫃台', ['搜名字，點他處理', '沒帶手機：產生 QR 給他掃']],
     index: ['📱 投票', ['打名字＋手機末 3 碼報到', '開始後點一組，再按一次確認']],
-    screen: ['📺 大螢幕', ['投影就好，不用操作']]
+    screen: ['📺 大螢幕', ['投影出來，按右上「全螢幕」', '滑鼠移到左下「🎛 控制」：開始 → 截止 → 公布']]
   }[page];
   if (!PAGE) return;
   var css = document.createElement('style');
