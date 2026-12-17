@@ -31,6 +31,14 @@ header p{font-size:2.8vh;color:#ffe3c2;margin-top:.6vh}
 .count small{font-size:4vh;margin-left:1vh;color:#ffe3c2}
 .groups{display:flex;flex-wrap:wrap;gap:1.2vh;margin-top:3vh}
 .groups i{font-style:normal;background:rgba(255,255,255,.1);border:.2vh solid rgba(231,194,106,.35);border-radius:3vh;padding:.9vh 2vh;font-size:2.4vh;font-weight:700}
+.lb{margin-top:2.4vh;display:flex;flex-direction:column;gap:calc(var(--lh)*.25)}
+.lb .l{display:flex;align-items:center;gap:1.4vh;font-size:calc(var(--lh)*.55);font-weight:800}
+.lb .l b{flex:0 0 auto;min-width:16vh;max-width:40%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lb .l .t{flex:1;height:calc(var(--lh)*.6);background:rgba(255,255,255,.1);border-radius:3vh;overflow:hidden}
+.lb .l .t i{display:block;height:100%;background:linear-gradient(90deg,#c79a3a,#f3d991);border-radius:3vh;transition:width .8s}
+.lb .l span{flex:0 0 8vh;text-align:right;font-variant-numeric:tabular-nums}
+body.lv header .hero .org,body.lv header .hero .dt,body.lv header p{display:none}body.lv header .hero .ht{font-size:5.4vh}body.lv header .hero .sl{font-size:2.8vh}body.lv header h1{font-size:3vh}
+body.lv .wrap{padding-bottom:9vh}body.lv .body{margin-top:1vh}body.lv .count{font-size:9vh}body.lv .state{font-size:3.2vh}body.lv .qr canvas{width:40vh;height:40vh}
 .pulse{animation:pu 1.4s ease}
 @keyframes pu{0%{transform:scale(1)}30%{transform:scale(1.12);color:var(--gold)}100%{transform:scale(1)}}
 /* 揭曉 */
@@ -110,8 +118,14 @@ function liveView(d) {
   var txt = d.state === 'open' ? '🗳 投票進行中・掃碼投票' : d.state === 'wait' ? '⏳ 投票即將開始，先掃碼等候' : '⏰ 投票截止・結果即將揭曉';
   $('body').innerHTML = '<div class="qr" id="qr"><b>手機掃描投票</b><span>' + esc(VOTE_URL.replace(/^https?:\/\//, '')) + '</span></div>' +
     '<div class="side"><div class="state" id="st">' + txt + '</div><div class="count"><span id="tot">' + d.total + '</span><small>票</small></div>' +
-    '<div class="groups">' + d.options.map(function (o, i) { return '<i>' + (i + 1) + '. ' + esc(o.name) + '</i>'; }).join('') + '</div></div>';
+    (S.counts ? '<div class="lb" id="lb" style="--lh:' + Math.min(5, 46 / Math.max(1, d.options.length)).toFixed(2) + 'vh"></div>' : '<div class="groups">' + d.options.map(function (o, i) { return '<i>' + (i + 1) + '. ' + esc(o.name) + '</i>'; }).join('') + '</div>') + '</div>';
   $('qr').insertBefore(qrCanvas(VOTE_URL), $('qr').firstChild);
+}
+function bars() {
+  var el = $('lb'), d = S.d, c = S.counts; if (!el || !d || !c) return;
+  var max = 0; d.options.forEach(function (o) { max = Math.max(max, c[o.id] || 0); });
+  if (el.children.length !== d.options.length) el.innerHTML = d.options.map(function (o) { return '<div class="l"><b>' + esc(o.name) + '</b><div class="t"><i style="width:0"></i></div><span>0</span></div>'; }).join('');
+  d.options.forEach(function (o, i) { var n = c[o.id] || 0, row = el.children[i]; row.querySelector('i').style.width = (max ? n / max * 100 : 0) + '%'; row.querySelector('span').textContent = n; });
 }
 function revealView(d) {
   var c = d.counts || {}, list = d.options.slice().sort(function (a, b) { return (c[b.id] || 0) - (c[a.id] || 0); });
@@ -151,11 +165,15 @@ function load() {
     else { he.className = 'hero'; document.body.classList.remove('hashero'); }
     document.body.classList.toggle('rev', !!d.reveal);
     $('title').textContent = d.title; $('sub').textContent = d.sub || ''; document.title = d.title + '・大螢幕';
-    var mode = d.reveal ? 'reveal:' + JSON.stringify(d.counts) : 'live:' + d.state + ':' + JSON.stringify(d.options);
+    S.d = d; document.body.classList.toggle('lv', !!S.counts && !d.reveal);
+    var mode = d.reveal ? 'reveal:' + JSON.stringify(d.counts) : 'live:' + d.state + ':' + JSON.stringify(d.options) + ':' + !!S.counts;
     if (mode !== S.mode) { S.mode = mode; if (d.reveal) revealView(d); else liveView(d); }
     else if (!d.reveal && d.total !== S.total) { var t = $('tot'); if (t) { t.textContent = d.total; t.classList.remove('pulse'); void t.offsetWidth; t.classList.add('pulse'); } }
     $('tag').textContent = d.reveal ? '結果揭曉' : '每人一票';
-    S.total = d.total; S.d = d; if (!C.arm && C.pw) ctlDraw();
+    S.total = d.total; S.d = d; if (!C.arm && C.pw) ctlDraw(); bars();
+    if (C.auto) { C.auto = 0; if (d.state === 'wait' && !d.reveal) ctlAct({ op: 'state', state: 'open' }); }
+    if (C.pw && !d.reveal && d.state !== 'wait') return fetch(API, { method: 'POST', body: JSON.stringify({ a: 'admin', p: P, pw: C.pw }) }).then(function (r) { return r.json(); }).then(function (x) { if (x.ok) { var had = !!S.counts; S.counts = x.counts || {}; if (!had) S.mode = ''; bars(); } });
+    if (S.counts && (d.reveal || d.state === 'wait')) { S.counts = null; S.mode = ''; }
   }).catch(function () {}).then(function () { setTimeout(load, 2000); });
 }
 $('fs').addEventListener('click', function () {
@@ -166,6 +184,7 @@ document.addEventListener('fullscreenchange', function () { $('fs').style.displa
 // ===== 控制鈕：投影電腦直接按（滑鼠移動才出現，3 秒不動就藏起來）=====
 var C = { pw: '', arm: 0, t: 0, ask: false };
 try { var hv = JSON.parse(localStorage.getItem('vote-host') || '{}'); if (hv.p === P) C.pw = hv.pw || ''; } catch (e) {}
+var KQ = (location.search.match(/[?&]k=([^&]+)/) || [])[1]; if (KQ) { C.pw = decodeURIComponent(KQ); C.auto = 1; history.replaceState(null, '', location.pathname + '?p=' + P); try { localStorage.setItem('vote-host', JSON.stringify({ p: P, pw: C.pw })); } catch (e) {} }
 function ctlDraw() {
   var el = $('ctl'), d = S.d; if (!P) { el.style.display = 'none'; return; }
   if (!C.pw) { el.innerHTML = C.ask ? '<form id="cf" style="display:flex;gap:1vh;align-items:center"><span class="t">密碼</span><input id="cpw" type="password" autocomplete="current-password"><button class="go">確定</button></form>' : '<button id="cl">🎛 控制</button>'; return; }
@@ -205,6 +224,6 @@ function wake() { var el = $('ctl'); el.classList.remove('idle'); clearTimeout(C
 ctlDraw(); wake();
 load();
 </script>
-<script src="help.js?v=3"></script>
+<script src="help.js?v=5"></script>
 </body>
 </html>
