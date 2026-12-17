@@ -102,7 +102,7 @@ function loginView(msg) {
     e.preventDefault(); var p = $('lp').value.trim().toLowerCase(), pw = $('lw').value.trim();
     if (!pw) return toast('請輸入密碼');
     if (!p) { post({ a: 'list', pw: pw }).then(function (d) { if (!d.ok) return loginView(d.msg); A.master = pw; A.list = d.list; saveSess(); listView(); }).catch(function () { toast('網路不穩'); }); return; }
-    post({ a: 'admin', p: p, pw: pw }).then(function (d) { if (!d.ok) return loginView(d.msg); A.p = p; A.pw = pw; A.data = d; saveSess(); pollView(); }).catch(function () { toast('網路不穩'); });
+    post({ a: 'admin', p: p, pw: pw }).then(function (d) { if (!d.ok) return loginView(d.msg); A.p = p; A.pw = pw; A.data = null; saveSess(); refresh(true); }).catch(function () { toast('網路不穩'); });
   });
 }
 
@@ -150,7 +150,7 @@ function pollView() {
   var q = qrcode(0, 'M'); q.addData(voteUrl); q.make();
   $('main').innerHTML =
     '<div class="card" id="live"></div>' +
-    '<div class="card"><h2>🙋 報到名單<small>' + (d.people.n ? '已報到 ' + d.people.bound + '／' + d.people.n + ' 人' : '還沒上傳') + '</small></h2>' +
+    '<div class="card"><h2>🙋 報到名單<small id="pst2">' + (d.people.n ? '已報到 ' + d.people.bound + '／' + d.people.n + ' 人' : '還沒上傳') + '</small></h2>' +
     '<p class="tip" style="margin-top:0">上傳名單後就變成「一人一票」：來賓掃入口 QR → 打名字找到自己 → 輸入確認碼 → 這支手機綁定他。票算在人身上，換手機也不能再投。</p>' +
     '<label>報到確認方式</label><select id="vf" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:16px;background:#fffdf8">' +
     [['tel', '手機末 3 碼（名單要有手機號碼）'], ['grp', '桌號／組別（名單要有桌號或組別）'], ['none', '不用確認，點名字就好（最快，但可能被冒名）']].map(function (o) { return '<option value="' + o[0] + '"' + (D.verify === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
@@ -234,6 +234,7 @@ function liveCard() {
     list.map(function (o) { var n = c[o.id] || 0; return '<div class="r"><div class="h"><span>' + esc(o.name) + '</span><span>' + n + '</span></div><div class="t"><i style="width:' + (max ? n / max * 100 : 0) + '%"></i></div></div>'; }).join('') + '</div>' +
     '';
   logCard();
+  var ps = $('pst2'); if (ps && d.people && d.people.n) ps.textContent = '已報到 ' + d.people.bound + '／' + d.people.n + ' 人';
 }
 function optNm(id) { var o = A.data.d.options.filter(function (y) { return y.id === id; })[0]; return o ? o.name : '（已刪除的組）'; }
 function logCard() {
