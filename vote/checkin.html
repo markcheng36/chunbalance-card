@@ -193,5 +193,6 @@ function addPerson() {
 if (A.p && A.pw) post({ op: 'people' }).then(function (d) { if (!d.ok) return loginView(); got(d); mainView(); refresh(); }).catch(function () { loginView('網路不穩'); });
 else loginView();
 </script>
+<script src="help.js?v=2"></script>
 </body>
 </html>
