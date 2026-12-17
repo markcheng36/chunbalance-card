@@ -1,5 +1,11 @@
 /* 活動投票：共用樣式（春酒紅金） */
-:root{--red:#b3122a;--red2:#8e0d20;--gold:#e7c26a;--gold2:#c79a3a;--cream:#fff8ec;--ink:#3a2418;--mute:#8a6f5c;--line:#f0dfc2}
+:root{--red:#b3122a;--red2:#8e0d20;--gold:#e7c26a;--gold2:#c79a3a;--cream:#f7f3ec;--ink:#2e2a27;--mute:#8a8178;--line:#e4dccd;--olive:#7e9150;--olive2:#5f6f3a;--olive-soft:#eef1e4}
+/* 鈞衡舍品牌：米白底＋橄欖綠＋脊椎紅點；活動主色（紅金）跟著海報 */
+.brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:22px auto 6px;color:var(--mute);text-decoration:none;max-width:340px}
+.brand img{width:40px;height:40px;border-radius:50%;background:#fff;border:1.5px solid var(--olive);padding:3px}
+.brand b{display:block;font-size:13.5px;color:var(--olive2);font-weight:800;letter-spacing:.5px}
+.brand span{display:block;font-size:12px;margin-top:1px}
+.olivebar{height:4px;background:linear-gradient(90deg,var(--olive) 0 70%,var(--gold2) 70% 100%)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{-webkit-text-size-adjust:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:var(--ink);background:var(--cream);-webkit-tap-highlight-color:transparent}

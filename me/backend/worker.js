@@ -482,7 +482,7 @@ function vClean(d) {
     id: s_(x.id).slice(0, 12) || ('o' + (i + 1)), name: s_(x.name).slice(0, 40), note: s_(x.note).slice(0, 80) })).filter(x => x.name);
   const ids = {}; opts.forEach((x, i) => { if (ids[x.id]) x.id = 'o' + (i + 1) + vid_().slice(0, 3); ids[x.id] = 1; });
   return { title: s_(o.title).slice(0, 40) || '最佳表演票選', sub: s_(o.sub).slice(0, 60), options: opts,
-           needName: o.needName === undefined ? true : !!o.needName, date: s_(o.date).slice(0, 10), state: V_STATES.includes(o.state) ? o.state : 'wait', reveal: !!o.reveal, note: s_(o.note).slice(0, 200), roster: !!o.roster,
+           needName: o.needName === undefined ? true : !!o.needName, date: s_(o.date).slice(0, 10), state: V_STATES.includes(o.state) ? o.state : 'wait', reveal: !!o.reveal, note: s_(o.note).slice(0, 200), roster: !!o.roster, img: s_(o.img).slice(0, 20),
            selfCheck: o.selfCheck === undefined ? true : !!o.selfCheck, verify: ['tel', 'grp', 'none'].includes(o.verify) ? o.verify : 'tel' };
 }
 async function vPoll(db, id) { const r = await db.prepare('SELECT * FROM vote_poll WHERE id=?').bind(s_(id).toLowerCase()).first(); return r ? { id: r.id, pass: r.pass, at: r.at, d: vClean(J(r.data, {})) } : null; }
@@ -505,13 +505,17 @@ async function voteRun(db, b) {
     const { counts, total } = await vCounts(db, P.id);
     const o = { ok: true, id: P.id, title: P.d.title, sub: P.d.sub, options: P.d.options, needName: P.d.needName, state: P.d.state, reveal: P.d.reveal, total };
     if (P.d.reveal) o.counts = counts;
-    o.roster = P.d.roster; o.selfCheck = P.d.selfCheck; o.verify = P.d.verify;
+    o.img = P.d.img; o.roster = P.d.roster; o.selfCheck = P.d.selfCheck; o.verify = P.d.verify;
     if (b.v) {
       let key = s_(b.v).slice(0, 40);
       if (P.d.roster) { const me = await vPerson(db, P.id, key); o.me = me ? { name: me.name, grp: me.grp || '' } : null; key = me ? 'p:' + me.pid : ''; }
       const m = key ? await db.prepare('SELECT pick FROM vote_ballot WHERE poll=? AND voter=?').bind(P.id, key).first() : null; o.mine = m ? m.pick : '';
     }
     return o;
+  }
+  if (a === 'img') {                                                     // 主視覺圖（海報）
+    const r = await db.prepare('SELECT data FROM vote_img WHERE poll=?').bind(s_(b.p).toLowerCase()).first();
+    return { ok: !!r, data: r ? r.data : '' };
   }
   if (a === 'find') {                                                    // 自助報到：打幾個字找名字（不回傳手機號碼）
     const P = await vPoll(db, b.p); if (!P || !P.d.roster) return { ok: false, msg: '找不到這場投票' };
@@ -571,6 +575,7 @@ async function voteRun(db, b) {
     if (op === 'save') {
       const nd = vClean(Object.assign({}, b.d || {}, { state: P.d.state, reveal: P.d.reveal }));
       if (b.d && b.d.roster === undefined) nd.roster = P.d.roster;
+      nd.img = P.d.img;
       if (!nd.options.length) return { ok: false, msg: '至少要有一組表演' };
       P.d = nd; await vSave(db, P);
     } else if (op === 'state') {
@@ -592,6 +597,12 @@ async function voteRun(db, b) {
       for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
       if (!P.d.roster && (cur.length + st.length)) { P.d.roster = true; await vSave(db, P); }
       return { ok: true, added: st.length, people: await vPeople(db, P.id) };
+    } else if (op === 'img') {                                           // 上傳／移除主視覺圖（前端先壓成 JPEG）
+      const data = s_(b.data);
+      if (data && (!/^data:image\/(jpeg|png|webp);base64,/.test(data) || data.length > 900000)) return { ok: false, msg: '圖片太大或格式不對' };
+      if (data) await db.prepare('INSERT INTO vote_img(poll,data,at) VALUES(?,?,?) ON CONFLICT(poll) DO UPDATE SET data=excluded.data, at=excluded.at').bind(P.id, data, now_()).run();
+      else await db.prepare('DELETE FROM vote_img WHERE poll=?').bind(P.id).run();
+      P.d.img = data ? String(Date.now()) : ''; await vSave(db, P);
     } else if (op === 'people') {
       return { ok: true, people: await vPeople(db, P.id), state: P.d.state, title: P.d.title, roster: P.d.roster };
     } else if (op === 'checkin') {                                      // 報到：產生這個人的專屬 QR
@@ -634,7 +645,7 @@ async function voteRun(db, b) {
     return { ok: true, id, pass };
   }
   if (a === 'del') {
-    await db.batch([db.prepare('DELETE FROM vote_ballot WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_people WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_poll WHERE id=?').bind(s_(b.p))]);
+    await db.batch([db.prepare('DELETE FROM vote_ballot WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_people WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_img WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_poll WHERE id=?').bind(s_(b.p))]);
     return { ok: true };
   }
   return { ok: false, msg: '不支援的動作' };
@@ -656,7 +667,7 @@ export default {
       }
       if (path === '/book') return await bookFetch(env.DB, req);
       if (path === '/vote') {
-        if (req.method === 'GET') { const q = Object.fromEntries(new URL(req.url).searchParams); return out(q.a === 'poll' || q.a === 'find' ? await voteRun(env.DB, q) : { ok: true, msg: '活動投票後台運作中' }); }
+        if (req.method === 'GET') { const q = Object.fromEntries(new URL(req.url).searchParams); return out(q.a === 'poll' || q.a === 'find' || q.a === 'img' ? await voteRun(env.DB, q) : { ok: true, msg: '活動投票後台運作中' }); }
         const b = J(await req.text(), null);
         return out(b ? await voteRun(env.DB, b) : { ok: false, msg: '資料格式不對' });
       }

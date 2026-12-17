@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="vote.css?v=1">
 <style>
 body{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
-header{background:linear-gradient(160deg,var(--red),var(--red2));color:#fff;padding:16px 16px 14px}
+header{background:linear-gradient(160deg,var(--red),var(--red2));color:#fff;border-bottom:4px solid var(--olive);padding:16px 16px 14px}
 header h1{font-size:19px;font-weight:900;letter-spacing:1px}
 header p{font-size:12.5px;color:#ffe3c2;margin-top:3px}
 main{max-width:620px;margin:0 auto;padding:10px 14px 20px}
@@ -67,6 +67,7 @@ input[type=text],input[type=password],input:not([type]){width:100%;border:1.5px 
 <header><div id="hb"></div><h1>🎤 活動投票・主持人後台</h1><p id="hs">春酒表演票選：開始、截止、揭曉都在這裡按</p></header>
 <main id="main"></main>
 <div class="panel" id="panel" style="display:none"><div class="in"><div class="st" id="pst"></div><div class="row" id="pbtn"></div></div></div>
+<a class="brand" href="https://chunbalance.com/" target="_blank" rel="noopener"><img src="/icon-192.png" alt=""><div><b>活動投票系統・鈞衡舍 ChunBalance</b><span>身體平衡找馬克，站得穩才走的久</span></div></a>
 <div id="toast"></div>
 <script src="../assets/qrcode.js"></script>
 <script src="/guide/help.js"></script>
@@ -150,6 +151,9 @@ function pollView() {
   var q = qrcode(0, 'M'); q.addData(voteUrl); q.make();
   $('main').innerHTML =
     '<div class="card" id="live"></div>' +
+    '<div class="card"><h2>🖼 主視覺（活動海報）<small>投票頁上方、大螢幕左側</small></h2>' +
+    '<div id="kvp" class="tip" style="margin-top:0">' + (D.img ? '載入中…' : '還沒放圖。可以放活動 DM／海報，畫面會跟活動一致。') + '</div>' +
+    '<div class="row" style="margin-top:8px"><label class="btn ghost" style="flex:1;margin:0">📷 選擇圖片<input type="file" id="kvf" accept="image/*" style="display:none"></label>' + (D.img ? '<button class="btn warn" style="flex:0 0 auto" id="kvx">移除</button>' : '') + '</div></div>' +
     '<div class="card"><h2>🙋 報到名單<small id="pst2">' + (d.people.n ? '已報到 ' + d.people.bound + '／' + d.people.n + ' 人' : '還沒上傳') + '</small></h2>' +
     '<p class="tip" style="margin-top:0">上傳名單後就變成「一人一票」：來賓掃入口 QR → 打名字找到自己 → 輸入確認碼 → 這支手機綁定他。票算在人身上，換手機也不能再投。</p>' +
     '<label>報到確認方式</label><select id="vf" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:16px;background:#fffdf8">' +
@@ -182,6 +186,7 @@ function pollView() {
     '<button class="btn warn full" style="margin-top:10px" id="reset">清空所有票數，重新開始</button>' +
     (A.master ? '<button class="btn warn full" style="margin-top:10px" id="del">刪除這場投票</button>' : '<button class="btn ghost full" style="margin-top:10px" id="lo">登出</button>') + '</div>';
   drawOpts(D.options); liveCard(); panel();
+  if (D.img) fetch(API + '?a=img&p=' + d.id).then(function (r) { return r.json(); }).then(function (x) { var el = $('kvp'); if (el && x.ok) el.innerHTML = '<img src="' + x.data + '" style="width:100%;max-height:260px;object-fit:contain;border-radius:10px;background:#f6ead4">'; });
   $('main').onclick = function (e) {
     var t = e.target, c = t.getAttribute && t.getAttribute('data-c');
     if (c) return copy(c, '已複製網址');
@@ -189,6 +194,7 @@ function pollView() {
     if (t.id === 'addo') { var o = readOpts(); o.push({ id: '', name: '', note: '' }); drawOpts(o); var ins = document.querySelectorAll('#opts .nm'); ins[ins.length - 1].focus(); return; }
     if (t.id === 'save') { var op = readOpts().filter(function (x) { return x.name; }); if (!op.length) return toast('至少要有一組'); act({ op: 'save', d: { title: $('st').value, sub: $('ss').value, options: op, needName: $('nn').checked, date: $('sd').value, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify } }, '已儲存'); return; }
     if (t.id === 'csv') return downloadCsv();
+    if (t.id === 'kvx') { if (twice('kvx', t, '確定移除？')) act({ op: 'img', data: '' }, '已移除主視覺').then(function () { pollView(); }); return; }
     if (t.id === 'vsave') { act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, roster: D.roster, selfCheck: $('sc').checked, verify: $('vf').value } }, '已儲存報到設定'); return; }
     if (t.id === 'radd' || t.id === 'rrep') { var rows = parseRoster($('rt').value); if (!rows.length) return toast('請先貼上名單'); if (t.id === 'rrep' && !twice('rrep', t, '會把舊名單全部換掉，確定再按一次')) return;
       post({ a: 'admin', p: A.p, pw: A.pw, op: 'roster', mode: t.id === 'rrep' ? 'replace' : 'add', rows: rows }).then(function (x) { if (!x.ok) return toast(x.msg); toast('加入 ' + x.added + ' 人，名單共 ' + x.people.length + ' 人'); $('rt').value = ''; refresh(true); }); return; }
@@ -211,6 +217,18 @@ function parseRoster(txt) {
   return out;
 }
 document.addEventListener('change', function (e) {
+  if (e.target.id === 'kvf' && e.target.files[0]) {               // 主視覺：瀏覽器先縮成 1080 寬 JPEG 再上傳
+    var f = e.target.files[0], img = new Image(), u = URL.createObjectURL(f);
+    toast('處理圖片中…');
+    img.onload = function () {
+      var w = Math.min(1080, img.naturalWidth), h = Math.round(img.naturalHeight * w / img.naturalWidth), c = document.createElement('canvas'); c.width = w; c.height = h;
+      c.getContext('2d').drawImage(img, 0, 0, w, h); URL.revokeObjectURL(u);
+      var q = 0.85, data = c.toDataURL('image/jpeg', q); while (data.length > 850000 && q > 0.4) { q -= 0.1; data = c.toDataURL('image/jpeg', q); }
+      post({ a: 'admin', p: A.p, pw: A.pw, op: 'img', data: data }).then(function (x) { if (!x.ok) return toast(x.msg); toast('主視覺已更新，大螢幕和投票頁會自動換上'); refresh(true); });
+    };
+    img.onerror = function () { toast('這張圖片讀不到，換一張試試'); };
+    img.src = u; return;
+  }
   if (e.target.id !== 'rf' || !e.target.files[0]) return;
   var fr = new FileReader(); fr.onload = function () { $('rt').value = fr.result; toast('讀到 ' + parseRoster(fr.result).length + ' 人，按「加入名單」'); }; fr.readAsText(e.target.files[0]);
 });

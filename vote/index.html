@@ -29,7 +29,7 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom));min-height:100vh}
 main{max-width:560px;margin:0 auto;padding:16px 14px}
 .hint{font-size:14px;color:var(--mute);text-align:center;margin:2px 0 12px}
 .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;transition:.15s}
-.opt .no{flex:0 0 40px;height:40px;border-radius:50%;background:#fbefd9;color:var(--gold2);font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center}
+.opt .no{flex:0 0 40px;height:40px;border-radius:50%;background:var(--olive-soft);color:var(--olive2);font-weight:900;font-size:18px;display:flex;align-items:center;justify-content:center}
 .opt b{display:block;font-size:17px;font-weight:800}
 .opt span{display:block;font-size:13px;color:var(--mute);margin-top:2px}
 .opt .ck{margin-left:auto;flex:0 0 26px;height:26px;border-radius:50%;border:2px solid var(--line)}
@@ -54,19 +54,24 @@ main{max-width:560px;margin:0 auto;padding:16px 14px}
 .bar .t{height:10px;border-radius:6px;background:#f6ead4;margin-top:6px;overflow:hidden}
 .bar .t i{display:block;height:100%;background:linear-gradient(90deg,var(--gold2),var(--gold));border-radius:6px;width:0;transition:width 1s ease}
 .bar.win{border-color:var(--gold2);background:#fffaf0}
-.hello{background:#fff4e0;border:1px solid #f0d9a8;color:#8a5a12;border-radius:12px;padding:9px 12px;font-size:14.5px;font-weight:700;text-align:center;margin-bottom:12px}
+.hello{background:var(--olive-soft);border:1px solid #cdd6b4;color:var(--olive2);border-radius:12px;padding:9px 12px;font-size:14.5px;font-weight:700;text-align:center;margin-bottom:12px}
 .ck-h{text-align:center;margin:6px 0 14px}.ck-h b{display:block;font-size:20px;font-weight:900}.ck-h span{display:block;font-size:14px;color:var(--mute);margin-top:4px;line-height:1.6}
 .srch{width:100%;border:2px solid var(--line);border-radius:14px;padding:13px 14px;font-size:18px;background:#fff;-webkit-user-select:text;user-select:text}
 .srch:focus{outline:none;border-color:var(--red)}
 .who{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:2px solid var(--line);border-radius:14px;padding:13px 14px;margin-top:9px}
+.gift{background:#fff;border:1px solid var(--line);border-left:5px solid var(--olive);border-radius:14px;padding:14px 16px;margin:18px auto 0;max-width:400px;text-align:left}
+.gift b{display:block;font-size:15.5px;color:var(--olive2)}.gift p{font-size:13.5px;color:var(--mute);margin-top:4px;line-height:1.6}
 .who b{font-size:17px;font-weight:800}.who span{font-size:13px;color:var(--mute);margin-left:auto}
 .who.on{border-color:var(--red);background:#fff4f2}.who[disabled]{opacity:.5}
 .panel .lab{font-size:14px;font-weight:800;margin-bottom:8px;text-align:center}
+.kv{display:none;background:var(--red2)}.kv img{display:block;width:100%;max-width:560px;margin:0 auto;max-height:52vh;object-fit:cover;object-position:center top;transition:max-height .4s}
+body.hasimg .top{padding:12px 18px 14px}body.hasimg .top h1{font-size:19px;margin-top:6px}body.hasimg .top:before,body.hasimg .top:after{display:none}
+body.hasimg.small .kv img{max-height:24vh;object-position:center 48%}
 .foot{text-align:center;font-size:12px;color:#bba893;margin-top:20px}
 </style>
 </head>
 <body class="ns">
-<div class="top"><span class="tag">每人一票</span><h1 id="title">表演票選</h1><p id="sub">投下你最喜歡的一組</p></div>
+<div class="kv" id="kv"><img id="kvi" alt=""></div><div class="olivebar"></div><div class="top"><span class="tag">每人一票</span><h1 id="title">表演票選</h1><p id="sub">投下你最喜歡的一組</p></div>
 <main id="main"><div class="msg"><div class="spin"></div>載入中…</div></main>
 <div class="panel" id="panel" style="display:none"><div class="in">
   <input id="name" maxlength="20" placeholder="你的名字（必填）" style="display:none" autocomplete="name">
@@ -127,22 +132,24 @@ function render() {
   var d = S.poll;
   document.title = d.title; $('title').textContent = d.title; $('sub').textContent = d.sub || '投下你最喜歡的一組';
   var panel = $('panel');
+  kv(d);
+  document.body.classList.toggle('small', !!(d.me || !d.roster || d.reveal));   // 報到後：主視覺縮小，選項一眼看完
   if (d.roster && !d.me && !d.reveal) return checkinView();
   if (!$('go')) restorePanel();
   if (d.mine) {
     panel.style.display = 'none';
     $('main').innerHTML = '<div class="msg"><div class="big">🎉</div><h2>投票成功，謝謝你！</h2><div class="pick">' + esc(optName(d.mine)) + '</div>' +
-      (d.reveal ? '<p>結果揭曉囉！</p>' : '<p>結果由主持人在台上揭曉<br>這頁會自動更新，不用重新整理</p>') + '</div>' + (d.reveal ? resultsHtml(d) : '');
+      (d.reveal ? '<p>結果揭曉囉！</p>' : '<p>結果由主持人在台上揭曉<br>這頁會自動更新，不用重新整理</p>') + '</div>' + (d.reveal ? resultsHtml(d) : '') + GIFT + BRAND;
     if (d.reveal) grow();
     return;
   }
-  if (d.reveal) { panel.style.display = 'none'; $('main').innerHTML = '<div class="msg" style="padding-bottom:16px"><div class="big">🏆</div><h2>結果揭曉</h2></div>' + resultsHtml(d); grow(); return; }
-  if (d.state === 'closed') { panel.style.display = 'none'; $('main').innerHTML = '<div class="msg"><div class="big">⏰</div><h2>投票已經截止</h2><p>結果即將由主持人揭曉，請留意台上</p></div>'; return; }
+  if (d.reveal) { panel.style.display = 'none'; $('main').innerHTML = '<div class="msg" style="padding-bottom:16px"><div class="big">🏆</div><h2>結果揭曉</h2></div>' + resultsHtml(d) + BRAND; grow(); return; }
+  if (d.state === 'closed') { panel.style.display = 'none'; $('main').innerHTML = '<div class="msg"><div class="big">⏰</div><h2>投票已經截止</h2><p>結果即將由主持人揭曉，請留意台上</p></div>' + GIFT + BRAND; return; }
   var open = d.state === 'open';
   $('main').innerHTML = (d.me ? '<div class="hello">👋 ' + esc(d.me.name) + '，你好！你的一票：</div>' : '') + '<p class="hint">' + (open ? '點選你最喜歡的一組，再按下方「投票」' : '⏳ 投票還沒開始，可以先看看有哪些表演') + '</p>' +
     d.options.map(function (o, i) {
       return '<button class="opt' + (S.pick === o.id ? ' on' : '') + '" data-id="' + esc(o.id) + '"' + (open ? '' : ' disabled') + '><div class="no">' + (i + 1) + '</div><div><b>' + esc(o.name) + '</b>' + (o.note ? '<span>' + esc(o.note) + '</span>' : '') + '</div><div class="ck"></div></button>';
-    }).join('') + '<p class="foot">鈞衡舍 ChunBalance・活動投票</p>';
+    }).join('') + '' + BRAND + '';
   panel.style.display = open ? '' : 'none';
   $('name').style.display = d.needName && !d.roster ? '' : 'none';
   btn();
@@ -153,7 +160,7 @@ function checkinView() {
   if (!d.selfCheck) { panel.style.display = 'none'; $('main').innerHTML = '<div class="msg"><div class="big">🙋</div><h2>請先到報到處報到</h2><p>工作人員會給你一個專屬 QR<br>用這支手機掃描就可以投票</p></div>'; return; }
   if (!$('q')) {
     $('main').innerHTML = '<div class="ck-h"><b>🙋 先報到，再投票</b><span>打你名字裡的一兩個字（或桌號），點自己的名字</span></div>' +
-      '<input class="srch" id="q" placeholder="例如：小明" autocomplete="off" enterkeyhint="search"><div id="res"></div><p class="foot">報到後這支手機就是你的投票機，一人一票</p>';
+      '<input class="srch" id="q" placeholder="例如：小明" autocomplete="off" enterkeyhint="search"><div id="res"></div><p class="foot">報到後這支手機就是你的投票機，一人一票</p>' + BRAND + '';
     var tm = 0;
     $('q').addEventListener('input', function () { clearTimeout(tm); tm = setTimeout(find, 250); });
     $('res').addEventListener('click', function (e) {
@@ -199,6 +206,14 @@ function ckPanel() {
 }
 var PANEL0 = '';
 function restorePanel() { $('panel').querySelector('.in').innerHTML = PANEL0; $('go').addEventListener('click', goClick); }
+var BRAND = '<a class="brand" href="https://chunbalance.com/" target="_blank" rel="noopener"><img src="/icon-192.png" alt=""><div><b>活動投票系統・鈞衡舍 ChunBalance</b><span>身體平衡找馬克，站得穩才走的久</span></div></a>';
+var GIFT = '<div class="gift"><b>🧘 投完票，起身伸展一下吧！</b><p>雙腳踩穩、肩膀放鬆、慢慢吸一口氣。<br>坐了一整晚，身體也需要一點平衡。</p></div>';
+function kv(d) {
+  if (!d.img || kv.v === d.img) return; kv.v = d.img;
+  fetch(API + '?a=img&p=' + P).then(function (r) { return r.json(); }).then(function (x) {
+    if (!x.ok) return; $('kvi').src = x.data; $('kv').style.display = 'block'; document.body.classList.add('hasimg');
+  });
+}
 function btn() {
   var b = $('go');
   if (!S.pick) { b.disabled = true; b.textContent = '請先選一組'; return; }
