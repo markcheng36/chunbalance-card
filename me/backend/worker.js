@@ -483,7 +483,8 @@ function vClean(d) {
   const ids = {}; opts.forEach((x, i) => { if (ids[x.id]) x.id = 'o' + (i + 1) + vid_().slice(0, 3); ids[x.id] = 1; });
   return { title: s_(o.title).slice(0, 40) || '最佳表演票選', sub: s_(o.sub).slice(0, 60), options: opts,
            needName: o.needName === undefined ? true : !!o.needName, date: s_(o.date).slice(0, 10), state: V_STATES.includes(o.state) ? o.state : 'wait', reveal: !!o.reveal, note: s_(o.note).slice(0, 200), roster: !!o.roster, img: s_(o.img).slice(0, 20), org: s_(o.org).slice(0, 60), hero: s_(o.hero).slice(0, 12), slogan: s_(o.slogan).slice(0, 16),
-           selfCheck: o.selfCheck === undefined ? true : !!o.selfCheck, verify: ['tel', 'grp', 'none'].includes(o.verify) ? o.verify : 'tel' };
+           selfCheck: o.selfCheck === undefined ? true : !!o.selfCheck, verify: ['tel', 'grp', 'none'].includes(o.verify) ? o.verify : 'tel',
+           signup: !!o.signup, groups: (Array.isArray(o.groups) ? o.groups : []).map(x => s_(x).slice(0, 20)).filter(x => x).slice(0, 60) };
 }
 async function vPoll(db, id) { const r = await db.prepare('SELECT * FROM vote_poll WHERE id=?').bind(s_(id).toLowerCase()).first(); return r ? { id: r.id, pass: r.pass, at: r.at, d: vClean(J(r.data, {})) } : null; }
 async function vCounts(db, id) {
@@ -505,7 +506,7 @@ async function voteRun(db, b) {
     const { counts, total } = await vCounts(db, P.id);
     const o = { ok: true, id: P.id, title: P.d.title, sub: P.d.sub, options: P.d.options, needName: P.d.needName, state: P.d.state, reveal: P.d.reveal, total };
     if (P.d.reveal) o.counts = counts;
-    o.img = P.d.img; o.org = P.d.org; o.hero = P.d.hero; o.slogan = P.d.slogan; o.date = P.d.date; o.roster = P.d.roster; o.selfCheck = P.d.selfCheck; o.verify = P.d.verify;
+    o.img = P.d.img; o.org = P.d.org; o.hero = P.d.hero; o.slogan = P.d.slogan; o.date = P.d.date; o.roster = P.d.roster; o.selfCheck = P.d.selfCheck; o.verify = P.d.verify; o.signup = P.d.signup; o.groups = P.d.groups;
     if (b.v) {
       let key = s_(b.v).slice(0, 40);
       if (P.d.roster) { const me = await vPerson(db, P.id, key); o.me = me ? { name: me.name, grp: me.grp || '' } : null; key = me ? 'p:' + me.pid : ''; }
@@ -522,6 +523,24 @@ async function voteRun(db, b) {
     const q = s_(b.q).replace(/[%_]/g, '').slice(0, 10); if (!q) return { ok: true, list: [] };
     const r = (await db.prepare("SELECT pid, name, grp, voter FROM vote_people WHERE poll=? AND (name LIKE ? OR grp=?) ORDER BY CAST(pid AS INTEGER) LIMIT 12").bind(P.id, '%' + q + '%', q).all()).results;
     return { ok: true, list: r.map(x => ({ pid: x.pid, name: x.name, grp: x.grp || '', bound: !!x.voter })) };
+  }
+  if (a === 'signup') {                                                  // 報名表：報名的人直接進報到名單
+    const P = await vPoll(db, b.p); if (!P) return { ok: false, msg: '找不到這個活動' };
+    if (!P.d.signup) return { ok: false, msg: '報名已經截止了，有問題請找主辦單位' };
+    const name = s_(b.name).replace(/\s+/g, '').slice(0, 20), tel = s_(b.tel).replace(/[^0-9]/g, ''), grp = s_(b.grp).slice(0, 20);
+    if (!name) return { ok: false, msg: '請填姓名' };
+    if (!/^09\d{8}$/.test(tel)) return { ok: false, msg: '手機號碼要 10 碼，09 開頭' };
+    if (P.d.groups.length && !P.d.groups.includes(grp)) return { ok: false, msg: '請選所屬分會' };
+    const old = await db.prepare('SELECT pid, name FROM vote_people WHERE poll=? AND tel=?').bind(P.id, tel).first();
+    if (old) {
+      await db.prepare('UPDATE vote_people SET name=?, grp=? WHERE poll=? AND pid=?').bind(name, grp, P.id, old.pid).run();
+      return { ok: true, again: true, name };
+    }
+    const c = await db.prepare('SELECT COUNT(*) n, MAX(CAST(pid AS INTEGER)) m FROM vote_people WHERE poll=?').bind(P.id).first();
+    if ((c.n || 0) >= 2000) return { ok: false, msg: '報名人數已滿' };
+    await db.prepare("INSERT INTO vote_people(poll,pid,name,grp,tel,token,voter,at,fail,how) VALUES(?,?,?,?,?,'','','',0,'')").bind(P.id, String((c.m || 0) + 1), name, grp, tel).run();
+    if (!P.d.roster) { P.d.roster = true; await vSave(db, P); }
+    return { ok: true, name };
   }
   if (a === 'self') {                                                    // 自助報到：選自己＋末 3 碼（或桌號）確認
     const P = await vPoll(db, b.p); if (!P || !P.d.roster) return { ok: false, msg: '找不到這場投票' };
@@ -575,6 +594,8 @@ async function voteRun(db, b) {
     if (op === 'save') {
       const nd = vClean(Object.assign({}, b.d || {}, { state: P.d.state, reveal: P.d.reveal }));
       if (b.d && b.d.roster === undefined) nd.roster = P.d.roster;
+      if (b.d && b.d.signup === undefined) nd.signup = P.d.signup;
+      if (b.d && b.d.groups === undefined) nd.groups = P.d.groups;
       nd.img = P.d.img;
       if (!nd.options.length) return { ok: false, msg: '至少要有一組表演' };
       P.d = nd; await vSave(db, P);
@@ -591,9 +612,9 @@ async function voteRun(db, b) {
         if (cur.some(x => x.bound)) return { ok: false, msg: '已經有人報到了，不能整份取代，只能「加入」' };
         await db.prepare('DELETE FROM vote_people WHERE poll=?').bind(P.id).run(); cur.length = 0;
       }
-      const have = {}; cur.forEach(x => { have[x.name + '|' + x.grp] = 1; });
+      const have = {}; cur.forEach(x => { have[x.name + '|' + x.grp] = 1; if (x.tel) have['t:' + x.tel] = 1; });   // 同名同組、或同一支手機（報名表已經報過）都不重複加
       let n = cur.reduce((m, x) => Math.max(m, +x.pid || 0), 0); const st = [];
-      rows.forEach(x => { if (have[x.name + '|' + x.grp]) return; have[x.name + '|' + x.grp] = 1; n++; st.push(db.prepare("INSERT INTO vote_people(poll,pid,name,grp,tel,token,voter,at,fail,how) VALUES(?,?,?,?,?,'','','',0,'')").bind(P.id, String(n), x.name, x.grp, x.tel)); });
+      rows.forEach(x => { if (have[x.name + '|' + x.grp] || (x.tel && have['t:' + x.tel])) return; have[x.name + '|' + x.grp] = 1; if (x.tel) have['t:' + x.tel] = 1; n++; st.push(db.prepare("INSERT INTO vote_people(poll,pid,name,grp,tel,token,voter,at,fail,how) VALUES(?,?,?,?,?,'','','',0,'')").bind(P.id, String(n), x.name, x.grp, x.tel)); });
       for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
       if (!P.d.roster && (cur.length + st.length)) { P.d.roster = true; await vSave(db, P); }
       return { ok: true, added: st.length, people: await vPeople(db, P.id) };
