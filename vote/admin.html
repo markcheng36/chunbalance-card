@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>活動投票・主持人後台</title>
+<title>活動投票・設定後台</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
@@ -60,11 +60,12 @@ input[type=text],input[type=password],input:not([type]){width:100%;border:1.5px 
 .panel .st{font-size:13px;color:var(--mute);text-align:center;margin-bottom:7px}
 .panel .st b{color:var(--ink)}
 .back{font-size:14px;font-weight:800;color:#ffe3c2;margin-bottom:6px;display:inline-block}
+.ov{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid #f6ecdc}.ov:first-of-type{border-top:0}.ov .oi{font-size:22px;flex:0 0 28px;text-align:center}.ov .ot{flex:1;min-width:0}.ov .ot b{display:block;font-size:15px}.ov .ot span{display:block;font-size:12px;color:var(--mute)}.ov .btn{padding:8px 10px;font-size:13px;text-decoration:none}
 .empty{text-align:center;color:var(--mute);padding:20px 0;font-size:14px}
 </style>
 </head>
 <body>
-<header><div id="hb"></div><h1>🎤 活動投票・主持人後台</h1><p id="hs">春酒表演票選：開始、截止、揭曉都在這裡按</p></header>
+<header><div id="hb"></div><h1>⚙️ 活動投票・設定後台</h1><p id="hs">馬克設定用。主持人請用「主持人控制台」</p></header>
 <main id="main"></main>
 <div class="panel" id="panel" style="display:none"><div class="in"><div class="st" id="pst"></div><div class="row" id="pbtn"></div></div></div>
 <a class="brand" href="https://chunbalance.com/" target="_blank" rel="noopener"><img src="/icon-192.png" alt=""><div><b>活動投票系統・鈞衡舍 ChunBalance</b><span>身體平衡找馬克，站得穩才走的久</span></div></a>
@@ -98,7 +99,7 @@ function loginView(msg) {
     '<label>密碼</label><input id="lw" type="password" autocomplete="current-password" autocapitalize="off" placeholder="主持人密碼（馬克用 chunbalance 密碼）">' +
     (msg ? '<p class="tip" style="color:var(--red)">' + esc(msg) + '</p>' : '') +
     '<button class="btn pri full" style="margin-top:14px">登入</button>' +
-    '<p class="tip">主辦單位：輸入鈞衡舍給你的「投票代號＋密碼」。<br>馬克：代號空白、輸入 chunbalance 的密碼，可以管理所有場次、開新投票。</p></form>';
+    '<p class="tip">馬克：代號空白、輸入 chunbalance 的密碼，可以管理所有場次、開新投票。<br>主持人請改用 <a href="host.html" style="color:var(--red);font-weight:800">主持人控制台</a>。</p></form>';
   $('lf').addEventListener('submit', function (e) {
     e.preventDefault(); var p = $('lp').value.trim().toLowerCase(), pw = $('lw').value.trim();
     if (!pw) return toast('請輸入密碼');
@@ -150,6 +151,16 @@ function pollView() {
   $('hs').textContent = D.title;
   var q = qrcode(0, 'M'); q.addData(voteUrl); q.make();
   $('main').innerHTML =
+    '<div class="card"><h2>📌 這場的所有頁面<small>代號 ' + esc(d.id) + '</small></h2>' +
+    [['📱', '投票頁', '來賓用：掃入口 QR 報到＋投票', voteUrl],
+     ['📺', '大螢幕', '投影用：QR、即時票數、揭曉動畫', scrUrl],
+     ['🎤', '主持人控制台', '主持人用：開始／截止／公布三顆按鈕', SITE + 'host.html?p=' + d.id],
+     ['🙋', '報到控制台', '櫃台工作人員用：報到率、換手機、名單外的人', SITE + 'checkin.html?p=' + d.id],
+     ['⚙️', '設定後台（這頁）', '馬克用：表演組、主視覺、名單、紀錄', SITE + 'admin.html?p=' + d.id]].map(function (x) {
+      return '<div class="ov"><div class="oi">' + x[0] + '</div><div class="ot"><b>' + x[1] + '</b><span>' + x[2] + '</span></div><button class="btn ghost" data-c="' + esc(x[3]) + '">複製</button><a class="btn ghost" href="' + esc(x[3]) + '" target="_blank" rel="noopener">開啟</a></div>';
+    }).join('') +
+    '<div class="qrbox"><img alt="入口 QR Code" src="' + q.createDataURL(8, 16) + '"><p class="tip">入口 QR（＝投票頁）：長按存圖，拿去印桌卡或報到處立牌</p></div>' +
+    '<button class="btn ghost full" style="margin-top:6px" id="csv2">⬇ 下載投票紀錄（Excel）</button></div>' +
     '<div class="card" id="live"></div>' +
     '<div class="card"><h2>🙋 報到名單<small id="pst2">' + (d.people.n ? '已報到 ' + d.people.bound + '／' + d.people.n + ' 人' : '還沒上傳') + '</small></h2>' +
     '<p class="tip" style="margin-top:0">上傳名單後就變成「一人一票」：來賓掃入口 QR → 打名字找到自己 → 輸入確認碼 → 這支手機綁定他。票算在人身上，換手機也不能再投。</p>' +
@@ -164,10 +175,6 @@ function pollView() {
     '<label style="margin-top:14px">③ 報到控制台（工作人員用，處理沒帶手機、換手機、名單外的人）</label><div class="link"><code>' + esc(SITE + 'checkin.html?p=' + d.id) + '</code><button class="btn ghost" data-c="' + esc(SITE + 'checkin.html?p=' + d.id) + '">複製</button><a class="btn ghost" href="' + esc(SITE + 'checkin.html?p=' + d.id) + '" target="_blank" rel="noopener">開啟</a></div>' +
     '<p class="tip">投票頁網址＝入口 QR。可以活動前先丟到 LINE 群組，讓大家在家就先報到綁好手機。</p></div>' +
     '<div class="card"><h2>📝 投票紀錄<small>每一票的時間、投票人、投給誰</small></h2><button class="btn ghost full" id="csv">⬇ 下載紀錄（Excel 可以開）</button><div id="log"></div></div>' +
-    '<div class="card"><h2>📺 現場要用的網址</h2>' +
-    '<label>① 大螢幕（投影機、電視打開，會顯示 QR、即時票數、揭曉動畫）</label><div class="link"><code>' + esc(scrUrl) + '</code><button class="btn ghost" data-c="' + esc(scrUrl) + '">複製</button><a class="btn ghost" href="' + esc(scrUrl) + '" target="_blank" rel="noopener">開啟</a></div>' +
-    '<label>② 投票頁（給來賓；也可以把 QR 印在桌卡）</label><div class="link"><code>' + esc(voteUrl) + '</code><button class="btn ghost" data-c="' + esc(voteUrl) + '">複製</button></div>' +
-    '<div class="qrbox"><img alt="投票 QR Code" src="' + q.createDataURL(8, 16) + '"><p class="tip">長按圖片可以存到手機，拿去印桌卡</p></div></div>' +
     '<div class="card" id="setc"><h2>✏️ 標題與表演組</h2>' +
     '<label>投票標題</label><input id="st" maxlength="40" value="' + esc(D.title) + '">' +
     '<label>活動日期</label><input id="sd" type="date" value="' + esc(D.date) + '">' +
@@ -193,12 +200,12 @@ function pollView() {
     var ib = t.closest && t.closest('.ib'); if (ib) { opEdit(ib); return; }
     if (t.id === 'addo') { var o = readOpts(); o.push({ id: '', name: '', note: '' }); drawOpts(o); var ins = document.querySelectorAll('#opts .nm'); ins[ins.length - 1].focus(); return; }
     if (t.id === 'save') { var op = readOpts().filter(function (x) { return x.name; }); if (!op.length) return toast('至少要有一組'); act({ op: 'save', d: { title: $('st').value, sub: $('ss').value, options: op, needName: $('nn').checked, date: $('sd').value, org: $('so').value, hero: $('sh').value, slogan: $('sg').value, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify } }, '已儲存'); return; }
-    if (t.id === 'csv') return downloadCsv();
+    if (t.id === 'csv' || t.id === 'csv2') return downloadCsv();
     if (t.id === 'kvx') { if (twice('kvx', t, '確定移除？')) act({ op: 'img', data: '' }, '已移除主視覺').then(function () { pollView(); }); return; }
     if (t.id === 'vsave') { act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, org: D.org, hero: D.hero, slogan: D.slogan, roster: D.roster, selfCheck: $('sc').checked, verify: $('vf').value } }, '已儲存報到設定'); return; }
     if (t.id === 'radd' || t.id === 'rrep') { var rows = parseRoster($('rt').value); if (!rows.length) return toast('請先貼上名單'); if (t.id === 'rrep' && !twice('rrep', t, '會把舊名單全部換掉，確定再按一次')) return;
       post({ a: 'admin', p: A.p, pw: A.pw, op: 'roster', mode: t.id === 'rrep' ? 'replace' : 'add', rows: rows }).then(function (x) { if (!x.ok) return toast(x.msg); toast('加入 ' + x.added + ' 人，名單共 ' + x.people.length + ' 人'); $('rt').value = ''; refresh(true); }); return; }
-    if (t.id === 'share') { copy('【' + D.title + '】主持人後台\n' + SITE + 'admin.html?p=' + d.id + '\n投票代號：' + d.id + '\n密碼：' + d.pass + '\n\n大螢幕：' + scrUrl + '\n投票頁：' + voteUrl + '\n\n用法：活動前把表演組名稱填好 → 大螢幕打開 → 表演結束按「開始投票」→ 時間到按「截止投票」→ 按「公布結果」大螢幕就會揭曉。', '已複製，可以貼到 LINE'); return; }
+    if (t.id === 'share') { copy('【' + D.title + '】主持人控制台\n' + SITE + 'host.html?p=' + d.id + '\n投票代號：' + d.id + '\n密碼：' + d.pass + '\n\n用法：\n1. 投影電腦打開控制台，按「打開大螢幕」投影出來\n2. 表演結束按「開始投票」\n3. 時間到按「截止投票」\n4. 按「公布結果」，大螢幕就會揭曉\n\n其他設定鈞衡舍都已經幫你弄好，不用動。' + (d.people && d.people.n ? '\n\n報到櫃台（工作人員用）：' + SITE + 'checkin.html?p=' + d.id : ''), '已複製，可以貼到 LINE'); return; }
     if (t.id === 'reset') { if (twice('reset', t, '會刪掉全部票數！確定再按一次')) act({ op: 'reset' }, '已清空，狀態回到「還沒開始」'); return; }
     if (t.id === 'del') { if (twice('del', t, '會刪掉這場和所有票！確定再按一次')) post({ a: 'del', pw: A.master, p: d.id }).then(function () { toast('已刪除'); A.p = ''; A.data = null; clearTimeout(A.timer); reloadList(); }); return; }
     if (t.id === 'lo') { A = { p: '', pw: '', master: '' }; saveSess(); loginView(); return; }
