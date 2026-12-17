@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>活動報名</title>
+<meta property="og:title" content="活動報名">
+<meta property="og:description" content="填姓名、手機，報名完成">
+<meta property="og:image" content="https://chunbalance.com/images/og-vote.jpg">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700;900&display=swap">
+<link rel="stylesheet" href="vote.css?v=1">
+<style>
+.top{background:linear-gradient(160deg,var(--red) 0%,var(--red2) 100%);color:#fff;padding:22px 18px 24px;text-align:center;border-bottom:4px solid var(--olive)}
+.hero .org{font-size:12px}.hero .ht{font-size:40px;margin-top:6px}.hero .sl{font-size:20px}.hero .dt{font-size:13px;padding:3px 14px;margin-top:8px}
+.top h1{font-size:20px;font-weight:900;margin-top:10px}
+main{max-width:520px;margin:0 auto;padding:16px 14px 30px}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+label{display:block;font-size:14px;font-weight:800;color:var(--ink);margin:14px 0 6px}
+label:first-child{margin-top:0}
+input,select{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:17px;background:#fffdf8;color:var(--ink)}
+.go{width:100%;margin-top:20px;padding:15px;border-radius:14px;background:linear-gradient(180deg,#c8172f,#9d0f23);color:#fff;font-size:18px;font-weight:900;letter-spacing:1px}
+.go[disabled]{opacity:.6}
+.tip{font-size:12.5px;color:var(--mute);margin-top:12px;line-height:1.6;text-align:center}
+.ok{text-align:center;padding:10px 0}
+.ok .big{font-size:56px}
+.ok h2{font-size:22px;font-weight:900;color:var(--red);margin-top:6px}
+.ok p{font-size:15px;color:var(--mute);margin-top:8px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="top"><div class="hero" id="hero"></div><h1 id="title">活動報名</h1></div>
+<main id="main"><div class="card" style="text-align:center"><div class="spin"></div>載入中…</div></main>
+<a class="brand" href="https://chunbalance.com/" target="_blank" rel="noopener"><img src="/icon-192.png" alt=""><div><b>活動投票系統・鈞衡舍 ChunBalance</b><span>身體平衡找馬克，站得穩才走的久</span></div></a>
+<div id="toast"></div>
+<script>
+var API = 'https://chun-hub.a89524005-e3c.workers.dev/vote';
+var P = ((location.search.match(/[?&]p=([a-z0-9-]{3,20})/i) || [])[1] || '').toLowerCase();
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+function toast(m) { var t = $('toast'); t.textContent = m; t.className = 'show'; clearTimeout(toast._t); toast._t = setTimeout(function () { t.className = ''; }, 2400); }
+function fmtDate(s) { if (!s) return ''; var t = new Date(s + 'T12:00:00'); return isNaN(t) ? s : s.replace(/-/g, '.') + ' ' + ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][t.getDay()]; }
+function msg(t) { $('main').innerHTML = '<div class="card ok"><p>' + esc(t) + '</p></div>'; }
+function done(name, again) {
+  $('main').innerHTML = '<div class="card ok"><div class="big">🎉</div><h2>' + esc(name) + '，' + (again ? '資料已更新' : '報名成功') + '！</h2><p>活動當天進場時，用手機掃報到處的 QR，<br>打自己的名字、輸入手機末 3 碼就完成報到。</p></div>';
+}
+if (!P) msg('網址少了活動代號，請跟主辦單位要正確的報名連結');
+else fetch(API + '?a=poll&p=' + P, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+  if (!d.ok) return msg(d.msg);
+  if (d.hero) { var h = $('hero'); h.className = 'hero on'; h.innerHTML = (d.org ? '<div class="org">' + esc(d.org) + '</div>' : '') + '<div class="ht">' + esc(d.hero) + '</div>' + (d.slogan ? '<div class="sl">' + esc(d.slogan) + '</div>' : '') + (d.date ? '<div class="dt">' + fmtDate(d.date) + '</div>' : ''); }
+  $('title').textContent = '活動報名'; document.title = (d.hero || d.title) + '・報名';
+  if (!d.signup) return msg('報名已經截止了，有問題請找主辦單位');
+  var g = d.groups || [];
+  $('main').innerHTML = '<form class="card" id="f">' +
+    '<label>姓名</label><input id="nm" maxlength="20" autocomplete="name" required>' +
+    '<label>手機</label><input id="tel" type="tel" inputmode="numeric" maxlength="12" autocomplete="tel" placeholder="09xxxxxxxx" required>' +
+    (g.length ? '<label>所屬分會</label><select id="grp" required><option value="">請選擇</option>' + g.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') + '</select>' : '') +
+    '<button class="go" id="go">送出報名</button>' +
+    '<p class="tip">手機只用來活動當天確認是你本人（末 3 碼），不會公開。</p></form>';
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault(); var b = $('go'); b.disabled = true; b.textContent = '送出中…';
+    fetch(API, { method: 'POST', body: JSON.stringify({ a: 'signup', p: P, name: $('nm').value, tel: $('tel').value, grp: g.length ? $('grp').value : '' }) }).then(function (r) { return r.json(); }).then(function (x) {
+      if (!x.ok) { toast(x.msg); b.disabled = false; b.textContent = '送出報名'; return; }
+      done(x.name, x.again);
+    }).catch(function () { toast('網路不穩，請再按一次'); b.disabled = false; b.textContent = '送出報名'; });
+  });
+}).catch(function () { msg('網路不穩，請重新整理'); });
+</script>
+<script src="help.js?v=6"></script>
+</body>
+</html>

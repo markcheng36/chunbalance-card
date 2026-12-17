@@ -1,18 +1,19 @@
 // 活動投票：每頁右上角「？說明」→ 這頁 2–3 句＋5 格流程（這頁亮起來）
 (function () {
   var page = (location.pathname.match(/\/vote\/([a-z]+)\.html$/) || [])[1] || 'index';
-  var FLOW = [['⚙️', '設定', 'admin'], ['🙋', '報到', 'index checkin'], ['▶', '開始投票', 'index screen'], ['⏹', '截止', 'screen'], ['🏆', '公布', 'screen']];
+  var FLOW = [['⚙️', '設定', 'admin'], ['📝', '報名', 'signup admin'], ['🙋', '報到', 'index checkin'], ['▶', '開始投票', 'index screen'], ['⏹', '截止', 'screen'], ['🏆', '公布', 'screen']];
   var PAGE = {
-    admin: ['⚙️ 設定後台', ['建場次、填表演組、貼名單', '按「傳給主辦」給主持人', '活動後下載紀錄']],
+    admin: ['⚙️ 設定後台', ['建場次、填表演組；名單用報名表或上傳 Excel', '按「傳給主辦」給主持人', '活動後下載紀錄']],
     checkin: ['🙋 報到櫃台', ['搜名字，點他處理', '沒帶手機：產生 QR 給他掃']],
     index: ['📱 投票', ['打名字＋手機末 3 碼報到', '開始後點一組，再按一次確認']],
+    signup: ['📝 報名表', ['填姓名、手機、分會就報名好了', '當天掃 QR、輸入手機末 3 碼報到']],
     screen: ['📺 大螢幕', ['從投影片點開連結就自動開始投票', '滑鼠移到左下按：截止 → 公布']]
   }[page];
   if (!PAGE) return;
   var css = document.createElement('style');
   css.textContent =
     '#vh-b{position:fixed;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:80;font:800 13px/1 -apple-system,"PingFang TC","Noto Sans TC",sans-serif;padding:8px 12px;border-radius:16px;background:rgba(255,255,255,.92);color:#5c0714;border:1px solid #e9d6b0;box-shadow:0 3px 12px rgba(0,0,0,.15)}' +
-    (page === 'index' ? '.top{padding-top:52px!important}' : '') + (page === 'screen' ? '#vh-b{right:auto;left:10px;opacity:.45}#vh-b:hover{opacity:1}:fullscreen #vh-b{display:none}' : '') +
+    (page === 'index' || page === 'signup' ? '.top{padding-top:52px!important}' : '') + (page === 'screen' ? '#vh-b{right:auto;left:10px;opacity:.45}#vh-b:hover{opacity:1}:fullscreen #vh-b{display:none}' : '') +
     '#vh,#vh *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}' +
     '#vh{position:fixed;inset:0;z-index:70;background:rgba(40,10,10,.45);display:none;align-items:flex-end;justify-content:center}' +
     '#vh.on{display:flex}' +
