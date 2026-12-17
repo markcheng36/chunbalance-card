@@ -526,15 +526,14 @@ async function voteRun(db, b) {
     const me = await vPerson(db, P.id, v); if (me) return { ok: true, me: { name: me.name, grp: me.grp || '' } };
     const who = await db.prepare('SELECT * FROM vote_people WHERE poll=? AND pid=?').bind(P.id, s_(b.pid)).first();
     if (!who) return { ok: false, msg: '名單裡找不到這個人' };
-    if (who.voter) return { ok: false, staff: true, msg: '「' + who.name + '」已經報到過了。如果是你本人，請找報到人員協助' };
     if ((who.fail || 0) >= 5) return { ok: false, staff: true, msg: '輸入錯太多次了，請找報到人員協助' };
     const code = s_(b.code).replace(/\s/g, '');
     let good = true;
     if (P.d.verify === 'tel') { if (!who.tel) return { ok: false, staff: true, msg: '名單上沒有你的手機號碼，請找報到人員協助' }; good = code.length === 3 && who.tel.slice(-3) === code; }
     else if (P.d.verify === 'grp') good = !!code && s_(who.grp).toLowerCase() === code.toLowerCase();
     if (!good) { await db.prepare('UPDATE vote_people SET fail=COALESCE(fail,0)+1 WHERE poll=? AND pid=?').bind(P.id, who.pid).run(); return { ok: false, msg: P.d.verify === 'tel' ? '手機末 3 碼不對，請再試一次' : '桌號／組別不對，請再試一次' }; }
-    const r = await db.prepare("UPDATE vote_people SET voter=?, token='', at=?, how='self' WHERE poll=? AND pid=? AND voter=''").bind(v, now_(), P.id, who.pid).run();
-    if (!r.meta.changes) return { ok: false, staff: true, msg: '剛剛有人搶先報到了這個名字，請找報到人員協助' };
+    // 已報到過、換了瀏覽器或手機（例如報到用 LINE 掃、投票用相機掃）：末 3 碼對就移到這支手機。票算在人身上，不會多一票
+    await db.prepare("UPDATE vote_people SET voter=?, token='', at=CASE WHEN voter='' THEN ? ELSE at END, how=CASE WHEN voter='' THEN 'self' ELSE how END, fail=0 WHERE poll=? AND pid=?").bind(v, now_(), P.id, who.pid).run();
     return { ok: true, me: { name: who.name, grp: who.grp || '' } };
   }
   if (a === 'bind') {

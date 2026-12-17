@@ -169,14 +169,14 @@ function find() {
   fetch(API + '?a=find&p=' + P + '&q=' + encodeURIComponent(q), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (x) {
     if (S.q !== q) return; S.found = x.list || [];
     if (S.who && !S.found.some(function (y) { return y.pid === S.who.pid; })) S.who = null;
-    if (S.found.length === 1 && !S.found[0].bound) S.who = S.found[0];
+    if (S.found.length === 1) S.who = S.found[0];
     drawFound(); ckPanel();
   });
 }
 function drawFound() {
   var el = $('res'); if (!el) return;
   el.innerHTML = !S.q ? '' : S.found.length ? S.found.map(function (x) {
-    return '<button class="who' + (S.who && S.who.pid === x.pid ? ' on' : '') + '" data-pid="' + esc(x.pid) + '"' + (x.bound ? ' disabled' : '') + '><b>' + esc(x.name) + '</b><span>' + (x.bound ? '已報到' : esc(x.grp)) + '</span></button>';
+    return '<button class="who' + (S.who && S.who.pid === x.pid ? ' on' : '') + '" data-pid="' + esc(x.pid) + '"' + '><b>' + esc(x.name) + '</b><span>' + (x.bound ? '已報到・本人可重新確認' : esc(x.grp)) + '</span></button>';
   }).join('') : '<p class="hint" style="margin-top:14px">名單裡找不到，換個字試試，或請報到人員協助</p>';
 }
 function ckPanel() {
