@@ -215,7 +215,16 @@ function pollView() {
     if (t.id === 'vsave') { act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, org: D.org, hero: D.hero, slogan: D.slogan, roster: D.roster, selfCheck: $('sc').checked, verify: $('vf').value } }, '已儲存報到設定'); return; }
     if (t.id === 'radd' || t.id === 'rrep') { var rows = parseRoster($('rt').value); if (!rows.length) return toast('請先貼上名單'); if (t.id === 'rrep' && !twice('rrep', t, '會把舊名單全部換掉，確定再按一次')) return;
       post({ a: 'admin', p: A.p, pw: A.pw, op: 'roster', mode: t.id === 'rrep' ? 'replace' : 'add', rows: rows }).then(function (x) { if (!x.ok) return toast(x.msg); toast('加入 ' + x.added + ' 人，名單共 ' + x.people.length + ' 人'); $('rt').value = ''; refresh(true); }); return; }
-    if (t.id === 'share') { copy('【' + D.title + '】投票環節（投影片連結）\n' + scrUrl + '\n（這個網址只給操作簡報的人，不要給來賓）\n\n用法：\n1. 把上面網址做成投影片的連結\n2. 投票環節點開連結：自動開始投票，畫面即時顯示各組票數\n3. 時間到，滑鼠移到左下按「截止」→ 再按「公布結果」\n\n其他設定鈞衡舍都已經幫你弄好，不用動。' + (d.people && d.people.n ? '\n\n報到櫃台（工作人員用）：' + SITE + 'checkin.html?p=' + d.id : ''), '已複製，可以貼到 LINE'); return; }
+    if (t.id === 'share') {   // 給主辦的完整訊息（貼 LINE）：報名 → 報到 → 投票環節
+      var nm = D.hero ? D.hero + (D.slogan ? '・' + D.slogan : '') : D.title, E = D.ev || {}, ck = SITE + 'checkin.html?p=' + d.id, L = [];
+      L.push('【' + nm + '】活動報名＆投票系統');
+      if (D.date || E.time || E.place) L.push((D.date ? D.date.replace(/-/g, '/') + ' ' : '') + (E.time || '') + (E.place ? '｜' + E.place : ''));
+      L.push('', '① 活動報名（請轉發到各分會群組）', D.signup ? SITE + 'signup.html?p=' + d.id : '（報名表還沒開放，開放後再傳一次）');
+      L.push('', '② 當天報到・投票（給來賓，印在報到處和桌卡）', voteUrl, '來賓掃碼 → 打名字 → 輸入手機末 3 碼就報到好了，之後用同一支手機投票。');
+      L.push('', '③ 報到櫃台（工作人員用）', ck, '登入：代號 ' + d.id + '　密碼 ' + d.pass, '可以查誰還沒到、幫沒帶手機的人報到；「顯示入口 QR」可以直接給來賓掃。');
+      L.push('', '④ 投票環節（只給操作簡報的人，不要給來賓）', scrUrl, '把這個網址做成投影片連結 → 投票環節點開就自動開始，畫面即時跑各組票數 → 時間到滑鼠移到左下按「截止」→「公布結果」揭曉。');
+      L.push('', '其他設定鈞衡舍都已經幫你弄好，有問題直接找馬克。');
+      copy(L.join('\n'), '已複製，可以貼到 LINE'); return; }
     if (t.id === 'reset') { if (twice('reset', t, '會刪掉全部票數！確定再按一次')) act({ op: 'reset' }, '已清空，狀態回到「還沒開始」'); return; }
     if (t.id === 'del') { if (twice('del', t, '會刪掉這場和所有票！確定再按一次')) post({ a: 'del', pw: A.master, p: d.id }).then(function () { toast('已刪除'); A.p = ''; A.data = null; clearTimeout(A.timer); reloadList(); }); return; }
     if (t.id === 'lo') { A = { p: '', pw: '', master: '' }; saveSess(); loginView(); return; }
