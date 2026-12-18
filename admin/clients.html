@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>客戶名片紀錄｜鈞衡舍 ChunBalance</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+:root{--red:#cf2030;--ink:#2e2a27;--mute:#8a8178;--line:#e4dccd;--soft:#efe9de;--olive:#7e9150;--olive-soft:#eef1e4;--cream:#f7f3ec;--gold:#b08a3e}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--cream);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;-webkit-tap-highlight-color:transparent;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+a,button,.chip,.tag{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+header{background:#fffdf9;border-bottom:3px solid var(--olive);padding:14px 16px 12px;display:flex;align-items:center;gap:12px}
+header img{height:40px;width:auto}
+header h1{font-size:19px;font-weight:900;letter-spacing:1px}
+header p{font-size:12.5px;color:var(--mute);margin-top:2px}
+main{max-width:620px;margin:0 auto;padding:6px 14px 20px}
+section{margin-top:18px}
+section h2{font-size:14px;font-weight:900;color:var(--olive);letter-spacing:1px;margin:0 2px 8px;display:flex;align-items:center;gap:6px}
+section h2 small{font-weight:600;color:var(--mute);font-size:12px;letter-spacing:0}
+.list{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--soft);color:inherit;text-decoration:none}
+.item:first-child{border-top:0}
+.item:active{background:var(--soft)}
+.ic{flex:0 0 38px;height:38px;border-radius:10px;background:var(--olive-soft);display:flex;align-items:center;justify-content:center;font-size:20px}
+.tx{flex:1;min-width:0}
+.tx b{display:block;font-size:15.5px;font-weight:800}
+.tx span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.45}
+.tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.tag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:8px;background:var(--soft);color:var(--mute)}
+.tag.pw{background:#fbecec;color:var(--red)}
+.tag.ext{background:#eaf0f7;color:#3d6390}
+.tag.old{background:#eee;color:#999}
+.go{color:#c9c0b3;font-size:18px}
+.empty{text-align:center;color:var(--mute);font-size:14px;padding:30px 0}
+.note{font-size:12px;color:var(--mute);line-height:1.6;margin:22px 4px 0}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fffdf9;border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;overflow-x:auto;z-index:5}
+.chip{flex-shrink:0;font-size:14px;font-weight:800;padding:9px 14px;border-radius:20px;background:#fff;border:1px solid var(--line);color:var(--mute)}
+.chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.row{display:flex;align-items:stretch;border-top:1px solid var(--soft)}
+.row:first-child{border-top:0}
+.row .item{flex:1;min-width:0;border-top:0}
+.cp{flex:0 0 48px;border:0;border-left:1px solid var(--soft);background:#fff;color:var(--mute);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.cp:active,.cp.ok{background:var(--olive-soft);color:var(--olive)}
+#toast{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);background:rgba(46,42,39,.92);color:#fff;font-size:14px;font-weight:700;padding:9px 16px;border-radius:20px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+footer{text-align:center;font-size:12px;color:var(--mute);margin:26px 0 6px}
+.card{display:flex;gap:12px;padding:12px 14px;border-top:1px solid var(--soft);align-items:flex-start}
+.card:first-child{border-top:0}
+.th{flex:0 0 64px;height:64px;border-radius:10px;background:var(--soft) center/cover no-repeat}
+.card .tx b{font-size:16px}
+.meta{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.5}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.acts a,.acts button{font-size:12.5px;font-weight:800;padding:6px 10px;border-radius:16px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none}
+.acts .pri{background:var(--olive);border-color:var(--olive);color:#fff}
+.sum{font-size:13px;color:var(--mute);margin:14px 4px 0}
+.back{display:inline-block;margin:12px 4px 0;font-size:13px;font-weight:800;color:var(--olive);text-decoration:none}
+</style>
+</head>
+<body>
+<header>
+  <img src="/images/logo.png" alt="鈞衡舍" onerror="this.style.display='none'">
+  <div><h1>客戶名片紀錄</h1><p>所有用名片製作頁做好、已上線的客戶名片</p></div>
+</header>
+<main>
+<a class="back" href="/admin/">‹ 回管理中心</a>
+<p class="sum" id="sum">讀取中…</p>
+<section><h2>🪪 客戶名片</h2><div class="list" id="list"><p class="empty">讀取中…</p></div></section>
+<section><h2>👤 馬克自己的</h2><div class="list" id="own"></div></section>
+<p class="note">名單會自動更新：客戶的名片資料夾放進網站 clients/ 之後，這頁就會出現，不用手動登記。<br>「分享連結」要在 LINE 裡打開才能傳名片；要幫客人改名片：按「下載資料檔」，再到名片製作頁按「匯入舊資料」。</p>
+</main>
+<footer>讓平衡，成為身體最自在的歸屬。</footer>
+<script>
+var OWN={'chunbalance':'馬克的名片','chunbalance-bni':'馬克的名片（BNI 版）'};
+var LIFF='https://liff.line.me/2013001793-35YXoAR5?c=';
+var API='https://api.github.com/repos/markcheng36/chunbalance-card/';
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function copyTxt(t){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);return new Promise(function(ok,no){var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){no(e)}document.body.removeChild(a)})}
+function toast(m){var t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.className='show';clearTimeout(toast._t);toast._t=setTimeout(function(){t.className=''},1600)}
+function j(u){return fetch(u,{cache:'no-store'}).then(function(r){if(!r.ok)throw r.status;return r.json()})}
+function fmt(d){if(!d)return '';var x=new Date(d);return x.getFullYear()+'/'+(x.getMonth()+1)+'/'+x.getDate()}
+function load(slug){
+  var base='/clients/'+slug+'/';
+  return Promise.all([
+    j(base+'card.json').catch(function(){return null}),
+    j(base+'data.json').catch(function(){return null}),
+    j(API+'commits?path=clients/'+slug+'&per_page=100').catch(function(){return []})
+  ]).then(function(r){
+    var c=r[0]||{},d=r[1]||{},cm=r[2]||[];
+    var img=c.cards&&c.cards[0]&&c.cards[0].image||'';
+    return {slug:slug,img:img,name:d.name||'',brand:d.brand||'',title:d.title||'',
+      first:cm.length?cm[cm.length-1].commit.author.date:'',last:cm.length?cm[0].commit.author.date:'',hasData:!!r[1]};
+  });
+}
+function row(x){
+  var name=OWN[x.slug]||x.name||x.slug;
+  var sub=[x.brand,x.title].filter(Boolean).join('・');
+  var meta='代號 '+esc(x.slug)+(x.first?'　上線 '+fmt(x.first):'')+(x.last&&fmt(x.last)!==fmt(x.first)?'　最後修改 '+fmt(x.last):'');
+  var share=LIFF+encodeURIComponent(x.slug);
+  return '<div class="card"><div class="th" style="background-image:url(\''+esc(x.img)+'\')"></div><div class="tx"><b>'+esc(name)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'<div class="meta">'+meta+'</div><div class="acts">'+
+    '<button class="pri" type="button" data-cp="'+esc(share)+'">複製分享連結</button>'+
+    '<a href="'+esc(share)+'" target="_blank" rel="noopener">分享連結 ↗</a>'+
+    '<a href="/clients/'+esc(x.slug)+'/share.html" target="_blank" rel="noopener">名片頁 ↗</a>'+
+    (x.hasData?'<a href="/clients/'+esc(x.slug)+'/data.json" download="data_'+esc(x.slug)+'.json">下載資料檔</a>':'')+
+    '</div></div></div>';
+}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-cp]');if(!b)return;var u=b.getAttribute('data-cp');copyTxt(u).then(function(){toast('已複製分享連結')},function(){window.prompt('長按複製',u)})});
+j(API+'contents/clients').then(function(list){
+  var slugs=list.filter(function(f){return f.type==='dir'}).map(function(f){return f.name});
+  return Promise.all(slugs.map(load));
+}).then(function(all){
+  var cl=all.filter(function(x){return !OWN[x.slug]}).sort(function(a,b){return (b.first||'').localeCompare(a.first||'')});
+  var own=all.filter(function(x){return OWN[x.slug]});
+  document.getElementById('sum').textContent='目前共有 '+cl.length+' 位客戶的名片上線（新的在上面）';
+  document.getElementById('list').innerHTML=cl.length?cl.map(row).join(''):'<p class="empty">還沒有客戶名片</p>';
+  document.getElementById('own').innerHTML=own.map(row).join('');
+}).catch(function(){
+  document.getElementById('sum').textContent='讀不到名單，請稍後重新整理（GitHub 每小時有讀取次數限制）。';
+  document.getElementById('list').innerHTML='<p class="empty">讀取失敗</p>';
+});
+</script>
+</body>
+</html>
