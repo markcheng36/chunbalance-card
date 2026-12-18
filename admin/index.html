@@ -21,9 +21,13 @@ header img{height:40px;width:auto}
 header h1{font-size:19px;font-weight:900;letter-spacing:1px}
 header p{font-size:12.5px;color:var(--mute);margin-top:2px}
 main{max-width:620px;margin:0 auto;padding:6px 14px 20px}
-section{margin-top:18px}
-section h2{font-size:14px;font-weight:900;color:var(--olive);letter-spacing:1px;margin:0 2px 8px;display:flex;align-items:center;gap:6px}
-section h2 small{font-weight:600;color:var(--mute);font-size:12px;letter-spacing:0}
+section{margin-top:26px}
+.gh{display:flex;align-items:center;gap:10px;margin:0 2px 10px}
+.gh .gi{flex:0 0 34px;height:34px;border-radius:10px;background:var(--olive);display:flex;align-items:center;justify-content:center;font-size:18px}
+.gh .gt{flex:1;min-width:0}
+.gh h2{font-size:17px;font-weight:900;color:var(--ink);letter-spacing:1px;line-height:1.3}
+.gh p{font-size:12px;color:var(--mute);margin-top:1px;line-height:1.4}
+.gh em{flex-shrink:0;font-style:normal;white-space:nowrap;font-size:12px;font-weight:800;background:var(--olive-soft);color:var(--olive);padding:3px 9px;border-radius:10px}
 .list{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
 .item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--soft);color:inherit;text-decoration:none}
 .item:first-child{border-top:0}
@@ -56,7 +60,6 @@ footer{text-align:center;font-size:12px;color:var(--mute);margin:26px 0 6px}
 .sum b{display:block;font-size:22px;font-weight:900;color:var(--olive)}
 .sum span{font-size:11.5px;color:var(--mute);font-weight:700}
 .xall{display:block;margin:10px auto 0;font-size:13px;font-weight:800;color:var(--olive);padding:6px 12px}
-section h2 em{font-style:normal;white-space:nowrap;flex-shrink:0;font-size:11.5px;font-weight:800;background:var(--olive-soft);color:var(--olive);padding:1px 7px;border-radius:8px}
 .tg{display:flex;align-items:center;gap:6px;width:100%;padding:8px 14px 8px 64px;border-top:1px dashed var(--soft);font-size:13px;font-weight:800;color:var(--olive);text-align:left;background:#fcfbf7}
 .tg span{display:inline-block;width:12px}
 .kids{background:#faf8f3;border-top:1px solid var(--soft)}
@@ -77,7 +80,7 @@ section h2 em{font-style:normal;white-space:nowrap;flex-shrink:0;font-size:11.5p
 <script>
 // 這頁只放連結，不放任何密碼或 key。需要密碼的頁面會自己要你輸入。
 var GROUPS = [
-  {"id":"chun","short":"鈞衡舍","name":"鈞衡舍（官網・預約・場地費結算）","icon":"🌿", "items": [
+  {"id":"chun","short":"鈞衡舍","name":"鈞衡舍","icon":"🌿","note":"官網・預約系統・場地費結算", "items": [
     ["🏡", "鈞衡舍官網", "官網上方選單和頁尾的頁面都在底下", "/", [], [
       ["💆", "服務與價格", "", "/services.html", []],
       ["🌿", "關於鈞衡舍", "", "/about.html", []],
@@ -97,12 +100,12 @@ var GROUPS = [
       ["💰", "場地費結算（舊網頁版）", "現在改用試算表＋捷徑，這頁不再更新", "/fee.html", ["舊版"]]
     ]]
   ]},
-  {"id":"card","short":"名片","name":"我的電子名片與 BNI 頁面","icon":"🪪","note":"LINE 分享連結要在 LINE 裡打開", "items": [
-    ["🪪", "LINE 滿版名片（分享連結）", "在 LINE 裡打開，一鍵傳給朋友", "https://liff.line.me/2013001793-35YXoAR5?c=chunbalance", ["LINE"], [
+  {"id":"card","short":"名片","name":"電子名片與 BNI 頁面","icon":"🪪","note":"LINE 分享連結要在 LINE 裡打開", "items": [
+    ["🪪", "LINE 滿版名片", "分享連結：在 LINE 裡打開，一鍵傳給朋友", "https://liff.line.me/2013001793-35YXoAR5?c=chunbalance", ["LINE"], [
       ["🖼", "滿版名片頁", "分享連結背後的名片頁", "/share-full.html", []],
       ["🗂", "舊版多頁名片", "舊的 LINE 多頁訊息名片，保留可用", "/share.html", []]
     ]],
-    ["🤝", "LINE 滿版名片 BNI 版（分享連結）", "在 LINE 裡打開，傳給 BNI 夥伴", "https://liff.line.me/2013001793-35YXoAR5?c=chunbalance-bni", ["LINE"], [
+    ["🤝", "LINE 滿版名片（BNI 版）", "分享連結：在 LINE 裡打開，傳給 BNI 夥伴", "https://liff.line.me/2013001793-35YXoAR5?c=chunbalance-bni", ["LINE"], [
       ["🖼", "滿版名片頁（BNI 版）", "", "/share-bni-full.html", []],
       ["🗂", "舊版多頁名片（BNI 版）", "", "/share-bni.html", []]
     ]],
@@ -119,7 +122,7 @@ var GROUPS = [
       ["✏", "AI 代邀編輯（舊版 6 情境）", "舊的情境編輯頁，新版請用「AI 代邀設定」", "/ai-invite/edit.html", ["舊版","密碼"]]
     ]]
   ]},
-  {"id":"games","short":"遊戲間","name":"遊戲間與互動頁","icon":"🎮","note":"技術遊戲＝體驗馬克服務的入口", "items": [
+  {"id":"games","short":"遊戲間","name":"遊戲間","icon":"🎮","note":"技術遊戲＝體驗馬克服務的入口", "items": [
     ["🎮", "鈞衡舍遊戲間", "所有技術遊戲都從這裡進", "/games.html", [], [
       ["♨", "溫泉蛋闖關", "", "/onsen.html", []],
       ["🦟", "打蚊子大作戰", "", "/mosquito.html", []],
@@ -135,7 +138,7 @@ var GROUPS = [
     ]],
     ["🗺", "身體整合地圖", "經絡、董氏穴位、肌肉分層", "/body-map.html", []]
   ]},
-  {"id":"wuyi","short":"武醫","name":"武醫北區（公益）","icon":"🥋","note":"正式站", "items": [
+  {"id":"wuyi","short":"武醫","name":"武醫北區","icon":"🥋","note":"公益・官網和現場工具", "items": [
     ["🥋", "武醫北區官網", "官網上方選單的頁面都在底下", "https://wuyi-taiwan.github.io/north/", [], [
       ["🏛", "關於我們", "", "https://wuyi-taiwan.github.io/north/about.html", []],
       ["🤲", "我們在做什麼", "", "https://wuyi-taiwan.github.io/north/what-we-do.html", []],
@@ -161,7 +164,7 @@ var GROUPS = [
       ["🎲", "守護日配對抽籤", "志工和被調整的人一對一抽籤", "https://wuyi-taiwan.github.io/north/tools/pair.html", []]
     ]]
   ]},
-  {"id":"ops","short":"開通客戶","name":"分會小幫手・開通客戶（只有馬克）","icon":"🛠","note":"用 chunbalance 的密碼登入", "items": [
+  {"id":"ops","short":"開通客戶","name":"開通客戶","icon":"🛠","note":"只有馬克用・chunbalance 密碼登入", "items": [
     ["🏢", "分會管理", "分會版：開新分會、方案、到期日、管理者密碼、邀請函啟用碼；「傳給主席」文字含操作說明網址", "/me/chapters.html", ["密碼"], [
       ["🔑", "邀請函啟用碼（舊試算表）", "已搬到「分會管理」，這份只是備份", "https://docs.google.com/spreadsheets/d/13Xy5yru8LCEjGS5cAr1ugaeCgtm4z7O_mZjwTBF2Cdk/edit", ["舊版","Google 試算表"]]
     ]],
@@ -170,7 +173,7 @@ var GROUPS = [
       ["🪪", "電子名片製作（管理模式）", "幫客人做滿版名片；管理模式才看得到分享連結", "/card-maker.html?login=admin", []]
     ]]
   ]},
-  {"id":"bni","short":"分會版","name":"分會版・大恆白金分會","icon":"🤝","note":"其他分會網址後面加 ?c=代號", "items": [
+  {"id":"bni","short":"分會版","name":"分會版","icon":"🤝","note":"大恆白金分會・其他分會網址加 ?c=代號", "items": [
     ["🧭", "分會工具網站", "傳給全體會員；底下的頁面都從這裡進", "/hub/", [], [
       ["📷", "會員上傳 KPI", "會員每週上傳 BNI App 截圖", "/kpi/", []],
       ["🏆", "小組排名", "本週／本月小組競賽排行榜", "/kpi/rank.html", []],
@@ -183,7 +186,7 @@ var GROUPS = [
       ["🎁", "專講抽獎", "依引薦加權抽專講禮物、來賓抽獎", "/kpi/draw.html", ["密碼"]]
     ]]
   ]},
-  {"id":"vote","short":"活動投票","name":"活動投票（春酒表演票選等）","icon":"🗳","note":"代號空白＋chunbalance 密碼＝看全部場次、開新投票", "items": [
+  {"id":"vote","short":"活動投票","name":"活動投票","icon":"🗳","note":"春酒表演票選等・代號空白＋密碼看全部場次", "items": [
     ["⚙️", "活動投票設定（chunbalance.com/vote）", "開新場次、表演組、報名表、報到名單、投影片連結、投票紀錄下載；每場的所有網址都在這裡複製", "/vote/", ["密碼"], [
       ["🗳", "投票頁", "網址要加場次代號 ?p=…，從設定頁複製最方便", "/vote/", ["要場次代號"]],
       ["📝", "報名表", "網址要加場次代號 ?p=…，從設定頁複製最方便", "/vote/signup.html", ["要場次代號"]],
@@ -191,13 +194,13 @@ var GROUPS = [
       ["🙋", "報到控制台", "工作人員用：報到率、名單外的人、換手機、入口 QR", "/vote/checkin.html", ["密碼"]]
     ]]
   ]},
-  {"id":"me","short":"個人版","name":"個人版・馬克自己的","icon":"👤", "items": [
+  {"id":"me","short":"個人版","name":"個人版","icon":"👤","note":"馬克自己的名片、GAINS、AI 代邀", "items": [
     ["🏠", "我的個人版首頁", "馬克自己的名片、GAINS、AI 代邀入口", "/me/?u=chunbalance", [], [
       ["📝", "修改我的 GAINS", "改完 chunbalance.com/gains.html 就會更新", "/me/gains-edit.html?u=chunbalance", ["密碼"]],
       ["💌", "AI 代邀設定", "新增／編輯我的邀約情境", "/me/invite.html?u=chunbalance", []]
     ]]
   ]},
-  {"id":"sell","short":"介紹說明","name":"介紹頁與操作說明","icon":"📖","note":"可以直接傳給客人、主席、會員", "items": [
+  {"id":"sell","short":"介紹說明","name":"介紹與說明","icon":"📖","note":"可以直接傳給客人、主席、會員", "items": [
     ["🧭", "分會小幫手 介紹頁", "給主席看的功能介紹＋價格", "/helper/", [], [
       ["👤", "個人版 介紹頁", "給 BNI 會員看的名片＋GAINS＋AI 代邀介紹＋價格", "/helper/me/", []]
     ]],
@@ -236,7 +239,7 @@ function render(){
   GROUPS.forEach(function(g){
     if(cur!=='all'&&cur!==g.id)return;
     var n=cnt(g);
-    h+='<section><h2>'+g.icon+' '+esc(g.name)+' <em>'+n[0]+(n[1]?'＋'+n[1]:'')+'</em>'+(g.note?' <small>'+esc(g.note)+'</small>':'')+'</h2><div class="list">';
+    h+='<section><div class="gh"><div class="gi">'+g.icon+'</div><div class="gt"><h2>'+esc(g.name)+'</h2>'+(g.note?'<p>'+esc(g.note)+'</p>':'')+'</div><em>'+n[0]+' 項'+(n[1]?'・子頁 '+n[1]:'')+'</em></div><div class="list">';
     g.items.forEach(function(it,i){
       h+=rowHtml(it);
       var ch=it[5];
