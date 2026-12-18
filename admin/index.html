@@ -82,37 +82,41 @@ var GROUPS = [
       ["💆", "服務與價格", "", "/services.html", []],
       ["🌿", "關於鈞衡舍", "", "/about.html", []],
       ["📍", "地點與預約", "", "/contact.html", []],
-      ["📅", "線上預約", "客人自己選時段預約", "/book.html", []],
-      ["🌐", "網頁名片", "", "/card.html", []],
+      ["🙋", "客人預約頁", "傳給客人自己選時段", "/book.html", []],
+      ["🌐", "網頁名片", "網頁版電子名片", "/card.html", []],
       ["🔒", "隱私權政策", "頁尾", "/privacy.html", []],
       ["📜", "服務條款", "頁尾", "/terms.html", []]
     ]],
     ["📅", "預約系統", "後台：開關時段、看預約、行事曆同步", "/book-admin.html", ["密碼"], [
       ["🙋", "客人預約頁", "傳給客人自己選時段", "/book.html", []],
       ["🔄", "行事曆同步確認", "iPhone 捷徑送來的行事曆變動，在這裡確認", "/book-admin.html#sync", ["密碼"]],
-      ["📊", "預約試算表（備份資料）", "", "https://docs.google.com/spreadsheets/d/1UjkJo-Rpv-0elWM8GnCdkIG67Owb5p4hzWX5BLlOK_Q/edit", ["Google 試算表"]]
+      ["📊", "預約試算表（備份資料）", "", "https://docs.google.com/spreadsheets/d/1UjkJo-Rpv-0elWM8GnCdkIG67Owb5p4hzWX5BLlOK_Q/edit", ["Google 試算表"]],
+      ["📅", "預約後台（舊預覽版）", "當初的示意畫面，不會存資料", "/book-admin-preview.html", ["舊版"]]
     ]],
     ["💰", "場地費結算系統", "行事曆＋捷徑自動記錄；對帳圖從試算表的 Apps Script 網址開", "https://docs.google.com/spreadsheets/d/1-iC5yEgmLQjdmzxrSm7-QPivpP8GMJnHtCqO6rBz-bM/edit", ["Google 試算表"], [
       ["💰", "場地費結算（舊網頁版）", "現在改用試算表＋捷徑，這頁不再更新", "/fee.html", ["舊版"]]
     ]]
   ]},
   {"id":"card","short":"名片","name":"我的電子名片與 BNI 頁面","icon":"🪪","note":"LINE 分享連結要在 LINE 裡打開", "items": [
-    ["🪪", "LINE 滿版名片（分享連結）", "在 LINE 裡打開，一鍵傳給朋友", "https://liff.line.me/2013001793-35YXoAR5?c=chunbalance", ["LINE"]],
-    ["🤝", "LINE 滿版名片 BNI 版（分享連結）", "在 LINE 裡打開，傳給 BNI 夥伴", "https://liff.line.me/2013001793-35YXoAR5?c=chunbalance-bni", ["LINE"]],
-    ["🖼", "滿版名片頁", "", "/share-full.html", []],
-    ["🖼", "滿版名片頁（BNI 版）", "", "/share-bni-full.html", []],
-    ["🗂", "舊版多頁名片", "舊的 LINE 多頁訊息名片，保留可用", "/share.html", []],
-    ["🗂", "舊版多頁名片（BNI 版）", "", "/share-bni.html", []],
-    ["🌐", "網頁名片", "網頁版電子名片", "/card.html", []],
-    ["📄", "GAINS 個人網頁", "BNI 專用，官網不連過來", "/gains.html", []],
-    ["❓", "你有多認識馬克？", "BNI 專用小測驗", "/quiz.html", []],
+    ["🪪", "LINE 滿版名片（分享連結）", "在 LINE 裡打開，一鍵傳給朋友", "https://liff.line.me/2013001793-35YXoAR5?c=chunbalance", ["LINE"], [
+      ["🖼", "滿版名片頁", "分享連結背後的名片頁", "/share-full.html", []],
+      ["🗂", "舊版多頁名片", "舊的 LINE 多頁訊息名片，保留可用", "/share.html", []]
+    ]],
+    ["🤝", "LINE 滿版名片 BNI 版（分享連結）", "在 LINE 裡打開，傳給 BNI 夥伴", "https://liff.line.me/2013001793-35YXoAR5?c=chunbalance-bni", ["LINE"], [
+      ["🖼", "滿版名片頁（BNI 版）", "", "/share-bni-full.html", []],
+      ["🗂", "舊版多頁名片（BNI 版）", "", "/share-bni.html", []]
+    ]],
+    ["📄", "GAINS 個人網頁", "BNI 專用，官網不連過來", "/gains.html", [], [
+      ["❓", "你有多認識馬克？", "BNI 專用小測驗（GAINS 頁有連過去）", "/quiz.html", []]
+    ]],
     ["💬", "AI 代邀小幫手", "各種情境的 AI 代邀頁", "/ai-invite/", [], [
       ["🤝", "BNI 早餐會", "", "/ai-invite/bni.html", []],
       ["☕", "BNI 121", "", "/ai-invite/121.html", []],
       ["💆", "調身體", "", "/ai-invite/body.html", []],
       ["💕", "約會", "", "/ai-invite/date.html", []],
       ["🛍", "市集", "", "/ai-invite/market.html", []],
-      ["🙋", "守護日志工", "", "/ai-invite/volunteer.html", []]
+      ["🙋", "守護日志工", "", "/ai-invite/volunteer.html", []],
+      ["✏", "AI 代邀編輯（舊版 6 情境）", "舊的情境編輯頁，新版請用「AI 代邀設定」", "/ai-invite/edit.html", ["舊版","密碼"]]
     ]]
   ]},
   {"id":"games","short":"遊戲間","name":"遊戲間與互動頁","icon":"🎮","note":"技術遊戲＝體驗馬克服務的入口", "items": [
@@ -138,52 +142,65 @@ var GROUPS = [
       ["📆", "志工守護日（活動）", "", "https://wuyi-taiwan.github.io/north/events.html", []],
       ["📞", "聯絡我們", "", "https://wuyi-taiwan.github.io/north/contact.html", []]
     ]],
+    ["🩺", "義整活動工具", "義整當天用的簽到和流程", "", [], [
+      ["📝", "義整簽到簿", "老師／來調整的人", "https://wuyi-taiwan.github.io/north/tools/signin.html", []],
+      ["📝", "簽到表（義整）", "", "https://wuyi-taiwan.github.io/north/tools/signin-charity.html", []],
+      ["⏱", "現場時間流程（義整）", "", "https://wuyi-taiwan.github.io/north/tools/flow-charity.html", []]
+    ]],
+    ["🌱", "大健康體驗會工具", "體驗會的宣傳、簽到、流程", "", [], [
+      ["📰", "大健康體驗會 DM 產生器", "", "https://wuyi-taiwan.github.io/north/tools/dm.html", []],
+      ["📰", "大健康體驗會 DM 產生器（BNI 版）", "", "https://wuyi-taiwan.github.io/north/tools/dm-bni.html", []],
+      ["📝", "簽到表（大健康體驗會）", "", "https://wuyi-taiwan.github.io/north/tools/signin-experience.html", []],
+      ["⏱", "現場時間流程（大健康體驗會）", "", "https://wuyi-taiwan.github.io/north/tools/flow-experience.html", []],
+      ["🧭", "現場三站（大健康體驗會）", "", "https://wuyi-taiwan.github.io/north/tools/stations.html", []],
+      ["📘", "體驗會手禮", "結構X獵人", "https://wuyi-taiwan.github.io/north/tools/handbook.html", []]
+    ]],
     ["🎫", "優惠券產生器", "含抽獎券", "https://wuyi-taiwan.github.io/north/tools/coupon.html", []],
-    ["📰", "大健康體驗會 DM 產生器", "", "https://wuyi-taiwan.github.io/north/tools/dm.html", []],
-    ["📰", "大健康體驗會 DM 產生器（BNI 版）", "", "https://wuyi-taiwan.github.io/north/tools/dm-bni.html", []],
     ["🎁", "專講抽獎", "實體券號抽獎", "https://wuyi-taiwan.github.io/north/tools/draw.html", []],
-    ["📝", "義整簽到簿", "老師／來調整的人", "https://wuyi-taiwan.github.io/north/tools/signin.html", []],
-    ["📝", "簽到表（義整）", "", "https://wuyi-taiwan.github.io/north/tools/signin-charity.html", []],
-    ["📝", "簽到表（大健康體驗會）", "", "https://wuyi-taiwan.github.io/north/tools/signin-experience.html", []],
-    ["⏱", "現場時間流程（義整）", "", "https://wuyi-taiwan.github.io/north/tools/flow-charity.html", []],
-    ["⏱", "現場時間流程（大健康體驗會）", "", "https://wuyi-taiwan.github.io/north/tools/flow-experience.html", []],
-    ["🧭", "現場三站（大健康體驗會）", "", "https://wuyi-taiwan.github.io/north/tools/stations.html", []],
-    ["📘", "體驗會手禮", "結構X獵人", "https://wuyi-taiwan.github.io/north/tools/handbook.html", []],
-    ["🎲", "守護日配對抽籤", "只在測試站", "https://markcheng36.github.io/wuyi-northtaiwan/tools/pair.html", ["測試站"]]
+    ["🛡", "志工守護日工具", "", "", [], [
+      ["🎲", "守護日配對抽籤", "只在測試站", "https://markcheng36.github.io/wuyi-northtaiwan/tools/pair.html", ["測試站"]]
+    ]]
   ]},
   {"id":"ops","short":"開通客戶","name":"分會小幫手・開通客戶（只有馬克）","icon":"🛠","note":"用 chunbalance 的密碼登入", "items": [
-    ["🏢", "分會管理", "分會版：開新分會、方案、到期日、管理者密碼、邀請函啟用碼；「傳給主席」文字含操作說明網址", "/me/chapters.html", ["密碼"]],
+    ["🏢", "分會管理", "分會版：開新分會、方案、到期日、管理者密碼、邀請函啟用碼；「傳給主席」文字含操作說明網址", "/me/chapters.html", ["密碼"], [
+      ["🔑", "邀請函啟用碼（舊試算表）", "已搬到「分會管理」，這份只是備份", "https://docs.google.com/spreadsheets/d/13Xy5yru8LCEjGS5cAr1ugaeCgtm4z7O_mZjwTBF2Cdk/edit", ["舊版","Google 試算表"]]
+    ]],
     ["🗂", "會員管理", "個人版：開通會員、方案、名片、代邀上限、到期日", "/me/admin.html", ["密碼"]],
-    ["📇", "客戶名片紀錄", "所有已上線的客戶名片：誰、哪天上線、分享連結，新客戶會自動出現", "/admin/clients.html", []],
-    ["🪪", "電子名片製作（管理模式）", "幫客人做滿版名片；管理模式才看得到分享連結", "/card-maker.html?login=admin", []]
+    ["📇", "客戶名片紀錄", "所有已上線的客戶名片：誰、哪天上線、分享連結，新客戶會自動出現", "/admin/clients.html", [], [
+      ["🪪", "電子名片製作（管理模式）", "幫客人做滿版名片；管理模式才看得到分享連結", "/card-maker.html?login=admin", []]
+    ]]
   ]},
   {"id":"bni","short":"分會版","name":"分會版・大恆白金分會","icon":"🤝","note":"其他分會網址後面加 ?c=代號", "items": [
-    ["🧭", "分會工具網站", "本週、例會競賽、抽獎、宣傳全部在這（傳給全體會員）", "/hub/", []],
-    ["⚙", "KPI 維護後台", "小組成員、例會與專講人、競賽規則、加分", "/kpi/admin.html", ["密碼"]],
-    ["📷", "會員上傳 KPI", "會員每週上傳 BNI App 截圖", "/kpi/", []],
-    ["🏆", "小組排名", "本週／本月小組競賽排行榜", "/kpi/rank.html", []],
-    ["📥", "小組長收件", "收截圖、提醒、登記來賓、補登", "/kpi/leader.html", ["密碼"]],
-    ["🎁", "專講抽獎", "依引薦加權抽專講禮物、來賓抽獎", "/kpi/draw.html", ["密碼"]],
-    ["🎟", "券號抽獎", "實體券號抽獎（BNI 會員／領導人用）", "/draw.html", []],
-    ["✉", "週會邀請函產生器", "本週專講人邀請函 4:5 / 9:16", "/invite-bni.html", []],
-    ["📣", "跨分會宣傳單產生器", "場次邀約／講者公布", "/invite-cross.html", []]
+    ["🧭", "分會工具網站", "傳給全體會員；底下的頁面都從這裡進", "/hub/", [], [
+      ["📷", "會員上傳 KPI", "會員每週上傳 BNI App 截圖", "/kpi/", []],
+      ["🏆", "小組排名", "本週／本月小組競賽排行榜", "/kpi/rank.html", []],
+      ["🎟", "券號抽獎", "實體券號抽獎（BNI 會員／領導人用）", "/draw.html", []],
+      ["✉", "週會邀請函產生器", "本週專講人邀請函 4:5 / 9:16", "/invite-bni.html", []],
+      ["📣", "跨分會宣傳單產生器", "場次邀約／講者公布", "/invite-cross.html", []]
+    ]],
+    ["⚙", "KPI 維護後台", "主席／管理者；底下是小組長、主持人用的頁面", "/kpi/admin.html", ["密碼"], [
+      ["📥", "小組長收件", "收截圖、提醒、登記來賓、補登", "/kpi/leader.html", ["密碼"]],
+      ["🎁", "專講抽獎", "依引薦加權抽專講禮物、來賓抽獎", "/kpi/draw.html", ["密碼"]]
+    ]]
   ]},
   {"id":"vote","short":"活動投票","name":"活動投票（春酒表演票選等）","icon":"🗳","note":"代號空白＋chunbalance 密碼＝看全部場次、開新投票", "items": [
     ["⚙️", "活動投票設定（chunbalance.com/vote）", "開新場次、表演組、報名表、報到名單、投影片連結、投票紀錄下載；每場的所有網址都在這裡複製", "/vote/", ["密碼"], [
       ["🗳", "投票頁", "網址要加場次代號 ?p=…，從設定頁複製最方便", "/vote/", ["要場次代號"]],
       ["📝", "報名表", "網址要加場次代號 ?p=…，從設定頁複製最方便", "/vote/signup.html", ["要場次代號"]],
-      ["📺", "大螢幕／主持人", "網址要加場次代號 ?p=…，從設定頁複製最方便", "/vote/screen.html", ["要場次代號"]]
-    ]],
-    ["🙋", "報到控制台", "工作人員用：報到率、名單外的人、換手機、入口 QR", "/vote/checkin.html", ["密碼"]]
+      ["📺", "大螢幕／主持人", "網址要加場次代號 ?p=…，從設定頁複製最方便", "/vote/screen.html", ["要場次代號"]],
+      ["🙋", "報到控制台", "工作人員用：報到率、名單外的人、換手機、入口 QR", "/vote/checkin.html", ["密碼"]]
+    ]]
   ]},
   {"id":"me","short":"個人版","name":"個人版・馬克自己的","icon":"👤", "items": [
-    ["🏠", "我的個人版首頁", "馬克自己的名片、GAINS、AI 代邀入口", "/me/?u=chunbalance", []],
-    ["📝", "修改我的 GAINS", "改完 chunbalance.com/gains.html 就會更新", "/me/gains-edit.html?u=chunbalance", ["密碼"]],
-    ["💌", "AI 代邀設定", "新增／編輯我的邀約情境", "/me/invite.html?u=chunbalance", []]
+    ["🏠", "我的個人版首頁", "馬克自己的名片、GAINS、AI 代邀入口", "/me/?u=chunbalance", [], [
+      ["📝", "修改我的 GAINS", "改完 chunbalance.com/gains.html 就會更新", "/me/gains-edit.html?u=chunbalance", ["密碼"]],
+      ["💌", "AI 代邀設定", "新增／編輯我的邀約情境", "/me/invite.html?u=chunbalance", []]
+    ]]
   ]},
   {"id":"sell","short":"介紹說明","name":"介紹頁與操作說明","icon":"📖","note":"可以直接傳給客人、主席、會員", "items": [
-    ["🧭", "分會小幫手 介紹頁", "給主席看的功能介紹＋價格", "/helper/", []],
-    ["👤", "個人版 介紹頁", "給 BNI 會員看的名片＋GAINS＋AI 代邀介紹＋價格", "/helper/me/", []],
+    ["🧭", "分會小幫手 介紹頁", "給主席看的功能介紹＋價格", "/helper/", [], [
+      ["👤", "個人版 介紹頁", "給 BNI 會員看的名片＋GAINS＋AI 代邀介紹＋價格", "/helper/me/", []]
+    ]],
     ["🪪", "電子名片 介紹頁", "給所有人看的 LINE 滿版名片介紹＋價格", "/ecard/", []],
     ["📖", "操作說明 目錄", "每份說明都在底下，可以單獨傳；其他分會網址後面加 ?c=代號", "/guide/", [], [
       ["📷", "說明：會員上傳 KPI", "給全體會員", "/guide/member.html", []],
@@ -195,13 +212,8 @@ var GROUPS = [
       ["👤", "說明：個人版工具網站", "給開通個人版的會員", "/guide/personal.html", []],
       ["📄", "說明：GAINS 網頁", "給開通 GAINS 的會員", "/guide/gains.html", []],
       ["💬", "說明：AI 代邀", "給開通 AI 代邀的會員", "/guide/aiinvite.html", []]
-    ]]
-  ]},
-  {"id":"old","short":"舊版","name":"舊版／預覽頁","icon":"🗄","note":"已有新版取代，留著備查", "items": [
-    ["📅", "預約後台（預覽版）", "當初的示意畫面，不會存資料", "/book-admin-preview.html", ["舊版"]],
-    ["🛍", "鈞衡舍小舖（預覽）", "工具販售頁示意，價格待定", "/shop-preview.html", ["預覽"]],
-    ["🔑", "邀請函啟用碼（舊試算表）", "已搬到「分會管理」，這份只是備份", "https://docs.google.com/spreadsheets/d/13Xy5yru8LCEjGS5cAr1ugaeCgtm4z7O_mZjwTBF2Cdk/edit", ["舊版","Google 試算表"]],
-    ["✏", "AI 代邀編輯（舊版 6 情境）", "舊的情境編輯頁，新版請用「AI 代邀設定」", "/ai-invite/edit.html", ["舊版","密碼"]]
+    ]],
+    ["🛍", "鈞衡舍小舖（預覽）", "工具販售頁示意，價格待定", "/shop-preview.html", ["預覽"]]
   ]}
 ];
 var cur = 'all';
@@ -212,14 +224,15 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function tagHtml(t){var c=t==='密碼'?'pw':(t.indexOf('Google')===0||t==='LINE'||t==='測試站'?'ext':(t==='舊版'||t==='預覽'?'old':''));return '<i class="tag '+c+'" style="font-style:normal">'+esc(t)+'</i>'}
 var open={};
 function rowHtml(it,sub){
+  if(!it[3])return '<div class="row folder"><div class="item"><div class="ic">'+it[0]+'</div><div class="tx"><b>'+esc(it[1])+'</b>'+(it[2]?'<span>'+esc(it[2])+'</span>':'')+'<div class="tags"><i class="tag" style="font-style:normal">資料夾</i></div></div></div></div>';
   var full=/^https?:/.test(it[3])?it[3]:location.origin+it[3];
   return '<div class="row'+(sub?' sub':'')+'"><a class="item" href="'+esc(it[3])+'" target="_blank" rel="noopener"><div class="ic">'+it[0]+'</div><div class="tx"><b>'+esc(it[1])+'</b>'+(it[2]?'<span>'+esc(it[2])+'</span>':'')+(it[4].length?'<div class="tags">'+it[4].map(tagHtml).join('')+'</div>':'')+'</div><div class="go">↗</div></a><button class="cp" type="button" data-u="'+esc(full)+'" aria-label="複製網址">'+CP_ICON+'</button></div>';
 }
-function cnt(g){var m=g.items.length,c=0;g.items.forEach(function(it){c+=(it[5]||[]).length});return [m,c]}
+function cnt(g){var m=g.items.length,c=0,p=0;g.items.forEach(function(it){if(it[3])p++;c+=(it[5]||[]).length});return [m,c,p+c]}
 function render(){
   var h='',M=0,S=0;
-  GROUPS.forEach(function(g){var n=cnt(g);M+=n[0];S+=n[1]});
-  if(cur==='all')h+='<div class="sum"><div><b>'+GROUPS.length+'</b><span>分類</span></div><div><b>'+M+'</b><span>主項目</span></div><div><b>'+S+'</b><span>子頁面</span></div><div><b>'+(M+S)+'</b><span>網頁總數</span></div></div><button class="xall" type="button" id="xall">'+(Object.keys(open).length?'全部收合':'全部展開子頁面')+'</button>';
+  var P=0;GROUPS.forEach(function(g){var n=cnt(g);M+=n[0];S+=n[1];P+=n[2]});
+  if(cur==='all')h+='<div class="sum"><div><b>'+GROUPS.length+'</b><span>分類</span></div><div><b>'+M+'</b><span>主項目</span></div><div><b>'+S+'</b><span>子頁面</span></div><div><b>'+P+'</b><span>網頁總數</span></div></div><button class="xall" type="button" id="xall">'+(Object.keys(open).length?'全部收合':'全部展開子頁面')+'</button>';
   GROUPS.forEach(function(g){
     if(cur!=='all'&&cur!==g.id)return;
     var n=cnt(g);
@@ -235,7 +248,7 @@ function render(){
     });
     h+='</div></section>';
   });
-  h+='<p class="note">這頁只放連結，不存任何密碼。標「密碼」的頁面打開後會自己請你輸入。<br>主項目底下按「子頁面」可以展開，每個子頁面也能單獨開啟、複製網址分享。<br>之後有新的網站、後台或設定頁，都會加到這裡。</p>';
+  h+='<p class="note">這頁只放連結，不存任何密碼。標「密碼」的頁面打開後會自己請你輸入。<br>主項目底下按「子頁面」可以展開；標「資料夾」的只是分類，本身不是網頁，每個子頁面也能單獨開啟、複製網址分享。<br>之後有新的網站、後台或設定頁，都會加到這裡。</p>';
   document.getElementById('main').innerHTML=h;
   var b='<button class="chip'+(cur==='all'?' on':'')+'" data-g="all">全部</button>';
   GROUPS.forEach(function(g){b+='<button class="chip'+(cur===g.id?' on':'')+'" data-g="'+g.id+'">'+g.icon+' '+esc(g.short)+'</button>'});
