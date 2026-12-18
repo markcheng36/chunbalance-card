@@ -7,8 +7,9 @@
 //   ?u=代號&list=1     這位會員的 AI 代邀清單
 //   ?u=代號&s=格       一個 AI 代邀頁
 //   ?g=代號            GAINS 網頁內容
+//   ?q=代號            「你有多認識我」測驗（題目＋顯示用的名字、配色、LINE）
 //   ?k=情境 / 無參數    馬克原本的 6 個 AI 代邀（舊版）
-// 寫入（POST，要密碼）：act = login / inviteSave / inviteDel / gainsGet / gainsSave / adminList / adminSave / adminDel
+// 寫入（POST，要密碼）：act = login / inviteSave / inviteDel / gainsGet / gainsSave / quizGet / quizSave / adminList / adminSave / adminDel
 //   沒有 act ＝ 舊版 {key, k, d}（key＝chunbalance 的密碼）
 
 const ADMIN = 'chunbalance';       // 會員管理：用這個代號的密碼
@@ -50,6 +51,18 @@ async function gainsOf(db, u) {
   return { ok: true, data: c, at: r.at || '' };
 }
 
+// 「你有多認識我」測驗：題目放 quizzes，名字／配色／LINE 從 GAINS 拿
+const QUIZ_WHO = ['name', 'nick', 'title_line', 'brand', 'chapter', 'line_url', 'color_main', 'color_accent'];
+async function quizPublic(db, u) {
+  const [m, q, g] = await Promise.all([member(db, u), db.prepare('SELECT data, at FROM quizzes WHERE u=?').bind(u).first(), db.prepare('SELECT data, logo FROM gains WHERE u=?').bind(u).first()]);
+  if (!m) return { ok: false, msg: '找不到這個代號' };
+  const gd = g ? J(g.data, {}) : {}, who = { name: m.name, nick: m.nick, title_line: m.title };
+  QUIZ_WHO.forEach(k => { if (s_(gd[k])) who[k] = s_(gd[k]); });
+  if (g && g.logo) who.logo_url = g.logo;
+  const expired = !!(m.until && m.until.replace(/\//g, '-') < today_());
+  return { ok: true, open: (m.plans.includes('quiz') || m.u === ADMIN) && !expired, gains: !!g && (m.plans.includes('gains') || m.u === ADMIN), who, quiz: q ? J(q.data, null) : null, at: q ? q.at : '' };
+}
+
 async function doGet(db, p) {
   if (p.get('m')) { const m = await member(db, p.get('m')); return m ? { ok: true, member: pub(m) } : { ok: false, msg: '找不到這個代號' }; }
   const u = s_(p.get('u')).toLowerCase();
@@ -62,6 +75,7 @@ async function doGet(db, p) {
     return h ? { ok: true, base: h.base, title: h.title, data: J(h.d, null) } : { ok: false, msg: '找不到這個邀約' };
   }
   if (p.get('g')) return gainsOf(db, s_(p.get('g')).toLowerCase());
+  if (p.get('q')) return quizPublic(db, s_(p.get('q')).toLowerCase());
   if (p.get('hub')) return hubInfo(db, s_(p.get('hub')).toLowerCase());
   if (p.get('action') === 'check' || p.get('action') === 'use') return inviteLicense(db, p.get('action'), s_(p.get('code')).toUpperCase(), s_(p.get('date')));
   const rows = (await db.prepare('SELECT k,d FROM legacy').all()).results, data = {};
@@ -267,6 +281,23 @@ async function doPost(db, b) {
       await backup(db, m.u + '/' + s_(b.s) + '（刪除）', h.d, t);
       await db.prepare('DELETE FROM invites WHERE u=? AND s=?').bind(m.u, s_(b.s)).run();
       return { ok: true };
+    }
+
+    // ===== 你有多認識我（測驗）=====
+    case 'quizGet': {
+      const [q, g] = await Promise.all([db.prepare('SELECT data, at FROM quizzes WHERE u=?').bind(m.u).first(), db.prepare('SELECT data FROM gains WHERE u=?').bind(m.u).first()]);
+      return { ok: true, member: pub(m), quiz: q ? J(q.data, null) : null, at: q ? q.at : '', gains: g ? J(g.data, {}) : null };
+    }
+    case 'quizSave': {
+      if (m.plans.indexOf('quiz') < 0 && m.u !== ADMIN) return { ok: false, msg: '還沒開通「認識我」測驗' };
+      const d = b.data || {};
+      if (!Array.isArray(d.qs)) return { ok: false, msg: '題目格式不對' };
+      const qj = JSON.stringify(d);
+      if (qj.length > CELL) return { ok: false, msg: '題目太多或太長，請刪減一些' };
+      const old = await db.prepare('SELECT data FROM quizzes WHERE u=?').bind(m.u).first();
+      if (old) await backup(db, m.u + '/測驗', old.data, t);
+      await db.prepare('INSERT INTO quizzes(u,data,at) VALUES(?,?,?) ON CONFLICT(u) DO UPDATE SET data=excluded.data, at=excluded.at').bind(m.u, qj, t).run();
+      return { ok: true, time: t };
     }
 
     // ===== GAINS =====

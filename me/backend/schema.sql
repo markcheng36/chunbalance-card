@@ -12,3 +12,4 @@ CREATE TABLE IF NOT EXISTS vote_ballot (poll TEXT, voter TEXT, pick TEXT, name T
 CREATE TABLE IF NOT EXISTS vote_people (poll TEXT, pid TEXT, name TEXT, grp TEXT, tel TEXT, token TEXT, voter TEXT, at TEXT, fail INTEGER DEFAULT 0, how TEXT, PRIMARY KEY (poll, pid));
 CREATE TABLE IF NOT EXISTS vote_info (poll TEXT, pid TEXT, data TEXT, PRIMARY KEY (poll, pid));
 CREATE TABLE IF NOT EXISTS vote_img (poll TEXT PRIMARY KEY, data TEXT, at TEXT);
+CREATE TABLE IF NOT EXISTS quizzes (u TEXT PRIMARY KEY, data TEXT, at TEXT);

@@ -115,7 +115,7 @@ iframe{border:0;width:100%;height:100%;display:block;background:var(--cream)}
 // plans 裡有的 header 才開通，沒有的顯示鎖頭＋加購。
 var API = 'https://chun-hub.a89524005-e3c.workers.dev/';
 var FALLBACK = {   // 後台連不上時用
-  chunbalance: { u: 'chunbalance', name: '鄭鴻鈞', nick: '馬克', title: '身體結構平衡教練・鈞衡舍', plans: ['card', 'anim', 'gains', 'invite'],
+  chunbalance: { u: 'chunbalance', name: '鄭鴻鈞', nick: '馬克', title: '身體結構平衡教練・鈞衡舍', plans: ['card', 'anim', 'gains', 'invite', 'quiz'],
                  cards: [{ slug: 'chunbalance', label: '一般版' }, { slug: 'chunbalance-bni', label: 'BNI 版' }], limit: 99, until: '' },
   demo: { u: 'demo', name: '示範會員', nick: '', title: '只開通電子名片', plans: ['card'], cards: [{ slug: 'chunbalance', label: '一般版' }], limit: 3, until: '', demo: true }
 };
@@ -130,7 +130,7 @@ function full(p) { return p.nick ? p.name + ' ' + p.nick : p.name; }
 function gainsUrl() { return u === 'chunbalance' ? 'https://chunbalance.com/gains.html' : 'https://chunbalance.com/g/?u=' + encodeURIComponent(u); }
 function cardSlug() { return ((P.cards || [])[CARD] || (P.cards || [])[0] || { slug: u }).slug; }
 
-var PLAN_NAMES = { card: '電子名片', anim: '名片動畫', gains: 'GAINS 網頁', invite: 'AI 代邀' };
+var PLAN_NAMES = { card: '電子名片', anim: '名片動畫', gains: 'GAINS 網頁', invite: 'AI 代邀', quiz: '認識我測驗' };
 var TABS = [
   { id: 'home', label: '首頁', free: true },
   { id: 'card', label: '電子名片', plan: 'card', pitch: '一張 LINE 就能轉傳的滿版名片<br>服務、預約、聯絡方式一次看完',
@@ -139,9 +139,11 @@ var TABS = [
     subs: [['view', '預覽'], ['edit', '修改內容']] },
   { id: 'invite', label: 'AI 代邀', plan: 'invite', pitch: '不好意思開口的邀請，交給 AI 小幫手<br>早餐會、121、市集、調身體…<br>每個情境一頁，改成你自己的話',
     subs: [['mine', '我的邀約']] },
+  { id: 'quiz', label: '認識我', plan: 'quiz', pitch: '用你的 GAINS 出一份三選一測驗<br>「你有多認識我？」<br>傳給夥伴玩，答完還能送小禮物<br>玩一次，就更認識你',
+    subs: [['view', '玩玩看'], ['edit', '修改題目']] },
   { id: 'set', label: '⚙', g: true, free: true }
 ];
-function has(plan) { return !plan || P.plans.indexOf(plan) >= 0; }
+function has(plan) { return !plan || P.plans.indexOf(plan) >= 0 || (plan === 'quiz' && u === 'chunbalance'); }
 function tabOpen(t) { return t.free || has(t.plan); }
 function cardLink(slug) { return LIFF + encodeURIComponent(slug || cardSlug()); }
 function myUrl() { return 'https://chunbalance.com/me/?u=' + u; }
@@ -185,6 +187,7 @@ function render() {
   if (t.id === 'card' && s[0] === 'mine') return cardPage(main);
   if (t.id === 'card' && s[0] === 'anim') return animPage(main);
   if (t.id === 'gains') return s[0] === 'view' ? gainsView(main) : gainsEdit(main);
+  if (t.id === 'quiz') return s[0] === 'view' ? quizView(main) : frame(main, 'quiz-edit.html?u=' + encodeURIComponent(u), '修改測驗');
   if (t.id === 'invite') return frame(main, 'invite.html?u=' + encodeURIComponent(u), 'AI 代邀');
   frame(main, s[2] + (/card-maker/.test(s[2]) ? '?u=' + encodeURIComponent(u) : ''), s[1]);
 }
@@ -217,10 +220,11 @@ function lockPage(main, t) {
 // ===== 首頁 =====
 function homePage(main) {
   var ph = PHOTO[u], av = ph ? '<div class="av" style="background-image:url(' + ph + ')"></div>' : '<div class="av">' + esc(P.name.slice(0, 1)) + '</div>';
-  var tags = ['card', 'gains', 'invite'].map(function (k) { return '<span class="tag' + (has(k) ? '' : ' off') + '">' + PLAN_NAMES[k] + '</span>'; }).join('');
+  var tags = ['card', 'gains', 'invite', 'quiz'].map(function (k) { return '<span class="tag' + (has(k) ? '' : ' off') + '">' + PLAN_NAMES[k] + '</span>'; }).join('');
   var links = '';
   if (has('card')) (P.cards || []).forEach(function (c) { links += linkRow('電子名片' + ((P.cards || []).length > 1 ? '・' + esc(c.label) : ''), 'LINE 分享連結', cardLink(c.slug)); });
   if (has('gains')) links += linkRow('GAINS 個人網頁', '', gainsUrl());
+  if (has('quiz')) links += linkRow('你有多認識我？測驗', '傳給夥伴玩', quizUrl());
   if (has('invite')) links += '<div id="invLinks"></div>';
   var h = '<div class="card prof">' + av + '<div><b>' + esc(full(P)) + '</b><small>' + esc(P.title || '') + '</small>' + tags + '</div></div>';
   if (links) h += '<div class="card"><div class="sec">我的連結</div>' + links + '</div>';
@@ -278,9 +282,21 @@ function gainsEdit(main) {
   frame(main, 'gains-edit.html?u=' + encodeURIComponent(u), '修改 GAINS');
 }
 
+// ===== 認識我測驗 =====
+function quizUrl() { return 'https://chunbalance.com/q/?u=' + encodeURIComponent(u); }
+var quizHas = null;
+function quizView(main) {
+  if (u !== 'chunbalance') return frame(main, '../q/?u=' + encodeURIComponent(u), '認識我測驗');
+  // 馬克：還沒在這裡出題前，先顯示原本的 quiz.html
+  if (quizHas !== null) return frame(main, quizHas ? '../q/?u=chunbalance' : '../quiz.html', '認識我測驗');
+  fetch(API + '?q=chunbalance&t=' + Date.now()).then(function (r) { return r.json(); })
+    .then(function (j) { quizHas = !!(j.ok && j.quiz && (j.quiz.qs || []).length >= 3); }).catch(function () { quizHas = false; })
+    .then(function () { if (cur.tab === 'quiz') quizView(main); });
+}
+
 // ===== ⚙ 我的設定 =====
 function setPage(main) {
-  var plans = ['card', 'anim', 'gains', 'invite'].map(function (k) {
+  var plans = ['card', 'anim', 'gains', 'invite', 'quiz'].map(function (k) {
     return '<div class="pl">' + PLAN_NAMES[k] + '<span class="tag' + (has(k) ? '' : ' off') + '">' + (has(k) ? '已開通' : '未開通') + '</span></div>';
   }).join('');
   page(main, '<div class="h">我的設定</div>' +

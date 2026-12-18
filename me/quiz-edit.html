@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>修改「認識我」測驗｜分會小幫手</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="修改「認識我」測驗｜分會小幫手">
+<meta property="og:description" content="分會小幫手個人版：LINE 電子名片、GAINS 網頁、AI 代邀、認識我測驗，自己用手機就能改。">
+<meta property="og:image" content="https://chunbalance.com/images/og-helper-me.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="me.css">
+<style>
+.qc{background:#fff;border:1px solid var(--line);border-radius:16px;padding:4px 12px 10px;margin-bottom:10px}
+.qc.off{opacity:.55}
+.qc summary{display:flex;gap:8px;align-items:flex-start;padding:10px 0;cursor:pointer;list-style:none}
+.qc summary::-webkit-details-marker{display:none}
+.qc summary .no{flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:12px;font-weight:900}
+.qc summary .tx{flex:1;min-width:0;font-weight:800;line-height:1.5}
+.qc summary .tx small{display:block;font-weight:400}
+.qc .auto{display:inline-block;font-size:11px;font-weight:800;padding:1px 7px;border-radius:9px;background:#fde3cc;color:#a4541c;margin-left:4px;vertical-align:1px}
+.qc .ok input{border-color:#9fb07a;background:#f6f8ef}
+.tier{background:var(--soft);border-radius:14px;padding:8px 10px 10px;margin-bottom:8px}
+.tier b{font-size:14px}
+.sum{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:800;margin-bottom:8px}
+select{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;color:var(--ink)}
+.acts2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.acts2 .btn{margin:0;height:48px;font-size:15px}
+</style>
+</head>
+<body>
+<div class="pg" id="app"><div class="empty">載入中…</div></div>
+<div class="bar" id="bar" hidden><div class="bar-in">
+  <button type="button" class="btn" id="save">儲存</button>
+  <a class="btn ghost" id="view" target="_blank" rel="noopener">玩玩看</a>
+</div><div class="st" id="st"></div></div>
+<div class="toast" id="toast"></div>
+<script src="me.js?v=3"></script>
+<script src="quiz-gen.js"></script>
+<script>
+// ===== 「你有多認識我」編輯頁 =====
+// 題目：q 題目、a 正確答案、w 兩個錯誤選項、tip 答完的說明、on 要不要出、auto 系統出的（還沒檢查）
+var U = param('u'), D = null, G = null, M = null, dirty = false;
+var DEF_TIERS = [
+  { t: '你真的懂我！', m: '謝謝你這麼認識我。', gift: '' },
+  { t: '我們有點熟了', m: '你認識我一半了，剩下的一半，約我聊聊就知道。', gift: '' },
+  { t: '我們還不太熟', m: '沒關係，給你一個機會好好認識我。', gift: '' }
+];
+function nm() { return (G && (G.nick || G.name)) || (M && (M.nick || M.name)) || '我'; }
+function quizUrl() { return 'https://chunbalance.com/q/?u=' + encodeURIComponent(U); }
+function onCount() { return D.qs.filter(function (q) { return q.on !== false; }).length; }
+
+function qHtml(q, k) {
+  var bad = !q.q || !q.a || !q.w[0] || !q.w[1];
+  return '<details class="qc' + (q.on === false ? ' off' : '') + '" data-i="' + k + '"' + (q._open ? ' open' : '') + '><summary><span class="no">' + (k + 1) + '</span><span class="tx">' +
+    esc(q.q || '（還沒寫題目）') + (q.auto ? '<span class="auto">系統出的，請檢查</span>' : '') + (q.on === false ? '<span class="auto" style="background:#eee;color:#888">不出這題</span>' : '') +
+    '<small>答案：' + esc(q.a || '—') + (bad ? '　<span style="color:var(--red)">還沒填完，不會出題</span>' : '') + '</small></span></summary>' +
+    '<label>題目</label><input data-f="q" value="' + esc(q.q) + '" placeholder="例如：' + esc(nm()) + '的興趣是什麼？">' +
+    '<div class="ok"><label>✓ 正確答案</label><input data-f="a" value="' + esc(q.a) + '" placeholder="正確答案"></div>' +
+    '<label>✗ 錯誤選項 1</label><input data-f="w0" value="' + esc(q.w[0] || '') + '" placeholder="看起來像、但不對的答案">' +
+    '<label>✗ 錯誤選項 2</label><input data-f="w1" value="' + esc(q.w[1] || '') + '" placeholder="再一個不對的答案">' +
+    '<label>答完顯示的一句話（可留空）</label><textarea data-f="tip" rows="2" placeholder="例如：我週末最常去看展，最近看了…">' + esc(q.tip || '') + '</textarea>' +
+    '<div class="row"><button type="button" class="mini" data-act="ok">' + (q.auto ? '✓ 檢查好了' : '收起來') + '</button>' +
+    '<button type="button" class="mini" data-act="tog">' + (q.on === false ? '要出這題' : '先不出這題') + '</button>' +
+    '<button type="button" class="mini del" data-act="del">刪除</button></div></details>';
+}
+function form() {
+  var n = onCount(), h = '<div class="k">' + esc(U) + '</div><div class="h">「你有多認識我」測驗</div>' +
+    '<div class="card note">朋友打開連結，每次從你的題目隨機抽幾題三選一，答完看結果。<br>你的測驗網址：<b>' + esc(quizUrl()) + '</b>' +
+    '<div class="acts2" style="margin-top:10px"><button type="button" class="btn ghost" data-copy="1">複製連結</button><a class="btn line" href="https://line.me/R/share?text=' + encodeURIComponent((D.title || '你有多認識' + nm() + '？') + ' 來挑戰看看 ' + quizUrl()) + '" target="_blank" rel="noopener">傳到 LINE</a></div></div>';
+  // 題目
+  h += '<details class="sec" open><summary>題目（共 ' + D.qs.length + ' 題，每次隨機出 ' + Math.min(D.n || 6, n) + ' 題）</summary>' +
+    '<div class="card note" style="background:#fbfcf6;border-style:dashed">✨ 按「從我的 GAINS 出題」，系統會用你 GAINS 網頁的內容出題：<b>正確答案是你自己寫的</b>，錯誤選項是系統挑的，請每題點開檢查一下，不對就改。' +
+    (G ? '' : '<br><span style="color:#a4541c">你的 GAINS 還沒有內容，先到「GAINS → 修改內容」填好，或下面自己加題目。</span>') + '</div>' +
+    '<div class="acts2" style="margin-bottom:10px"><button type="button" class="btn" id="gen"' + (G ? '' : ' disabled style="opacity:.5"') + '>✨ 從我的 GAINS 出題</button><button type="button" class="btn ghost" id="addQ">＋ 自己加一題</button></div>' +
+    (D.qs.length ? D.qs.map(qHtml).join('') : '<div class="empty" style="padding:24px 0">還沒有題目</div>') + '</details>';
+  // 設定
+  var opts = ''; for (var k = 3; k <= 10; k++) opts += '<option value="' + k + '"' + ((D.n || 6) === k ? ' selected' : '') + '>' + k + ' 題</option>';
+  h += '<details class="sec"><summary>開場</summary>' +
+    '<label>標題</label><input id="s_title" value="' + esc(D.title || '') + '" placeholder="你有多認識' + esc(nm()) + '？">' +
+    '<label>開場的話（可留空用預設）</label><textarea id="s_intro" rows="3" placeholder="我是' + esc((G && G.name) || nm()) + '。你覺得你認識我嗎？6 題，試試看。">' + esc(D.intro || '') + '</textarea>' +
+    '<label>每次出幾題</label><select id="s_n">' + opts + '</select><small>題目要比這個多，每次玩才會不一樣</small></details>';
+  // 結果
+  var T = D.tiers && D.tiers.length === 3 ? D.tiers : DEF_TIERS, lv = ['答對很多（約 8 成以上）', '答對一半以上', '答對不到一半'];
+  h += '<details class="sec"><summary>結果和小禮物</summary><div class="note" style="margin-bottom:8px">有填「小禮物」的話，結果頁會產生一張卡片，朋友可以存下來傳給你領取。不送禮物就留空。</div>' +
+    T.map(function (t, k) {
+      return '<div class="tier" data-t="' + k + '"><b>' + lv[k] + '</b><label>標題</label><input data-tf="t" value="' + esc(t.t || '') + '" placeholder="' + esc(DEF_TIERS[k].t) + '">' +
+        '<label>說的話</label><textarea data-tf="m" rows="2" placeholder="' + esc(DEF_TIERS[k].m) + '">' + esc(t.m || '') + '</textarea>' +
+        '<label>🎁 小禮物（可留空）</label><input data-tf="gift" value="' + esc(t.gift || '') + '" placeholder="例如：免費體驗一次、咖啡一杯"></div>';
+    }).join('') +
+    '<label>結果頁按鈕的字</label><input id="s_ctaT" value="' + esc((D.cta && D.cta.text) || '') + '" placeholder="加' + esc(nm()) + '的 LINE">' +
+    '<label>按鈕連結（留空＝用 GAINS 裡的 LINE 連結）</label><input id="s_ctaU" value="' + esc((D.cta && D.cta.url) || '') + '" placeholder="' + esc((G && G.line_url) || 'https://line.me/ti/p/~你的ID') + '"></details>';
+  $('app').innerHTML = h;
+  $('bar').hidden = false; $('view').href = quizUrl();
+  bind();
+}
+function collect() {
+  document.querySelectorAll('.qc').forEach(function (el) {
+    var q = D.qs[+el.dataset.i]; if (!q) return;
+    var v = function (f) { return el.querySelector('[data-f="' + f + '"]').value.trim(); };
+    q.q = v('q'); q.a = v('a'); q.w = [v('w0'), v('w1')]; q.tip = v('tip'); q._open = el.open;
+  });
+  if (!$('s_title')) return;
+  D.title = $('s_title').value.trim(); D.intro = $('s_intro').value.trim(); D.n = +$('s_n').value || 6;
+  D.tiers = [].map.call(document.querySelectorAll('.tier'), function (el) {
+    var v = function (f) { return el.querySelector('[data-tf="' + f + '"]').value.trim(); };
+    return { t: v('t'), m: v('m'), gift: v('gift') };
+  });
+  D.cta = { text: $('s_ctaT').value.trim(), url: $('s_ctaU').value.trim() };
+}
+function redraw() {
+  var open = [].map.call(document.querySelectorAll('details.sec'), function (d) { return d.open; }), y = window.scrollY;
+  form(); document.querySelectorAll('details.sec').forEach(function (d, k) { if (open[k] !== undefined) d.open = open[k]; }); window.scrollTo(0, y);
+}
+function changed() { dirty = true; status('有改動還沒儲存', true); }
+function bind() {
+  var app = $('app');
+  app.oninput = changed;
+  app.querySelector('[data-copy]').onclick = function () {
+    (navigator.clipboard ? navigator.clipboard.writeText(quizUrl()) : Promise.reject()).then(function () { toast('已複製連結'); }, function () { prompt('長按複製', quizUrl()); });
+  };
+  $('addQ').onclick = function () { collect(); D.qs.forEach(function (q) { q._open = false; }); D.qs.push({ q: '', a: '', w: ['', ''], tip: '', on: true, _open: true }); redraw(); changed(); };
+  $('gen').onclick = function () {
+    collect();
+    var got = QG.make(G, nm()), have = {}, n = 0;
+    D.qs.forEach(function (q) { have[q.q + '|' + q.a] = 1; });
+    got.forEach(function (q) { if (have[q.q + '|' + q.a]) return; q.auto = true; q._open = false; D.qs.push(q); n++; });
+    redraw(); if (n) changed();
+    toast(n ? '出了 ' + n + ' 題，請點開檢查' : 'GAINS 的內容都出過題了');
+  };
+  app.querySelectorAll('.qc [data-act]').forEach(function (b) {
+    b.onclick = function () {
+      collect();
+      var el = b.closest('.qc'), k = +el.dataset.i, q = D.qs[k], a = b.dataset.act;
+      if (a === 'del') D.qs.splice(k, 1);
+      else if (a === 'tog') q.on = q.on === false;
+      else { delete q.auto; q._open = false; }
+      redraw(); changed();
+    };
+  });
+}
+function status(t, warn) { var s = $('st'); s.textContent = t; s.className = 'st' + (warn ? ' warn' : ''); }
+window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+$('save').onclick = function () {
+  collect(); var btn = this;
+  var data = JSON.parse(JSON.stringify(D)); data.qs.forEach(function (q) { delete q._open; });
+  var ready = data.qs.filter(function (q) { return q.on !== false && q.q && q.a && q.w[0] && q.w[1]; }).length;
+  busy(btn, true); status('儲存中…');
+  post({ act: 'quizSave', u: U, pw: getPw(U), data: data }).then(function (r) {
+    busy(btn, false);
+    if (!r.ok) return status('沒有存成功：' + r.msg, true);
+    dirty = false; toast('已儲存 ✓');
+    status('已儲存（' + r.time + '）' + (ready < 3 ? '・至少要 3 題填完整，測驗才會打開' : '・目前可以出 ' + ready + ' 題'), ready < 3);
+  });
+};
+
+login(U, '「認識我」測驗', function (r) {
+  M = r.member || {}; G = r.gains && Object.keys(r.gains).length ? r.gains : null;
+  D = r.quiz || { qs: [], n: 6 };
+  D.qs = (D.qs || []).map(function (q) { q.w = q.w || ['', '']; return q; });
+  form();
+  status(r.at ? '上次儲存：' + r.at : (G ? '先按「從我的 GAINS 出題」試試看' : '還沒有題目'));
+}, 'quizGet');
+</script>
+</body>
+</html>
