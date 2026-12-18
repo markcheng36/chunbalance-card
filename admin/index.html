@@ -64,6 +64,42 @@ footer{text-align:center;font-size:12px;color:var(--mute);margin:26px 0 6px}
 <script>
 // 這頁只放連結，不放任何密碼或 key。需要密碼的頁面會自己要你輸入。
 var GROUPS = [
+  { id: 'site', short: '官網', name: '我的網站・鈞衡舍官網', icon: '🏡', note: '給客人看的公開頁面', items: [
+    ['🏡', '官網首頁', 'chunbalance.com', '/', []],
+    ['💆', '服務與價格', '身體平衡、全身結構調整、足部張力評估', '/services.html', []],
+    ['🌿', '關於鈞衡舍', '教練、師承．公益．合作夥伴', '/about.html', []],
+    ['📍', '地點與預約', '駐點地址、交通、預約方式', '/contact.html', []],
+    ['📅', '線上預約', '客人自己選時段預約', '/book.html', []],
+    ['🔒', '隱私權政策', '', '/privacy.html', []],
+    ['📜', '服務條款', '', '/terms.html', []]
+  ]},
+  { id: 'card', short: '名片', name: '我的電子名片與 BNI 頁面', icon: '🪪', note: 'LINE 分享連結要在 LINE 裡打開', items: [
+    ['🪪', 'LINE 滿版名片（分享連結）', '在 LINE 裡打開，一鍵傳給朋友', 'https://liff.line.me/2013001793-35YXoAR5?c=chunbalance', ['LINE']],
+    ['🤝', 'LINE 滿版名片 BNI 版（分享連結）', '在 LINE 裡打開，傳給 BNI 夥伴', 'https://liff.line.me/2013001793-35YXoAR5?c=chunbalance-bni', ['LINE']],
+    ['🖼', '滿版名片頁', '', '/share-full.html', []],
+    ['🖼', '滿版名片頁（BNI 版）', '', '/share-bni-full.html', []],
+    ['🗂', '舊版多頁名片', '舊的 LINE 多頁訊息名片，保留可用', '/share.html', []],
+    ['🗂', '舊版多頁名片（BNI 版）', '', '/share-bni.html', []],
+    ['🌐', '網頁名片', '網頁版電子名片', '/card.html', []],
+    ['📄', 'GAINS 個人網頁', 'BNI 專用，官網不連過來', '/gains.html', []],
+    ['❓', '你有多認識馬克？', 'BNI 專用小測驗', '/quiz.html', []],
+    ['💬', 'AI 代邀小幫手', '各種情境的 AI 代邀頁', '/ai-invite/', []]
+  ]},
+  { id: 'games', short: '遊戲間', name: '遊戲間與互動頁', icon: '🎮', note: '技術遊戲＝體驗馬克服務的入口', items: [
+    ['🎮', '鈞衡舍遊戲間（總入口）', '所有遊戲都從這裡進', '/games.html', []],
+    ['♨', '溫泉蛋闖關', '', '/onsen.html', []],
+    ['🦟', '打蚊子大作戰', '', '/mosquito.html', []],
+    ['🧍', '站得穩挑戰', '', '/stand.html', []],
+    ['🔍', '結構偵探', '', '/detective.html', []],
+    ['🚪', '結構調整（結構五關）', '', '/gates.html', []],
+    ['🪑', '身體累了嗎', '', '/posture.html', []],
+    ['🦶', '足弓的一天', '', '/arch.html', []],
+    ['🩺', '董氏客人上門', '', '/tung-clinic.html', []],
+    ['🔗', '董氏奇穴連連看', '', '/tung-match.html', []],
+    ['✨', '擠痘痘大作戰', '', '/pimple.html', []],
+    ['🙏', '今天療癒了嗎', '', '/reiki.html', []],
+    ['🗺', '身體整合地圖', '經絡、董氏穴位、肌肉分層', '/body-map.html', []]
+  ]},
   { id: 'chun', short: '本業', name: '鈞衡舍 本業', icon: '🌿', items: [
     ['📅', '預約系統後台', '開關時段、看預約、回覆需求單方案卡', '/book-admin.html', ['密碼']],
     ['💰', '場地費紀錄（試算表）', '捷徑寫進來的紀錄；對帳頁從試算表的 Apps Script 開', 'https://docs.google.com/spreadsheets/d/1-iC5yEgmLQjdmzxrSm7-QPivpP8GMJnHtCqO6rBz-bM/edit', ['Google 試算表']]
@@ -121,7 +157,7 @@ var CP_ICON='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke=
 function copyTxt(t){if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(t);return new Promise(function(ok,no){var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){no(e)}document.body.removeChild(a)})}
 function toast(m){var t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.className='show';clearTimeout(toast._t);toast._t=setTimeout(function(){t.className=''},1600)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function tagHtml(t){var c=t==='密碼'?'pw':(t.indexOf('Google')===0?'ext':(t==='舊版'||t==='預覽'?'old':''));return '<i class="tag '+c+'" style="font-style:normal">'+esc(t)+'</i>'}
+function tagHtml(t){var c=t==='密碼'?'pw':(t.indexOf('Google')===0||t==='LINE'?'ext':(t==='舊版'||t==='預覽'?'old':''));return '<i class="tag '+c+'" style="font-style:normal">'+esc(t)+'</i>'}
 function render(){
   var h='';
   GROUPS.forEach(function(g){
@@ -129,7 +165,7 @@ function render(){
     h+='<section><h2>'+g.icon+' '+esc(g.name)+(g.note?' <small>'+esc(g.note)+'</small>':'')+'</h2><div class="list">';
     g.items.forEach(function(it){
       var full=/^https?:/.test(it[3])?it[3]:location.origin+it[3];
-      h+='<div class="row"><a class="item" href="'+esc(it[3])+'" target="_blank" rel="noopener"><div class="ic">'+it[0]+'</div><div class="tx"><b>'+esc(it[1])+'</b><span>'+esc(it[2])+'</span>'+(it[4].length?'<div class="tags">'+it[4].map(tagHtml).join('')+'</div>':'')+'</div><div class="go">↗</div></a><button class="cp" type="button" data-u="'+esc(full)+'" aria-label="複製網址">'+CP_ICON+'</button></div>';
+      h+='<div class="row"><a class="item" href="'+esc(it[3])+'" target="_blank" rel="noopener"><div class="ic">'+it[0]+'</div><div class="tx"><b>'+esc(it[1])+'</b>'+(it[2]?'<span>'+esc(it[2])+'</span>':'')+(it[4].length?'<div class="tags">'+it[4].map(tagHtml).join('')+'</div>':'')+'</div><div class="go">↗</div></a><button class="cp" type="button" data-u="'+esc(full)+'" aria-label="複製網址">'+CP_ICON+'</button></div>';
     });
     h+='</div></section>';
   });
