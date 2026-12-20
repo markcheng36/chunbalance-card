@@ -1,7 +1,7 @@
 {
   "altText": "陳佳雯｜數位名片",
   "size": "kilo",
-  "ratio": "9:16",
+  "ratio": "1:1",
   "btnLayout": "horizontal",
   "btnStyle": "pill",
   "credit": {
@@ -10,8 +10,8 @@
   },
   "cards": [
     {
-      "bgColor": "#f1f3ee",
-      "image": "https://chunbalance.com/clients/shikou34/card1.png?v=mxe6ymd1",
+      "bgColor": "#1e1d1b",
+      "image": "https://chunbalance.com/clients/shikou34/card1.png?v=d12200722",
       "link": "https://line.me/R/ti/p/@884zmhjv",
       "btns": [
         {
@@ -20,15 +20,15 @@
           "link": "https://line.me/R/ti/p/@884zmhjv"
         },
         {
-          "color": "#2c3a2e",
+          "color": "#8a7550",
           "text": "分享",
           "link": "https://chunbalance.com/clients/shikou34/share.html"
         }
       ]
     },
     {
-      "bgColor": "#f1f3ee",
-      "image": "https://chunbalance.com/clients/shikou34/card2.png?v=mxe6ymd1",
+      "bgColor": "#1e1d1b",
+      "image": "https://chunbalance.com/clients/shikou34/card2.png?v=d12200722",
       "link": "https://line.me/R/ti/p/@884zmhjv",
       "btns": [
         {
@@ -39,8 +39,44 @@
       ]
     },
     {
-      "bgColor": "#f1f3ee",
-      "image": "https://chunbalance.com/clients/shikou34/card3.png?v=mxe6ymd1",
+      "bgColor": "#1e1d1b",
+      "image": "https://chunbalance.com/clients/shikou34/card3.png?v=d12200722",
+      "link": "https://line.me/R/ti/p/@884zmhjv",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        }
+      ]
+    },
+    {
+      "bgColor": "#1e1d1b",
+      "image": "https://chunbalance.com/clients/shikou34/card4.png?v=d12200722",
+      "link": "https://chunbalance.com/g/?u=shikou34",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        }
+      ]
+    },
+    {
+      "bgColor": "#1e1d1b",
+      "image": "https://chunbalance.com/clients/shikou34/card5.png?v=d12200722",
+      "link": "https://line.me/R/ti/p/@884zmhjv",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        }
+      ]
+    },
+    {
+      "bgColor": "#1e1d1b",
+      "image": "https://chunbalance.com/clients/shikou34/card6.png?v=d12200722",
       "link": "tel:0989306672",
       "btns": [
         {
