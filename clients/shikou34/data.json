@@ -1,9 +1,9 @@
 {
   "theme": "green",
-  "size": "kilo",
+  "size": "mega",
   "ratio": "1:1",
   "btnLayout": "horizontal",
-  "btnStyle": "pill",
+  "btnStyle": "strip",
   "custom": {},
   "extra": 0,
   "hide": {},
