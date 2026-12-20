@@ -11,13 +11,18 @@
   "cards": [
     {
       "bgColor": "#f1f3ee",
-      "image": "https://chunbalance.com/clients/shikou34/card1.png?v=mxe6ymd1",
+      "image": "https://chunbalance.com/clients/shikou34/card1.png?v=bni12200516",
       "link": "https://line.me/R/ti/p/@884zmhjv",
       "btns": [
         {
           "color": "#4a9a6a",
           "text": "官方LINE",
           "link": "https://line.me/R/ti/p/@884zmhjv"
+        },
+        {
+          "color": "#7a8a5e",
+          "text": "GAINS 介紹",
+          "link": "https://chunbalance.com/g/?u=shikou34"
         },
         {
           "color": "#2c3a2e",
@@ -28,7 +33,7 @@
     },
     {
       "bgColor": "#f1f3ee",
-      "image": "https://chunbalance.com/clients/shikou34/card2.png?v=mxe6ymd1",
+      "image": "https://chunbalance.com/clients/shikou34/card2.png?v=bni12200516",
       "link": "https://line.me/R/ti/p/@884zmhjv",
       "btns": [
         {
@@ -40,7 +45,36 @@
     },
     {
       "bgColor": "#f1f3ee",
-      "image": "https://chunbalance.com/clients/shikou34/card3.png?v=mxe6ymd1",
+      "image": "https://chunbalance.com/clients/shikou34/card3.png?v=bni12200516",
+      "link": "https://line.me/R/ti/p/@884zmhjv",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        }
+      ]
+    },
+    {
+      "bgColor": "#f1f3ee",
+      "image": "https://chunbalance.com/clients/shikou34/card4.png?v=bni12200516",
+      "link": "https://chunbalance.com/g/?u=shikou34",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        },
+        {
+          "color": "#7a8a5e",
+          "text": "GAINS 介紹",
+          "link": "https://chunbalance.com/g/?u=shikou34"
+        }
+      ]
+    },
+    {
+      "bgColor": "#f1f3ee",
+      "image": "https://chunbalance.com/clients/shikou34/card5.png?v=bni12200516",
       "link": "tel:0989306672",
       "btns": [
         {
