@@ -1,7 +1,7 @@
 {
   "theme": "green",
   "size": "kilo",
-  "ratio": "9:16",
+  "ratio": "1:1",
   "btnLayout": "horizontal",
   "btnStyle": "pill",
   "custom": {},
@@ -20,10 +20,10 @@
   "ig": "https://www.instagram.com/shikou_34?cnvx=cnI3dmE2ajBmYW5o",
   "fb": "https://www.facebook.com/share/1CqZMF6sKB/?mibextid=wwXIfr",
   "web": "",
-  "version": "bni12200516",
+  "version": "sq12200526",
   "bni": {
     "chapter": "BNI 大恆白金分會",
     "trade": "水果業",
-    "note": "card3 為什麼選日溢、card4 我在找的引薦 為另外排版的圖；聯絡卡改為 card5"
+    "note": "1:1 深色金色版（日溢果行禮盒風格），5 張卡為另外排版的圖；聯絡卡為 card5"
   }
 }
