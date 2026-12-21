@@ -9,6 +9,8 @@
 //   ?g=代號            GAINS 網頁內容
 //   ?q=代號            「你有多認識我」測驗（題目＋顯示用的名字、配色、LINE）
 //   ?k=情境 / 無參數    馬克原本的 6 個 AI 代邀（舊版）
+//   ?card=名片代號&uid=LINE使用者  這張客戶名片綁定了誰（分享頁用：本人要先加鈞衡舍好友）
+//   POST {act:'cardBind', c, code, uid, name}  客戶本人第一次打開綁定連結：密碼對到 card.json 的 ownerKey（sha256）才綁
 // 寫入（POST，要密碼）：act = login / inviteSave / inviteDel / gainsGet / gainsSave / quizGet / quizSave / adminList / adminSave / adminDel
 //   沒有 act ＝ 舊版 {key, k, d}（key＝chunbalance 的密碼）
 
@@ -63,7 +65,29 @@ async function quizPublic(db, u) {
   return { ok: true, open: (m.plans.includes('quiz') || m.u === ADMIN) && !expired, gains: !!g && (m.plans.includes('gains') || m.u === ADMIN), who, quiz: q ? J(q.data, null) : null, at: q ? q.at : '' };
 }
 
+// ===== 客戶名片本人綁定 =====
+const CARD_RE = /^[a-z0-9][a-z0-9-]{1,40}$/;
+async function sha256hex(t) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+async function cardInfo(db, c, uid) {
+  if (!CARD_RE.test(c)) return { ok: false, msg: '名片代號不對' };
+  const r = await db.prepare('SELECT uid FROM card_owner WHERE c=?').bind(c).first();
+  return { ok: true, bound: !!r, owner: !!(r && uid && r.uid === uid) };
+}
+async function cardBind(db, b) {
+  const c = s_(b.c).toLowerCase(), code = s_(b.code), uid = s_(b.uid);
+  if (!CARD_RE.test(c) || !code || !/^U[0-9a-f]{32}$/.test(uid)) return { ok: false, msg: '綁定資料不對' };
+  const res = await fetch('https://chunbalance.com/clients/' + c + '/card.json', { cf: { cacheTtl: 60 } });
+  const card = res.ok ? J(await res.text(), null) : null;
+  if (!card || !card.ownerKey) return { ok: false, msg: '這張名片還沒開放綁定' };
+  if (await sha256hex(code) !== String(card.ownerKey).toLowerCase()) return { ok: false, msg: '綁定碼不對' };
+  const old = await db.prepare('SELECT uid FROM card_owner WHERE c=?').bind(c).first();
+  if (old && old.uid !== uid) return { ok: false, msg: '這張名片已經綁定別的 LINE 帳號，請聯絡鈞衡舍' };
+  await db.prepare('INSERT INTO card_owner(c,uid,name,at) VALUES(?,?,?,?) ON CONFLICT(c) DO UPDATE SET name=excluded.name, at=excluded.at').bind(c, uid, s_(b.name).slice(0, 60), now_()).run();
+  return { ok: true };
+}
+
 async function doGet(db, p) {
+  if (p.get('card')) return cardInfo(db, s_(p.get('card')).toLowerCase(), s_(p.get('uid')));
   if (p.get('m')) { const m = await member(db, p.get('m')); return m ? { ok: true, member: pub(m) } : { ok: false, msg: '找不到這個代號' }; }
   const u = s_(p.get('u')).toLowerCase();
   if (u && p.get('list')) {
@@ -199,6 +223,7 @@ async function doPost(db, b) {
     await db.prepare('INSERT INTO legacy(k,d,at) VALUES(?,?,?) ON CONFLICT(k) DO UPDATE SET d=excluded.d, at=excluded.at').bind(b.k, json, t).run();
     return { ok: true, time: t };
   }
+  if (b.act === 'cardBind') return cardBind(db, b);
   const m = await member(db, b.u);
   if (!m) return { ok: false, msg: '找不到這個代號' };
   if (!b.pw || s_(b.pw) !== m.pass) return { ok: false, msg: '密碼不對' };

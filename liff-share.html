@@ -20,33 +20,83 @@ h1{font-size:20px;margin:0 0 10px}
 p{color:var(--muted);line-height:1.7;margin:0 0 18px;font-size:15px}
 button{border:0;border-radius:12px;padding:13px 22px;font:inherit;font-weight:700;font-size:16px;background:#4a9a6a;color:#fff;margin:4px}
 button.ghost{background:#e4dfd2;color:var(--ink)}
+button.link{background:none;color:var(--muted);font-weight:400;font-size:14px;text-decoration:underline}
+.logo{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;display:block}
 </style>
 </head>
 <body>
 <div class="box">
+  <img class="logo" id="logo" src="/icon-192.png" alt="" hidden>
   <h1 id="h">正在準備名片…</h1>
   <p id="msg">請稍候</p>
   <div id="acts" hidden>
     <button id="again">選擇要分享給誰</button>
     <button id="close" class="ghost">關閉</button>
   </div>
+  <div id="gate" hidden>
+    <button id="addOA">加入鈞衡舍好友</button>
+    <div><button id="gateNext" class="link"></button></div>
+  </div>
 </div>
 <script>
-// 鈞衡舍自己的 LINE 分享頁。LIFF ID 由 LINE Developers 後台建立後填入。
+// 鈞衡舍自己的 LINE 分享頁。
+// 1. card.json 有 until（YYYY-MM-DD）且已過期 → 不能分享，請聯絡鈞衡舍續約
+// 2. 網址有 bind=綁定碼 → 這個 LINE 帳號綁成名片本人（後台比對 card.json 的 ownerKey）
+// 3. 名片本人：一定要是鈞衡舍好友才能分享；其他人：可以略過的加好友提示
 const LIFF_ID = '2013001793-35YXoAR5'
-const H = document.getElementById('h'), MSG = document.getElementById('msg'), ACTS = document.getElementById('acts')
-const show = (h, m, acts) => { H.textContent = h; MSG.textContent = m; ACTS.hidden = !acts }
+const API = 'https://chun-hub.a89524005-e3c.workers.dev/'
+const OA = 'https://line.me/R/ti/p/@chunbalance'
+const $ = id => document.getElementById(id)
+const H = $('h'), MSG = $('msg'), ACTS = $('acts'), GATE = $('gate')
+const show = (h, m, acts) => { H.textContent = h; MSG.textContent = m; ACTS.hidden = !acts; GATE.hidden = true; $('logo').hidden = true }
+const q = new URLSearchParams(location.search)
+const C = q.get('c') || ''
 let flex = null
 async function loadCard () {
-  const q = new URLSearchParams(location.search)
-  const c = q.get('c'), d = q.get('d')
-  if (c && /^[a-z0-9][a-z0-9-]{1,40}$/.test(c)) {
-    const r = await fetch(`/clients/${c}/card.json`, { cache: 'no-cache' })
+  const d = q.get('d')
+  if (C && /^[a-z0-9][a-z0-9-]{1,40}$/.test(C)) {
+    const r = await fetch(`/clients/${C}/card.json`, { cache: 'no-cache' })
     if (!r.ok) throw new Error('找不到這張名片')
     return r.json()
   }
   if (d) return Fullbleed.decode(d)
   throw new Error('網址裡沒有名片資料')
+}
+const today = () => new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10)
+const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))])
+async function api (url, body) {
+  try {
+    const r = await withTimeout(fetch(url, body ? { method: 'POST', body: JSON.stringify(body) } : {}), 6000)
+    return r && r.ok ? await r.json() : null
+  } catch (e) { return null }
+}
+async function isFriend () {               // true / false / null（查不到就當沒問題）
+  try { const f = await withTimeout(liff.getFriendship(), 5000); return f ? !!f.friendFlag : null } catch (e) { return null }
+}
+function openOA () { try { liff.openWindow({ url: OA, external: false }) } catch (e) { location.href = OA } }
+// 加好友畫面：hard = 一定要加（名片本人），否則可以略過
+function gate (hard) {
+  return new Promise(resolve => {
+    $('logo').hidden = false
+    ACTS.hidden = true; GATE.hidden = false
+    if (hard) {
+      H.textContent = '先加鈞衡舍好友，就能分享'
+      MSG.textContent = '這是你在鈞衡舍做的名片。加入鈞衡舍好友，名片更新、續約和使用小技巧都會在這裡通知你。'
+      $('gateNext').textContent = '我加好了，繼續分享'
+    } else {
+      H.textContent = '喜歡這張名片嗎？'
+      MSG.textContent = '加入鈞衡舍，你也可以做一張這樣的名片。'
+      $('gateNext').textContent = '先略過，直接分享'
+    }
+    $('addOA').onclick = () => { openOA(); if (!hard) $('gateNext').textContent = '加好了，繼續分享' }
+    $('gateNext').onclick = async () => {
+      if (!hard) { try { localStorage.setItem('chun-oa-skip', String(Date.now())) } catch (e) {} ; return resolve() }
+      $('gateNext').textContent = '確認中…'
+      const f = await isFriend()
+      if (f === false) { MSG.textContent = '還沒看到你加入好友喔。請按上面的「加入鈞衡舍好友」，加好之後回到這裡再按一次。'; $('gateNext').textContent = '我加好了，繼續分享'; return }
+      resolve()
+    }
+  })
 }
 async function share () {
   if (!liff.isApiAvailable('shareTargetPicker')) { show('請在 LINE 裡開啟', '這個分享頁要在 LINE 的聊天室裡點開才能用。', false); return }
@@ -56,15 +106,38 @@ async function share () {
     else show('還沒有分享', '你關掉了選擇畫面，可以再試一次。', true)
   } catch (e) { show('分享失敗', '請再試一次。（' + (e.message || e) + '）', true) }
 }
-document.getElementById('again').onclick = share
-document.getElementById('close').onclick = () => { try { liff.closeWindow() } catch (e) { history.back() } }
+$('again').onclick = share
+$('close').onclick = () => { try { liff.closeWindow() } catch (e) { history.back() } }
 ;(async () => {
   try {
-    if (!LIFF_ID) { show('還沒設定好', 'LINE 小程式的 ID 還沒填。', false); return }
     await liff.init({ liffId: LIFF_ID })
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return }
     const vcard = await loadCard()
+    if (vcard.until && today() > vcard.until) {
+      show('這張名片已到期', '名片的分享功能暫停了。請聯絡鈞衡舍續約，續約後馬上恢復。', false)
+      $('logo').hidden = false; GATE.hidden = false; $('addOA').textContent = '聯絡鈞衡舍'; $('addOA').onclick = openOA; $('gateNext').hidden = true
+      return
+    }
     flex = Fullbleed.toFlex(vcard)
+    let uid = '', name = ''
+    try { const p = await withTimeout(liff.getProfile(), 5000); if (p) { uid = p.userId; name = p.displayName || '' } } catch (e) {}
+    let owner = false
+    if (C && uid && q.get('bind')) {
+      show('正在綁定你的名片…', '請稍候', false)
+      const r = await api(API, { act: 'cardBind', c: C, code: q.get('bind'), uid, name })
+      if (r && r.ok) owner = true
+      else { show('綁定沒有成功', (r && r.msg) || '網路有問題，請關掉再打開一次。', false); return }
+    } else if (C && uid) {
+      const r = await api(API + '?card=' + encodeURIComponent(C) + '&uid=' + encodeURIComponent(uid))
+      owner = !!(r && r.owner)
+    }
+    const f = await isFriend()
+    if (f === false) {
+      let skipped = 0
+      try { skipped = +localStorage.getItem('chun-oa-skip') || 0 } catch (e) {}
+      if (owner) await gate(true)
+      else if (Date.now() - skipped > 7 * 864e5) await gate(false)
+    }
     show('選擇要分享給誰', '', true)
     await share()
   } catch (e) { show('打不開名片', e.message || String(e), false) }
