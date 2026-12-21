@@ -1,0 +1,88 @@
+{
+  "altText": "陳佳雯｜日溢果行 數位名片",
+  "size": "mega",
+  "ratio": "1:1",
+  "btnLayout": "horizontal",
+  "btnStyle": "strip",
+  "credit": {
+    "text": "電子名片製作：鈞衡舍｜我也想做一張 ›",
+    "link": "https://chunbalance.com/ecard/"
+  },
+  "cards": [
+    {
+      "bgColor": "#1e1d1b",
+      "image": "https://chunbalance.com/clients/shikou34-fruit/card1.png?v=f12210240",
+      "link": "https://line.me/R/ti/p/@884zmhjv",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        },
+        {
+          "color": "#8a7550",
+          "text": "分享",
+          "link": "https://chunbalance.com/clients/shikou34-fruit/share.html"
+        }
+      ]
+    },
+    {
+      "bgColor": "#1e1d1b",
+      "image": "https://chunbalance.com/clients/shikou34-fruit/card2.png?v=f12210240",
+      "link": "https://line.me/R/ti/p/@884zmhjv",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        }
+      ]
+    },
+    {
+      "bgColor": "#1e1d1b",
+      "image": "https://chunbalance.com/clients/shikou34-fruit/card3.png?v=f12210240",
+      "link": "https://line.me/R/ti/p/@884zmhjv",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        }
+      ]
+    },
+    {
+      "bgColor": "#1e1d1b",
+      "image": "https://chunbalance.com/clients/shikou34-fruit/card4.png?v=f12210240",
+      "link": "https://line.me/R/ti/p/@884zmhjv",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        }
+      ]
+    },
+    {
+      "bgColor": "#1e1d1b",
+      "image": "https://chunbalance.com/clients/shikou34-fruit/card5.png?v=f12210240",
+      "link": "tel:0989306672",
+      "btns": [
+        {
+          "color": "#4a9a6a",
+          "text": "官方LINE",
+          "link": "https://line.me/R/ti/p/@884zmhjv"
+        },
+        {
+          "color": "#a85a7e",
+          "text": "追蹤 IG",
+          "link": "https://www.instagram.com/shikou_34?cnvx=cnI3dmE2ajBmYW5o"
+        },
+        {
+          "color": "#4f6f9e",
+          "text": "追蹤 FB",
+          "link": "https://www.facebook.com/share/1CqZMF6sKB/?mibextid=wwXIfr"
+        }
+      ]
+    }
+  ]
+}
