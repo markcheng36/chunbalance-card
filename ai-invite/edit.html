@@ -68,6 +68,7 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
   <button class="btn" id="reset" type="button">恢復預設</button>
 </div><div class="link" id="link"></div></div>
 
+<script src="/pw-alert.js"></script>
 <script src="scenarios.js?v=3"></script>
 <script src="engine.js?v=5"></script>
 <script>
@@ -167,7 +168,7 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
         status.textContent = "已儲存（" + j.time + "）。打開網址就是這個版本。";
         showState(pageUrl);
       } else {
-        if (/密碼/.test(j.msg || "")) { setPw(""); pwRow.hidden = false; pwIn.value = ""; }
+        if (/密碼/.test(j.msg || "")) { setPw(""); pwRow.hidden = false; pwIn.value = ""; if (window.pwAlert) pwAlert(j.msg); }
         status.textContent = "沒有存成功：" + (j.msg || "請再試一次");
       }
     } catch (e) {
