@@ -172,11 +172,27 @@ function render() {
   if (t.home && !cur.sub) return drawPick(main);
   var s = t.subs.filter(function (x) { return x[0] === cur.sub; })[0] || t.subs[0];
   if (s[3] && !has(s[3])) return lockPage(main, { label: s[1], pitch: '小組排名、每月冠軍、加分項目<br>搭配單量統計加價購' }, '「' + s[1] + '」是加價購');
-  if (main.dataset.src !== s[2]) {
-    main.dataset.src = s[2];
-    main.innerHTML = '<iframe src="' + s[2] + (/\/kpi\//.test(s[2]) ? CQ : '') + '" title="' + s[1] + '"></iframe>';
-  }
+  var show = function () {
+    if (main.dataset.src !== s[2]) {
+      main.dataset.src = s[2];
+      main.innerHTML = '<iframe src="' + s[2] + (/\/kpi\//.test(s[2]) ? CQ : '') + '" title="' + s[1] + '"></iframe>';
+    }
+  };
+  var lv = NEED[s[0]];
+  if (!lv || !window.pwGate || main.dataset.src === s[2]) return show();
+  pwGate(main, { title: (CH.name || '') + '・' + s[1], key: (code === 'daheng' ? 'daheng' : code) + '-kpi-pass', id: code + '-' + lv, open: show, check: function (pw) {
+    return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ a: 'login', pass: pw, c: code }) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        if (!r.ok) return { ok: false, msg: r.error };
+        if (lv === 'admin' && r.role !== 'admin' && r.role !== 'vice') return { ok: false, keep: 1, msg: '這一頁要管理者或副主席的密碼。' };
+        return { ok: true };
+      })
+      .catch(function () { return { ok: false, net: 1, msg: '連不上系統，請檢查網路後再試一次' }; });
+  } });
 }
+// 要密碼的子頁面：先在這裡輸入密碼才打開（組長收件、專講禮物＝任何幹部密碼；管理後台＝管理者或副主席）
+var NEED = { leader: 'leader', gift: 'leader', admin: 'admin' };
 
 function lockPage(main, t, title) {
   main.dataset.src = '';
@@ -254,6 +270,8 @@ readHash();
 render();
 loadChapter();
 </script>
+<script src="/pw-alert.js"></script>
+<script src="/pw-gate.js"></script>
 <script src="/guide/help.js" defer></script>
 </body>
 </html>
