@@ -25,13 +25,13 @@ function login(u, what, cb, act) {
       '<form class="card" id="pwF"><label for="pw">密碼（鈞衡舍開通時給你的，這支手機會記住）</label><input id="pw" type="password" autocomplete="current-password" enterkeyhint="go">' +
       (err ? '<p class="warn">' + esc(err) + '</p>' : '') + '<button type="submit" class="btn" id="go">進入</button>' +
       '<a class="btn line" href="' + LINE_URL + '" target="_blank" rel="noopener">忘記密碼？問官方 LINE「鈞衡舍」</a></form>';
-    $('pwF').onsubmit = function (e) { e.preventDefault(); try_($('pw').value.trim()); };
+    $('pwF').onsubmit = function (e) { e.preventDefault(); try_($('pw').value.trim(), true); };
   }
-  function try_(p) {
+  function try_(p, typed) {
     if (!p) return ask('');
     $('app').innerHTML = '<div class="empty">讀取中…</div>';
     post({ act: act || 'login', u: u, pw: p }).then(function (r) {
-      if (!r.ok && /密碼|代號/.test(r.msg || '')) { setPw(u, ''); return ask(r.msg); }
+      if (!r.ok && /密碼|代號/.test(r.msg || '')) { setPw(u, ''); ask(r.msg); if (typed && window.pwAlert) pwAlert(r.msg); return; }
       if (!r.ok) { $('app').innerHTML = '<div class="empty">' + esc(r.msg) + '</div>'; return; }
       setPw(u, p); cb(act ? r : r.member);
     });

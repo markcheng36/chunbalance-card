@@ -196,8 +196,8 @@ function gate(title, need, cb0) {
     if (!x) return;
     busy(btn || $('pwGo'));
     api({ a: 'login', pass: x }).then(function (r) {
-      if (!r.ok) return ask(r.error);
-      if (need === 'admin' && !isBoss(r.role)) return ask('這裡要管理者或副主席密碼');
+      if (!r.ok) { ask(r.error); if (window.pwAlert) pwAlert(r.error); return; }
+      if (need === 'admin' && !isBoss(r.role)) { ask('這裡要管理者或副主席密碼'); if (window.pwAlert) pwAlert('這一頁要管理者或副主席的密碼。'); return; }
       setPass(x); cb(r.role, x, r);
     });
   }

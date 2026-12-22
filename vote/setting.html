@@ -70,6 +70,7 @@ input[type=text],input[type=password],input:not([type]){width:100%;border:1.5px 
 <div class="panel" id="panel" style="display:none"><div class="in"><div class="st" id="pst"></div><div class="row" id="pbtn"></div></div></div>
 <a class="brand" href="https://chunbalance.com/" target="_blank" rel="noopener"><img src="/icon-192.png" alt=""><div><b>活動投票系統・鈞衡舍 ChunBalance</b><span>身體平衡找馬克，站得穩才走的久</span></div></a>
 <div id="toast"></div>
+<script src="/pw-alert.js"></script>
 <script src="../assets/qrcode.js"></script>
 <script src="/guide/help.js"></script>
 <script>
@@ -103,8 +104,8 @@ function loginView(msg) {
   $('lf').addEventListener('submit', function (e) {
     e.preventDefault(); var p = $('lp').value.trim().toLowerCase(), pw = $('lw').value.trim();
     if (!pw) return toast('請輸入密碼');
-    if (!p) { post({ a: 'list', pw: pw }).then(function (d) { if (!d.ok) return loginView(d.msg); A.master = pw; A.list = d.list; saveSess(); listView(); }).catch(function () { toast('網路不穩'); }); return; }
-    post({ a: 'admin', p: p, pw: pw }).then(function (d) { if (!d.ok) return loginView(d.msg); A.p = p; A.pw = pw; A.data = null; saveSess(); refresh(true); }).catch(function () { toast('網路不穩'); });
+    if (!p) { post({ a: 'list', pw: pw }).then(function (d) { if (!d.ok) { loginView(d.msg); if (window.pwAlert) pwAlert(d.msg); return; } A.master = pw; A.list = d.list; saveSess(); listView(); }).catch(function () { toast('網路不穩'); }); return; }
+    post({ a: 'admin', p: p, pw: pw }).then(function (d) { if (!d.ok) { loginView(d.msg); if (window.pwAlert) pwAlert(d.msg); return; } A.p = p; A.pw = pw; A.data = null; saveSess(); refresh(true); }).catch(function () { toast('網路不穩'); });
   });
 }
 

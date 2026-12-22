@@ -303,6 +303,7 @@
 </div>
 <div class="toast" id="toast"></div>
 
+<script src="/pw-alert.js"></script>
 <script>
   const API='https://chun-hub.a89524005-e3c.workers.dev/book';
   const BOOK='https://chunbalance.com/book.html';
@@ -332,7 +333,7 @@
     if(!YM){const t=new Date(Date.now()+8*3600e3).toISOString();YM=t.slice(0,7);PICK=t.slice(0,10);}
     const ym=YM;CACHE={};
     return fetchMonth(ym).then(r=>{
-      if(!r.ok){if(/密碼/.test(r.msg)){showLogin();return;}throw new Error(r.msg);}
+      if(!r.ok){if(/密碼/.test(r.msg)){showLogin();if(TYPED&&window.pwAlert)pwAlert(r.msg);TYPED=false;return;}throw new Error(r.msg);}
       try{localStorage.setItem('chunBookKey',K);}catch(e){}
       $('login').hidden=true;$('app').hidden=false;$('who').textContent='馬克';
       if(ym===YM){D=r;LOADING=false;drawCal();}
@@ -360,8 +361,9 @@
     }).catch(()=>{});
   }
   function keepScroll(fn){const y=window.scrollY;fn();window.scrollTo(0,y);}
+  var TYPED=false;
   function showLogin(){$('app').hidden=true;$('login').hidden=false;}
-  $('login').onsubmit=e=>{e.preventDefault();K=$('pw').value.trim();load();if(location.hash==='#sync')openTab('sync');};
+  $('login').onsubmit=e=>{e.preventDefault();K=$('pw').value.trim();TYPED=true;load();if(location.hash==='#sync')openTab('sync');};
 
   document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
     document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));
