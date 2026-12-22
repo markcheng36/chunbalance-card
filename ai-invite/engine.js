@@ -334,9 +334,11 @@
       '<button class="btn' + (hasCta ? "" : " primary") + '" id="share" style="width:100%">' + fill(L.shareBtn) + "</button>" +
       '<button class="btn" id="again" style="width:100%">再玩一次</button>'
     );
-    document.getElementById("share").addEventListener("click", () => share(fillPlain(L.shareText)));
+    document.getElementById("share").addEventListener("click", () => share(withLink(fillPlain(L.shareText))));
     document.getElementById("again").addEventListener("click", () => location.reload());
   }
+  // 分享文沒有網址的話，補上這一頁的網址，朋友才點得到
+  function withLink(t) { return /https?:\/\//.test(t) ? t : t + "\n你也來看看 👉 " + location.href.split("#")[0]; }
   async function share(text) {
     try { if (navigator.share) { await navigator.share({ text }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
     try {
