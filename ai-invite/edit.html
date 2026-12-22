@@ -140,6 +140,36 @@ input:focus, textarea:focus { outline: 2px solid var(--rose); outline-offset: 1p
   function showState(text, warn) { linkEl.textContent = text; linkEl.classList.toggle("warn", !!warn); }
   document.getElementById("preview").href = pageUrl;
 
+  // 一打開就先輸入密碼：按「進入」那一刻就檢查，錯了跳阻擋視窗
+  (function gate() {
+    if (!AIInvite.hasApi) return;
+    const who = PERSONAL ? U : "chunbalance";
+    const check = pw => fetch(AIInvite.API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ act: "login", u: who, pw: pw }) }).then(r => r.json()).catch(() => ({ ok: true, net: 1 }));
+    const g = document.createElement("div");
+    g.id = "gate";
+    g.style.cssText = "position:fixed;inset:0;z-index:9000;background:#f7f3ec;display:flex;align-items:center;justify-content:center;padding:24px";
+    g.innerHTML = '<form style="background:#fff;border:1px solid #e4dccd;border-radius:16px;padding:22px;max-width:360px;width:100%">' +
+      '<div style="font-size:19px;font-weight:900;margin-bottom:4px">編輯 AI 代邀</div>' +
+      '<div style="font-size:13px;color:#8a8178;margin-bottom:12px">請輸入密碼' + (PERSONAL ? '（跟你的工具網站同一組）' : '') + '，這支手機會記住</div>' +
+      '<input id="gpw" type="password" autocomplete="current-password" enterkeyhint="go" style="width:100%;height:46px;font-size:16px;border:1px solid #e4dccd;border-radius:10px;padding:0 12px">' +
+      '<button id="ggo" type="submit" style="width:100%;height:48px;margin-top:12px;border:0;border-radius:12px;background:#7e9150;color:#fff;font-size:16px;font-weight:800">進入</button></form>';
+    g.querySelector("form").addEventListener("submit", e => {
+      e.preventDefault();
+      const pw = g.querySelector("#gpw").value.trim(), b = g.querySelector("#ggo");
+      if (!pw) { if (window.pwAlert) pwAlert("請先輸入密碼。"); return; }
+      b.disabled = true; b.textContent = "檢查中…";
+      check(pw).then(r => {
+        b.disabled = false; b.textContent = "進入";
+        if (r.ok) { setPw(pw); g.remove(); return; }
+        if (window.pwAlert) pwAlert(r.msg || "密碼錯誤");
+      });
+    });
+    const saved = getPw();
+    if (!saved) { document.body.appendChild(g); g.querySelector("#gpw").focus(); return; }
+    check(saved).then(r => { if (!r.ok) { setPw(""); document.body.appendChild(g); } });
+  })();
+
   document.getElementById("form").addEventListener("input", e => {
     const el = e.target;
     if (el.id === "titleIn") { TITLE = el.value.trim(); dirty = true; showState("有改動還沒儲存", true); return; }
