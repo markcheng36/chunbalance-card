@@ -186,10 +186,18 @@ function render() {
   var s = t.subs.filter(function (x) { return x[0] === cur.sub; })[0] || t.subs[0];
   if (t.id === 'card' && s[0] === 'mine') return cardPage(main);
   if (t.id === 'card' && s[0] === 'anim') return animPage(main);
-  if (t.id === 'gains') return s[0] === 'view' ? gainsView(main) : gainsEdit(main);
-  if (t.id === 'quiz') return s[0] === 'view' ? quizView(main) : frame(main, 'quiz-edit.html?u=' + encodeURIComponent(u), '修改測驗');
-  if (t.id === 'invite') return frame(main, 'invite.html?u=' + encodeURIComponent(u), 'AI 代邀');
+  if (t.id === 'gains') return s[0] === 'view' ? gainsView(main) : need(main, '修改 GAINS', function () { gainsEdit(main); });
+  if (t.id === 'quiz') return s[0] === 'view' ? quizView(main) : need(main, '修改測驗', function () { frame(main, 'quiz-edit.html?u=' + encodeURIComponent(u), '修改測驗'); });
+  if (t.id === 'invite') return need(main, 'AI 代邀', function () { frame(main, 'invite.html?u=' + encodeURIComponent(u), 'AI 代邀'); });
   frame(main, s[2] + (/card-maker/.test(s[2]) ? '?u=' + encodeURIComponent(u) : ''), s[1]);
+}
+// 要密碼的子頁面：先在這裡輸入密碼，按「進入」就檢查，對了才打開（子頁面共用這支手機記住的密碼）
+function need(main, title, open) {
+  if (P.demo || !window.pwGate) return open();
+  pwGate(main, { title: full(P) + '・' + title, key: 'me-pw-' + u, open: open, check: function (pw) {
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ act: 'login', u: u, pw: pw }) })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, net: 1, msg: '連不上系統，請檢查網路後再試一次' }; });
+  } });
 }
 function frame(main, src, title) {
   if (main.dataset.src !== src) { main.dataset.src = src; main.innerHTML = '<iframe src="' + src + '" title="' + title + '"></iframe>'; }
@@ -332,6 +340,8 @@ else {
     .catch(function () { if (!booted) { if (FALLBACK[u]) boot(FALLBACK[u]); else document.getElementById('main').innerHTML = '<div class="pg"><div class="empty">連不上，請重新整理</div></div>'; } });
 }
 </script>
+<script src="/pw-alert.js"></script>
+<script src="/pw-gate.js"></script>
 <script src="/guide/help.js" defer></script>
 </body>
 </html>
