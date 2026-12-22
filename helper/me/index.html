@@ -81,6 +81,11 @@ h2{font-size:clamp(24px,5vw,32px);text-align:center;line-height:1.35;letter-spac
 .ptitle:first-of-type{margin-top:0}
 .note{font-size:14px;color:var(--charcoal);background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:14px}
 .note li{margin-left:18px}
+.cv{font-size:12.5px;font-weight:800;color:var(--red);margin-top:2px}
+.chbox{background:#fff7ef;border:1.5px solid #f0c9a8;border-radius:14px;padding:14px 18px;margin:0 0 14px;font-size:14.5px;line-height:1.65}
+.chbox b{color:var(--red)}
+.chbox a{color:var(--red);font-weight:800}
+
 .faq details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-bottom:10px}
 .faq summary{font-weight:800;cursor:pointer;list-style:none}
 .faq summary::after{content:"＋";float:right;color:var(--mute)}
@@ -193,18 +198,19 @@ footer{text-align:center;font-size:13px;color:var(--mute);padding:10px 0 40px}
 <section id="price">
   <h2>方案與價格</h2>
   <p class="sub">年費制，一年付一次。</p>
+  <div class="chbox">🤝 <b>你的分會有用「分會小幫手」嗎？</b><br>有的話，個人版全部 <b>8 折</b>（紅字是分會會員價）。<br>還沒有？<a href="/helper/">推薦主席看看分會小幫手 ›</a><br>分會開通後，全分會會員都享 8 折。</div>
   <div class="prices">
-    <div class="plan"><b>電子名片</b><div class="p">600<small> 元／年</small></div><p>LINE 滿版電子名片，自己就能做。</p></div>
-    <div class="plan"><b>GAINS 網頁</b><div class="p">600<small> 元／年</small></div><p>自己的 GAINS 一頁網頁，舊檔案可以直接匯入。</p></div>
-    <div class="plan"><b>AI 代邀</b><div class="p">400<small> 元／年</small></div><p>3 個情境的代邀頁，讓 AI 幫你開口。</p></div>
-    <div class="plan hot"><b>個人全包</b><div class="p">1,200<small> 元／年</small></div><p>買電子名片＋GAINS 網頁，送 AI 代邀。</p></div>
+    <div class="plan"><b>電子名片</b><div class="p">600<small> 元／年</small></div><div class="cv">分會會員 480</div><p>LINE 滿版電子名片，自己就能做。</p></div>
+    <div class="plan"><b>GAINS 網頁</b><div class="p">600<small> 元／年</small></div><div class="cv">分會會員 480</div><p>自己的 GAINS 一頁網頁，舊檔案可以直接匯入。</p></div>
+    <div class="plan"><b>AI 代邀</b><div class="p">400<small> 元／年</small></div><div class="cv">分會會員 320</div><p>3 個情境的代邀頁，讓 AI 幫你開口。</p></div>
+    <div class="plan hot"><b>個人全包</b><div class="p">1,200<small> 元／年</small></div><div class="cv">分會會員 960</div><p>買電子名片＋GAINS 網頁，送 AI 代邀。</p></div>
   </div>
   <div class="note">
     <ul>
       <li>加購：多 1 張名片 +300／年、名片動畫 +500（一次）、代邀多 1 個情境 +200／年</li>
       <li>沒時間自己做？鈞衡舍代做（名片＋GAINS＋1 個代邀頁）3,600 起，含第一年個人全包</li>
       <li>不是 BNI 會員也想做名片：<a href="/ecard/" style="color:var(--red)">看電子名片介紹 ›</a></li>
-      <li>分會想一起用（KPI 競賽、專講抽獎、邀請函）：<a href="/helper/" style="color:var(--red)">看分會版介紹 ›</a></li>
+      <li>分會想一起用（KPI 競賽、專講抽獎、邀請函），會員個人版還能 8 折：<a href="/helper/" style="color:var(--red)">看分會版介紹 ›</a></li>
       <li>付款方式：轉帳，再傳官方 LINE 通知，確認後就開通</li>
     </ul>
   </div>
@@ -214,7 +220,7 @@ footer{text-align:center;font-size:13px;color:var(--mute);padding:10px 0 40px}
   <h2>常見問題</h2>
   <p class="sub"></p>
   <details><summary>需要下載 App 嗎？</summary><p>不用。手機或電腦的瀏覽器打開網址就能用，也能加到手機桌面。</p></details>
-  <details><summary>我們分會沒有開分會版，我可以自己買個人版嗎？</summary><p>可以。個人版是會員自己用的，跟分會有沒有開通沒有關係。</p></details>
+  <details><summary>我們分會沒有開分會版，我可以自己買個人版嗎？</summary><p>可以。個人版是會員自己用的，分會沒有開通也能買（原價）。如果分會之後開通分會小幫手，續約就能用分會會員 8 折。</p></details>
   <details><summary>我不太會用電腦，做得出來嗎？</summary><p>每個工具都有圖文操作說明，照著做就好。真的沒時間，也可以請鈞衡舍代做。</p></details>
   <details><summary>到期沒續約會怎樣？</summary><p>工具會先關起來，資料會保留，續約後馬上恢復。</p></details>
   <details><summary>可以先看看實際畫面嗎？</summary><p>可以，加官方 LINE「鈞衡舍」，我們傳範例給你，直接用手機看看。</p></details>
