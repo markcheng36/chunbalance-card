@@ -245,6 +245,7 @@ function weekView(main, d) {
       return '<div class="lb"><span class="nm">' + (['🥇', '🥈', '🥉'][i] || '') + esc(r.group) + '</span><div class="bar"><i style="width:' + Math.max(4, (r.total || 0) / max * 100) + '%"></i></div><span class="n">' + v + '</span></div>';
     }).join('') + '<a class="btn ghost" style="margin:12px 0 0;height:44px;font-size:15px" href="#kpi/rank">看完整排名</a></div>';
   }
+  h += '<a class="card" style="display:block;text-decoration:none;color:inherit" href="/helper/me/" target="_blank" rel="noopener"><div class="sec">👤 會員福利：個人版 8 折</div><div style="font-size:14px;line-height:1.6">本分會有用分會小幫手，你買自己的電子名片、GAINS 網頁、AI 代邀都 8 折。<b style="color:#cf2030">看個人版介紹 ›</b></div></a>';
   h += '<div class="foot">' + esc(CH.name) + '・分會小幫手 by 鈞衡舍</div></div>';
   main.innerHTML = h;
 }
