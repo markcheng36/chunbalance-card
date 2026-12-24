@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>送你一個會站穩的雪人｜鈞衡舍聖誕卡</title>
-<meta name="claude:search" content="聖誕節互動祝福卡。打開後有音樂，點三下把搖晃的雪人不倒翁扶正，燈串亮起、雪花飛散並出現祝福，再輸入自己的名字做一張傳給朋友。夜晚雪地插畫風格。">
+<meta name="claude:search" content="聖誕節互動祝福卡。打開後有音樂，按住左右滑動，把搖晃的雪人不倒翁扶正撐住，燈串亮起、雪花飛散並出現祝福，再輸入自己的名字做一張傳給朋友。夜晚雪地插畫風格。">
 <meta name="description" content="幫雪人站穩，收下一份聖誕祝福，再做一張自己的傳給朋友。">
 <meta property="og:type" content="website">
 <meta property="og:title" content="我送你一個聖誕小禮物 ⛄">
@@ -26,7 +26,7 @@ body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,san
 input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;position:relative}
 /* 舞台 */
-.stage{position:relative;flex:1;min-height:0;overflow:hidden;background:linear-gradient(#16202E 0%,#22324A 60%,#2E4157 100%)}
+.stage{touch-action:none;position:relative;flex:1;min-height:0;overflow:hidden;background:linear-gradient(#16202E 0%,#22324A 60%,#2E4157 100%)}
 #snow{position:absolute;inset:0;width:100%;height:100%}
 .lights{position:absolute;left:0;right:0;top:0;height:60px;pointer-events:none}
 .lights svg{width:100%;height:100%}
@@ -52,14 +52,14 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .armL{transform-origin:62px 168px}.armR{transform-origin:138px 168px}
 .done .armL{transform:rotate(28deg)}.done .armR{transform:rotate(-28deg)}
 .tap{position:absolute;left:50%;bottom:48%;transform:translateX(-50%);font-size:34px;animation:bob 1s infinite;pointer-events:none;transition:opacity .3s}
-@keyframes bob{50%{transform:translate(-50%,-8px)}}
+@keyframes bob{0%,100%{transform:translateX(-90%)}50%{transform:translateX(-10%)}}
 /* 底部面板 */
 .panel{flex:0 0 auto;background:var(--bg);color:var(--charcoal);padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;margin-top:-14px;position:relative;z-index:2;box-shadow:0 -6px 20px rgba(0,0,0,.25)}
 .row{display:flex;gap:10px;align-items:center}
 .hint{flex:1;font-size:16px;font-weight:600}
-.dots{display:flex;gap:6px;margin-top:6px}
-.dots i{width:10px;height:10px;border-radius:50%;background:#DCD2C1;transition:background .3s}
-.dots i.on{background:var(--olive)}
+.meter{height:10px;border-radius:5px;background:#E5DCCB;margin-top:8px;overflow:hidden}
+.bar{height:100%;width:0;background:#C9B79A;border-radius:5px}
+.bar.in{background:var(--olive)}
 .btn{border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
 .btn.main{background:var(--coral);color:#fff;flex:1}
 .btn.line{background:#06C755;color:#fff;flex:1}
@@ -138,14 +138,14 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
         </g>
       </svg>
     </div>
-    <div class="tap" id="tapHand">👆</div>
+    <div class="tap" id="tapHand">👆↔</div>
   </div>
 
   <div class="panel">
     <!-- 第一步：扶正 -->
     <div id="p1">
       <div class="row">
-        <div style="flex:1"><div class="hint">點雪人 3 下，幫他站穩</div><div class="dots" id="dots"><i></i><i></i><i></i></div></div>
+        <div style="flex:1"><div class="hint">按住雪人左右滑，扶正後撐住</div><div class="meter"><div class="bar" id="bar"></div></div></div>
         <button class="btn icon" id="muteBtn" aria-label="音樂">🔊</button>
       </div>
     </div>
@@ -302,30 +302,53 @@ requestAnimationFrame(loop);
 function pop(){var cols=['#F3C969','#D4554B','#9FC36B','#FFFFFF'];
   for(var i=0;i<90;i++){var a=Math.random()*Math.PI*2,sp=2+Math.random()*4;sparks.push({x:W/2,y:H*0.55,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2,r:1.5+Math.random()*2.5,a:1,c:cols[i%4]});}}
 
-/* ---------- 不倒翁擺動（彈簧） ---------- */
-var target=15, ang=15, vel=0, taps=0, done=false, tiltEl=$('tilt');
-var wob=0;
+/* ---------- 不倒翁：按住左右滑，把雪人扶正撐住 1 秒 ---------- */
+var REST=16, side=1, ang=16, vel=0, done=false, tiltEl=$('tilt');
+var drag=false, startX=0, startAng=0, hand=0, hold=0, lastT=0, lastBell=0;
+var ZONE=4, NEED=1.2; // 正中間 ±4 度內撐 1.2 秒
+var stage=$('stage');
 function phys(t){
-  var tgt=target + (done?0:Math.sin(t/380)*3*(Math.abs(target)/15)); // 沒站穩時一直晃
-  var k=0.06, damp=done?0.88:0.92;
-  vel+= (tgt-ang)*k; vel*=damp; ang+=vel;
+  var dt=Math.min(0.05,(t-(lastT||t))/1000);lastT=t;
+  if(done){vel+=(0-ang)*0.06;vel*=0.88;ang+=vel;}
+  else if(drag){
+    // 手扶著也會被雪人自己晃一點，要一直微調
+    var wob=Math.sin(t/260)*3.2+Math.sin(t/610)*2.2;
+    var tgt=hand+wob; vel+=(tgt-ang)*0.25; vel*=0.6; ang+=vel;
+    if(Math.abs(ang)<ZONE){hold+=dt;}else{hold=Math.max(0,hold-dt);}
+    $('bar').style.width=Math.min(100,hold/NEED*100)+'%';
+    $('bar').classList.toggle('in',Math.abs(ang)<ZONE);
+    if(hold>=NEED)finish();
+  } else {
+    // 放手會慢慢倒回去
+    var tgt2=side*REST+Math.sin(t/380)*3; vel+=(tgt2-ang)*0.03; vel*=0.93; ang+=vel;
+    if(hold>0){hold=Math.max(0,hold-dt);$('bar').style.width=(hold/NEED*100)+'%';}
+  }
+  ang=Math.max(-40,Math.min(40,ang));
   tiltEl.setAttribute('transform','rotate('+ang.toFixed(2)+' 100 292)');
   requestAnimationFrame(phys);
 }
 requestAnimationFrame(phys);
-var TILTS=[15,-9,4,0];
-$('snowman').addEventListener('click',function(){
-  if(done)return;
-  if(!playing)startMusic();
-  taps++;
-  var ds=$('dots').children;for(var i=0;i<ds.length;i++)ds[i].classList.toggle('on',i<taps);
-  vel+= (taps%2?-6:5);
-  target=TILTS[Math.min(taps,3)];
-  if(ctx&&!muted)bell(ctx.currentTime,mtof(G4+12+taps*2),0.2,0.12);
-  if(taps>=3)setTimeout(finish,500);
+function px(e){return e.clientX;}
+stage.addEventListener('pointerdown',function(e){
+  if(done)return; if(!playing)startMusic();
+  drag=true;startX=px(e);startAng=ang;hand=ang;
+  try{stage.setPointerCapture(e.pointerId);}catch(_){}
+  $('tapHand').style.opacity=0;
 });
+stage.addEventListener('pointermove',function(e){
+  if(!drag||done)return;
+  var w=stage.clientWidth||360;
+  hand=startAng+(px(e)-startX)/w*70; // 滑過整個畫面寬 ≈ 70 度
+  hand=Math.max(-35,Math.min(35,hand));
+});
+function up(){
+  if(!drag)return;drag=false;
+  if(!done){side=ang>=0?1:-1;$('bar').classList.remove('in');$('tapHand').style.opacity=1;}
+}
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);stage.addEventListener('lostpointercapture',up);
 function finish(){
-  done=true;$('snowman').classList.add('done');$('tapHand').style.opacity=0;
+  if(done)return;
+  done=true;drag=false;$('bar').style.width='100%';$('bar').classList.add('in');$('snowman').classList.add('done');$('tapHand').style.opacity=0;
   $('lights').classList.add('lit');$('title').classList.add('hide');$('bless').classList.add('show');
   burst=true;pop();chime();setTimeout(pop,450);
   $('p1').classList.add('hide');$('p2').classList.remove('hide');
