@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>送你 2027 的第一道曙光｜鈞衡舍新年卡</title>
+<meta name="claude:search" content="元旦新年互動祝福卡。打開後有音樂（友誼萬歲），按住往上慢慢滑，把卡在山後的太陽推上來，太急太陽會滑下去；日出後天色變亮、放煙火並出現 2027 新年祝福，再輸入自己的名字做一張傳給朋友。山景日出插畫風格。">
+<meta name="description" content="把 2027 的第一道曙光慢慢推上山頭，收下一份新年祝福，再做一張自己的傳給朋友。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="我送你 2027 的第一道曙光 🌅">
+<meta property="og:description" content="太陽卡在山後面了，點開幫我推上來 👇">
+<meta property="og:image" content="https://chunbalance.com/images/og-newyear.jpg">
+<meta property="og:url" content="https://chunbalance.com/newyear/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="stylesheet" href="/greet/greet.css">
+<style>
+:root{--scene:#141C2E}
+.hand{bottom:16%;animation:up 1.4s ease-in-out infinite}
+  .hand.off{display:none}
+@keyframes up{0%{transform:translate(-50%,30px);opacity:0}25%{opacity:1}80%{opacity:1}100%{transform:translate(-50%,-50px);opacity:0}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas class="scene" id="scene"></canvas>
+    <div class="title">
+      <div class="from"><span id="fromName">鈞衡舍</span> 送你的新年日出</div>
+      <h1>太陽卡在山後面！<br>幫他慢慢推上來</h1>
+    </div>
+    <div class="bless">
+      <div class="mx">Happy New Year</div>
+      <div class="l1">新年快樂！<br>祝你 2027<br><b>站得穩，走得久</b></div>
+      <div class="sig">—— <span id="sigName">鈞衡舍</span></div>
+    </div>
+    <div class="hand" id="hand">👆</div>
+  </div>
+
+  <div class="panel" id="panel">
+    <div id="p1">
+      <div class="row">
+        <div style="flex:1"><div class="hint">按住往上「慢慢」滑，太急太陽會滑下去</div><div class="meter"><div class="bar" id="bar"></div></div></div>
+        <button class="btn icon mute" aria-label="音樂">🔊</button>
+      </div>
+      <div class="sub" id="sub">放手的話，太陽會慢慢沉回去喔</div>
+    </div>
+  </div>
+</div>
+
+<script src="/greet/greet.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+
+/* 〈Auld Lang Syne 友誼萬歲〉傳統蘇格蘭民謠（公有領域），自己編曲，G 大調 4/4，前面一拍弱起 */
+var D4=62,E4=64,G4=67,A4=69,B4=71,D5=74,E5=76;
+var MUSIC={beat:0.5,beatsPerBar:4,pickup:1,fifth:true,melVol:0.2,
+  melody:[[D4,1],
+    [G4,1.5],[G4,.5],[G4,1],[B4,1],  [A4,1.5],[G4,.5],[A4,1],[B4,1],
+    [G4,1.5],[G4,.5],[B4,1],[D5,1],  [E5,3],[E5,1],
+    [D5,1.5],[B4,.5],[B4,1],[G4,1],  [A4,1.5],[G4,.5],[A4,1],[B4,1],
+    [G4,1.5],[E4,.5],[E4,1],[D4,1],  [G4,3]],
+  bass:[43,50,43,48,43,50,48,43]};
+
+GreetCard.start({
+  base:'https://chunbalance.com/newyear/',
+  coverTitle:'送你 2027 年的<br>第一道曙光 🌅',
+  coverBg:'radial-gradient(circle at 50% 75%,#F2A66B 0%,#7A5A86 38%,#1A2440 80%)',
+  openText:'點一下打開 ✨',
+  music:MUSIC,
+  shareText:function(url){return '新年快樂🎉\n我送你 2027 的第一道曙光，太陽卡在山後面，幫我把他慢慢推上來 🌅\n推上來之後，你也可以填自己的名字，做一張傳給朋友 👇\n'+url;},
+  game:sunrise
+});
+
+function sunrise(api){
+  var stage=api.stage, cv=$('scene'), c=cv.getContext('2d'), W=0, H=0;
+  function resize(){var r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;c.setTransform(d,0,0,d,0,0);}
+  window.addEventListener('resize',resize);resize();
+
+  /* 天色：夜 → 黎明，跟著太陽高度變 */
+  function mix(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
+  function rgb(a,al){return 'rgba('+(a[0]|0)+','+(a[1]|0)+','+(a[2]|0)+','+(al==null?1:al)+')';}
+  var NIGHT=[[14,22,40],[30,42,72],[52,60,96]], DAWN=[[74,112,170],[240,160,120],[255,214,160]];
+  var stars=[];for(var i=0;i<60;i++)stars.push({x:Math.random(),y:Math.random()*0.55,r:.6+Math.random()*1.4,w:Math.random()*6});
+  var clouds=[];for(i=0;i<14;i++)clouds.push({x:Math.random(),y:0.74+Math.random()*0.07,rx:.10+Math.random()*.12,ry:.018+Math.random()*.02,v:.004+Math.random()*.008});
+  function ridge(y0,amp,seed){var pts=[];for(var k=0;k<=40;k++){var x=k/40;pts.push([x,y0-amp*(0.55*Math.sin(x*3.1+seed)+0.3*Math.sin(x*7.3+seed*2)+0.15*Math.sin(x*13+seed*3))]);}return pts;}
+  var R1=ridge(0.66,0.06,1.2), R2=ridge(0.71,0.05,4.1), R3=ridge(0.80,0.035,2.3);
+  function drawRidge(p,col){c.fillStyle=col;c.beginPath();c.moveTo(0,H);p.forEach(function(q){c.lineTo(q[0]*W,q[1]*H)});c.lineTo(W,H);c.closePath();c.fill();}
+
+  var p=0, shown=0, drag=false, lastY=0, lastT=0, v=0, cool=0, shake=0, puff=0, sparks=[], nextBoom=0, msgT=0;
+  var LIMIT=1.25;   // 往上滑超過這個速度（像素／毫秒）就算太急
+  var GAIN=0.6;     // 滑過整個畫面高度 ≈ 推上 60%
+  var SINK=0.045;   // 放手後每秒沉回去多少
+  var bar=$('bar'), sub=$('sub'), hand=$('hand');
+  function say(t){sub.textContent=t;msgT=performance.now();}
+
+  function sunY(q){return H*(0.86-0.40*q);} // 最後停在畫面一半左右，不會擋到祝福字
+
+  function boom(x,y){var cols=['#F3C969','#D4554B','#9FC36B','#FFFFFF','#FFB37A'];var n=60;
+    for(var k=0;k<n;k++){var a=Math.PI*2*k/n,sp=1.5+Math.random()*2.6;sparks.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,a:1,r:1.4+Math.random()*1.6,c:cols[(k+(Math.random()*5|0))%5]});}}
+
+  var prev=0;
+  function frame(t){
+    var dt=Math.min(0.05,(t-(prev||t))/1000);prev=t;
+    if(!api.isDone()){
+      if(!drag&&p>0)p=Math.max(0,p-SINK*dt);
+      if(cool>0)cool-=dt;
+    }
+    shown+=(p-shown)*Math.min(1,dt*10);
+    var q=api.isDone()?Math.min(1,shown+0):shown;
+    bar.style.width=(Math.min(1,p)*100)+'%';
+    if(msgT&&t-msgT>1800&&!api.isDone()){sub.textContent=drag?'穩穩的，繼續 👍':'放手的話，太陽會慢慢沉回去喔';msgT=0;}
+
+    // 天空
+    var sky=[mix(NIGHT[0],DAWN[0],q),mix(NIGHT[1],DAWN[1],q),mix(NIGHT[2],DAWN[2],q)];
+    var g=c.createLinearGradient(0,0,0,H*0.8);g.addColorStop(0,rgb(sky[0]));g.addColorStop(0.6,rgb(sky[1]));g.addColorStop(1,rgb(sky[2]));
+    c.fillStyle=g;c.fillRect(0,0,W,H);
+    // 星星
+    c.fillStyle='#fff';stars.forEach(function(s){c.globalAlpha=Math.max(0,(1-q*1.4))*(.5+.5*Math.sin(t/700+s.w));c.beginPath();c.arc(s.x*W,s.y*H,s.r,0,7);c.fill();});c.globalAlpha=1;
+    // 太陽
+    var sx=W/2+(shake>0?Math.sin(t/25)*6*shake:0), sy=sunY(shown), sr=Math.min(W,H)*0.085;
+    if(shake>0)shake=Math.max(0,shake-dt*2.5);
+    var glow=c.createRadialGradient(sx,sy,sr*0.5,sx,sy,sr*(3+2*q));
+    glow.addColorStop(0,'rgba(255,214,140,'+(0.55+0.3*q)+')');glow.addColorStop(1,'rgba(255,180,120,0)');
+    c.fillStyle=glow;c.beginPath();c.arc(sx,sy,sr*(3+2*q),0,7);c.fill();
+    if(api.isDone()){ // 日出後的光芒
+      c.save();c.translate(sx,sy);c.rotate(t/6000);c.fillStyle='rgba(255,230,170,.18)';
+      for(var k=0;k<12;k++){c.rotate(Math.PI/6);c.beginPath();c.moveTo(0,-sr*1.2);c.lineTo(sr*0.25,-sr*4);c.lineTo(-sr*0.25,-sr*4);c.closePath();c.fill();}
+      c.restore();
+    }
+    var sg=c.createRadialGradient(sx-sr*.3,sy-sr*.3,sr*.2,sx,sy,sr);sg.addColorStop(0,'#FFF4D6');sg.addColorStop(1,q>0.5?'#FFC266':'#F39A5A');
+    c.fillStyle=sg;c.beginPath();c.arc(sx,sy,sr,0,7);c.fill();
+    // 太急時飄過來擋住的雲
+    if(puff>0){c.fillStyle='rgba(235,232,240,'+(0.9*puff)+')';
+      [[-0.9,0.1,0.8],[0,-0.15,1],[0.9,0.1,0.8],[0.3,0.35,0.7],[-0.4,0.35,0.7]].forEach(function(b){c.beginPath();c.ellipse(sx+b[0]*sr,sy+b[1]*sr,sr*b[2],sr*b[2]*0.7,0,0,7);c.fill();});
+      puff=Math.max(0,puff-dt*0.9);}
+    // 山（遠 → 近）
+    drawRidge(R1,rgb(mix([40,50,82],[150,120,150],q)));
+    drawRidge(R2,rgb(mix([28,36,62],[96,84,116],q)));
+    // 雲海
+    clouds.forEach(function(cl){cl.x+=cl.v*dt;if(cl.x-cl.rx>1)cl.x=-cl.rx;
+      c.fillStyle=rgb(mix([60,70,104],[252,226,200],q),0.75);c.beginPath();c.ellipse(cl.x*W,cl.y*H,cl.rx*W,cl.ry*H*1.7,0,0,7);c.fill();});
+    drawRidge(R3,rgb(mix([18,24,42],[60,62,80],q)));
+    // 煙火
+    if(api.isDone()&&t>nextBoom){boom(W*(0.15+Math.random()*0.7),H*(0.12+Math.random()*0.3));nextBoom=t+700+Math.random()*700;}
+    for(var j=sparks.length-1;j>=0;j--){var s=sparks[j];s.x+=s.vx;s.y+=s.vy;s.vy+=.035;s.vx*=.985;s.a-=.011;
+      if(s.a<=0){sparks.splice(j,1);continue;}c.globalAlpha=s.a;c.fillStyle=s.c;c.beginPath();c.arc(s.x,s.y,s.r,0,7);c.fill();}
+    c.globalAlpha=1;
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  function down(e){
+    if(api.isDone())return; if(!api.music.playing())api.music.start();
+    drag=true;lastY=e.clientY;lastT=performance.now();v=0;
+    try{stage.setPointerCapture(e.pointerId);}catch(_){}
+    hand.classList.add('off');
+  }
+  function move(e){
+    if(!drag||api.isDone())return;
+    var now=performance.now(),dy=lastY-e.clientY,dtm=Math.max(1,now-lastT);
+    lastY=e.clientY;lastT=now;
+    v=v*0.6+(dy/dtm)*0.4; // 平滑後的往上速度
+    if(cool>0)return;
+    if(v>LIMIT){ // 太急：太陽滑下去一截，雲飄過來
+      p=Math.max(0,p-0.12);cool=0.7;shake=1;puff=1;v=0;
+      bar.classList.remove('in');bar.classList.add('bad');setTimeout(function(){bar.classList.remove('bad')},600);
+      say('太急了！太陽滑下去了，慢慢來');api.music.thud();
+      if(navigator.vibrate)try{navigator.vibrate(40);}catch(_){}
+      return;
+    }
+    p=Math.max(0,p+dy/(stage.clientHeight||600)*GAIN);
+    bar.classList.toggle('in',dy>0);
+    if(dy>0&&!msgT)sub.textContent='穩穩的，繼續 👍';
+    if(p>=1)win();
+  }
+  function up(){
+    if(!drag)return;drag=false;bar.classList.remove('in');
+    if(!api.isDone()){hand.classList.remove('off');if(!msgT)sub.textContent='放手的話，太陽會慢慢沉回去喔';}
+  }
+  function win(){
+    p=1;drag=false;hand.classList.add('off');bar.classList.add('in');
+    api.music.notes([79,83,86,91],0.1,0.18);
+    boom(W/2,sunY(1)-40);setTimeout(function(){boom(W*0.3,H*0.25)},350);setTimeout(function(){boom(W*0.72,H*0.2)},700);
+    nextBoom=performance.now()+1400;
+    api.finish();
+  }
+  stage.addEventListener('pointerdown',down);
+  stage.addEventListener('pointermove',move);
+  stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);stage.addEventListener('lostpointercapture',up);
+}
+})();
+</script>
+</body>
+</html>
