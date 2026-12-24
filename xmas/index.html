@@ -154,6 +154,7 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
       <div class="row"><div class="hint">也做一個送給朋友</div><button class="btn icon" id="muteBtn2" aria-label="音樂">🔊</button></div>
       <div class="namebox"><input id="myName" maxlength="12" placeholder="輸入你的名字" autocomplete="off"><button class="btn main" id="makeBtn" style="flex:0 0 auto">製作</button></div>
       <div class="small">朋友打開會看到你的名字。名字只放在連結裡，不會被存起來。</div>
+      <button class="btn line hide" id="fwdBtn" style="width:100%;margin-top:10px">直接把這張轉傳給朋友</button>
     </div>
     <!-- 第三步：傳出去 -->
     <div id="p3" class="hide">
@@ -362,6 +363,7 @@ function finish(){
   $('lights').classList.add('lit');$('title').classList.add('hide');$('bless').classList.add('show');
   burst=true;pop();chime();setTimeout(pop,450);
   $('p1').classList.add('hide');$('p2').classList.remove('hide');
+  if(MINE)$('fwdBtn').classList.remove('hide');
 }
 
 /* ---------- 做自己的 ---------- */
@@ -374,6 +376,11 @@ $('makeBtn').addEventListener('click',function(){
   myUrl=BASE+'?n='+encodeURIComponent(n);
   $('myLink').textContent=BASE+'?n='+n;
   $('myName').blur();
+  $('p2').classList.add('hide');$('p3').classList.remove('hide');
+});
+// 結構X獵人、鈞衡舍 馬克 這張：不用填名字，直接轉傳原本這張
+$('fwdBtn').addEventListener('click',function(){
+  myUrl=BASE+'?n=chunbalance';$('myLink').textContent=myUrl;
   $('p2').classList.add('hide');$('p3').classList.remove('hide');
 });
 $('myName').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('makeBtn').click();}});
