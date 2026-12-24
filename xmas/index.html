@@ -159,12 +159,13 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
     <!-- 第三步：傳出去 -->
     <div id="p3" class="hide">
       <div class="hint">做好了！傳給想祝福的人</div>
+      <div class="namebox"><input id="myName2" maxlength="12" placeholder="你的名字（可以直接改）" autocomplete="off"></div>
       <div class="row" style="margin-top:10px">
         <button class="btn line" id="lineBtn">用 LINE 傳</button>
         <button class="btn soft" id="copyBtn">複製連結</button>
       </div>
       <div class="linkbox" id="myLink"></div>
-      <div class="row" style="margin-top:8px"><button class="btn soft" id="previewBtn" style="flex:1">先看看朋友會看到什麼</button><button class="btn soft" id="redoBtn">改名字</button></div>
+      <div class="row" style="margin-top:8px"><button class="btn soft" id="previewBtn" style="flex:1">先看看朋友會看到什麼</button></div>
     </div>
     <div class="brand"><span>鈞衡舍 ChunBalance｜讓平衡，成為身體最自在的歸屬。</span><a href="https://chunbalance.com/" target="_blank" rel="noopener">認識鈞衡舍 ›</a></div>
   </div>
@@ -372,7 +373,7 @@ function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clear
 $('makeBtn').addEventListener('click',function(){
   var n=cleanName($('myName').value);
   if(!n){toast('先輸入你的名字');$('myName').focus();return;}
-  $('myName').value=n;
+  $('myName').value=n;$('myName2').value=n;
   myUrl=BASE+'?n='+encodeURIComponent(n);
   $('myLink').textContent=BASE+'?n='+n;
   $('myName').blur();
@@ -381,12 +382,22 @@ $('makeBtn').addEventListener('click',function(){
 // 結構X獵人 • 鈞衡舍 馬克 這張：不用填名字，直接轉傳原本這張
 $('fwdBtn').addEventListener('click',function(){
   if(cleanName($('myName').value)){$('makeBtn').click();return;} // 有填名字就做他自己的
-  myUrl=BASE+'?n=chunbalance';$('myLink').textContent=myUrl;
+  $('myName').value='';$('myName2').value='';myUrl=BASE+'?n=chunbalance';$('myLink').textContent=myUrl;
   $('p2').classList.add('hide');$('p3').classList.remove('hide');
 });
-$('myName').addEventListener('input',function(){ if(MINE)$('fwdBtn').classList.toggle('hide',!!cleanName(this.value)); });
 $('myName').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('makeBtn').click();}});
-function shareText(){return '聖誕快樂🎄\n我送你一個小禮物，雪人站不穩了，幫我把他扶正 ⛄\n扶正之後，你也可以填自己的名字，做一張傳給朋友 👇\n'+myUrl;}
+// 傳送一律以畫面上填的名字為準：有填就用填的，沒填才用目前這張
+function syncName(src,dst){$(dst).value=$(src).value;var n=cleanName($(src).value);
+  $('myLink').textContent=n?BASE+'?n='+n:BASE+'?n=chunbalance';
+  if(MINE)$('fwdBtn').classList.toggle('hide',!!n);}
+$('myName2').addEventListener('input',function(){syncName('myName2','myName');});
+$('myName').addEventListener('input',function(){syncName('myName','myName2');});
+function currentUrl(){
+  var n=cleanName($('myName').value);
+  if(n)return BASE+'?n='+encodeURIComponent(n);
+  return BASE+'?n=chunbalance'; // 沒填名字才傳馬克的預設版本
+}
+function shareText(){return '聖誕快樂🎄\n我送你一個小禮物，雪人站不穩了，幫我把他扶正 ⛄\n扶正之後，你也可以填自己的名字，做一張傳給朋友 👇\n'+currentUrl();}
 $('lineBtn').addEventListener('click',function(){
   location.href='https://line.me/R/share?text='+encodeURIComponent(shareText());
 });
@@ -395,8 +406,7 @@ $('copyBtn').addEventListener('click',function(){
   function fallback(){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('已複製，可以貼給朋友');}catch(e){toast('請長按連結複製');}document.body.removeChild(ta);}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast('已複製，可以貼給朋友')},fallback);}else fallback();
 });
-$('previewBtn').addEventListener('click',function(){window.open(myUrl,'_blank','noopener');});
-$('redoBtn').addEventListener('click',function(){$('p3').classList.add('hide');$('p2').classList.remove('hide');});
+$('previewBtn').addEventListener('click',function(){window.open(currentUrl(),'_blank','noopener');});
 })();
 </script>
 </body>
