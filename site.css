@@ -309,3 +309,22 @@ b{font-weight:700;}
   .why{grid-template-columns:1fr;gap:10px;}
   .foot-qr{display:none;}
 }
+
+/* ===== 鈞衡舍 × 結構X獵人 雙品牌 ===== */
+.duo{max-width:1080px;margin:22px auto 0;padding:0 24px;}
+.duo-in{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px 26px;display:flex;align-items:center;gap:22px;}
+.duo-logos{display:flex;align-items:center;gap:14px;flex:none;}
+.duo-logos img{height:64px;width:auto;}
+.duo-logos img.cb{height:78px;}
+.duo-logos .x{font-size:20px;font-weight:900;color:var(--coral);}
+.duo-t h3{font-family:var(--serif);font-size:20px;font-weight:900;color:var(--charcoal);letter-spacing:1px;}
+.duo-t p{font-size:14.5px;color:var(--ink-soft);margin-top:4px;}
+.duo-t a{color:var(--olive-dark);font-weight:700;font-size:14px;}
+.foot-duo{display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:10px;}
+.foot-duo img{height:40px;width:auto;}
+.foot-duo img.cb{height:50px;}
+.foot-duo .x{font-weight:900;color:var(--coral);}
+@media (max-width:760px){
+  .duo-in{flex-direction:column;text-align:center;gap:14px;padding:22px 18px;}
+  .duo-logos img{height:56px;}
+}

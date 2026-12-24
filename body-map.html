@@ -993,4 +993,9 @@ const BASICS=[['收縮三種','向心收縮：用力時肌肉變短（舉起）�
 ['平面與軸','矢狀面：屈伸（繞左右軸）。冠狀面：外展內收（繞前後軸）。水平面：旋轉、前臂旋前旋後（繞垂直軸）。']];
 document.getElementById('mBasic').onclick=()=>{if(basicOpen){setMCard('');return}if(mv)stopMove();
  setMCard(`<h3>肌動學原理</h3><table>${BASICS.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`);basicOpen=true;document.getElementById('mBasic').classList.add('on');document.getElementById('minfo').scrollIntoView({behavior:'smooth',block:'nearest'})};
-</script></body></html>
+</script><div class="strx-badge" style="text-align:center;margin:26px auto 18px;padding:0 16px;font-family:'Noto Sans TC','PingFang TC',sans-serif;color:#6E665D">
+  <div style="display:flex;justify-content:center;align-items:center;gap:10px"><img src="images/logo.png" alt="鈞衡舍" style="height:44px;width:auto"><span style="color:#D4554B;font-weight:900">•</span><img src="images/strx-mark.png" alt="結構X獵人" style="height:34px;width:auto"></div>
+  <div style="font-weight:900;font-size:15px;color:#4A4441;margin-top:6px;letter-spacing:1px">結構X獵人 • 鈞衡舍</div>
+  <div style="font-size:12.5px;margin-top:2px">身體結構技術師承 <a href="https://strxhunter.com/" target="_blank" rel="noopener" style="color:#5E6E3A;font-weight:700;text-decoration:underline">結構X獵人</a></div>
+</div>
+</body></html>
