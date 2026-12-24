@@ -153,7 +153,7 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
     <div id="p2" class="hide">
       <div class="row"><div class="hint">也做一個送給朋友</div><button class="btn icon" id="muteBtn2" aria-label="音樂">🔊</button></div>
       <div class="namebox"><input id="myName" maxlength="12" placeholder="輸入你的名字" autocomplete="off"><button class="btn main" id="makeBtn" style="flex:0 0 auto">製作</button></div>
-      <div class="small">朋友打開會看到你的名字。名字只放在連結裡，不會被存起來。</div>
+      <div class="small">朋友打開會看到你的名字。名字會變成一串代碼放在連結裡，看不出是誰，也不會被存起來。</div>
     </div>
     <!-- 第三步：傳出去 -->
     <div id="p3" class="hide">
@@ -182,7 +182,13 @@ function cleanName(s){
   return Array.from(s).slice(0,12).join('');
 }
 var params=new URLSearchParams(location.search);
-var from=cleanName(params.get('n'));
+// 名字編成一串代碼放在網址（?g=），網址上看不出名字；舊的 ?n= 也能開
+function enc(n){var b=new TextEncoder().encode(n),x=[];for(var i=0;i<b.length;i++)x.push(b[i]^0x5A);
+  return btoa(String.fromCharCode.apply(null,x)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function dec(c){try{c=String(c||'').replace(/-/g,'+').replace(/_/g,'/');while(c.length%4)c+='=';
+  var r=atob(c),b=new Uint8Array(r.length);for(var i=0;i<r.length;i++)b[i]=r.charCodeAt(i)^0x5A;
+  return new TextDecoder('utf-8',{fatal:true}).decode(b);}catch(e){return '';}}
+var from=cleanName(params.get('g')?dec(params.get('g')):params.get('n'));
 if(from){ $('coverWho').textContent=from; $('fromName').textContent=from; $('sigName').textContent=from; }
 else { $('coverWho').textContent='鈞衡舍'; }
 
@@ -361,7 +367,7 @@ $('makeBtn').addEventListener('click',function(){
   var n=cleanName($('myName').value);
   if(!n){toast('先輸入你的名字');$('myName').focus();return;}
   $('myName').value=n;
-  myUrl=BASE+'?n='+encodeURIComponent(n);
+  myUrl=BASE+'?g='+enc(n);
   $('myLink').textContent=myUrl;
   $('myName').blur();
   $('p2').classList.add('hide');$('p3').classList.remove('hide');
