@@ -377,7 +377,7 @@ $('makeBtn').addEventListener('click',function(){
   $('p2').classList.add('hide');$('p3').classList.remove('hide');
 });
 $('myName').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('makeBtn').click();}});
-function shareText(){return '我送你一個聖誕小禮物 ⛄\n雪人站不穩了，幫我把他扶正 👇\n'+myUrl;}
+function shareText(){return '聖誕快樂🎄\n我送你一個小禮物，雪人站不穩了，幫我把他扶正 ⛄\n扶正之後，你也可以填自己的名字，做一張傳給朋友 👇\n'+myUrl;}
 $('lineBtn').addEventListener('click',function(){
   location.href='https://line.me/R/share?text='+encodeURIComponent(shareText());
 });
