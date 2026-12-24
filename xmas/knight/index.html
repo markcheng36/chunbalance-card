@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>騎士店長聖誕卡</title>
+<meta name="claude:search" content="聖誕節互動祝福卡。黃黑白機器人戴聖誕帽，騎電動獨輪車、電動滑板車或電輔車在雪夜街道送禮物。按住往右滑催油門，太快會在雪地打滑，送完三戶禮物後聖誕樹亮起並出現祝福，再輸入自己的名字做一張傳給朋友。">
+<meta name="description" content="幫機器人騎車把聖誕禮物送到家，收下一份祝福，再做一張傳給朋友。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="騎士店長送你一份聖誕禮物 🎁">
+<meta property="og:description" content="機器人要騎車送禮物，點開幫他催油門 👇">
+<meta property="og:image" content="https://chunbalance.com/images/og-xmas-knight.jpg">
+<meta property="og:url" content="https://chunbalance.com/xmas/knight/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+:root{--y:#FFEC00;--k:#111;--w:#fff;--red:#E53935;--night:#10131F;--panel:#FFFBE0}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--night);overflow:hidden}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--w);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;position:relative}
+.stage{touch-action:none;position:relative;flex:1;min-height:0;overflow:hidden;background:linear-gradient(#0B0E18 0%,#1A2036 65%,#262E4A 100%);cursor:grab}
+#scene{position:absolute;inset:0;width:100%;height:100%}
+.title{position:absolute;left:0;right:0;top:14px;text-align:center;padding:0 16px;pointer-events:none}
+.title .from{font-size:15px;opacity:.85;letter-spacing:.05em}
+.title h1{font-size:22px;font-weight:800;margin-top:4px;letter-spacing:.06em}
+.title h1 em{font-style:normal;color:var(--y)}
+.gifts{position:absolute;right:12px;top:12px;background:rgba(0,0,0,.45);border:2px solid var(--y);color:var(--y);border-radius:999px;padding:4px 10px;font-weight:800;font-size:14px;pointer-events:none}
+.bless{position:absolute;left:0;right:0;top:10px;text-align:center;padding:0 18px;opacity:0;transform:translateY(-10px);transition:all .8s ease;pointer-events:none}
+.bless.show{opacity:1;transform:none}
+.bless .mx{white-space:nowrap;font-size:clamp(24px,8vw,32px);font-weight:900;color:var(--y);letter-spacing:.06em;text-shadow:0 0 18px rgba(255,236,0,.45)}
+.bless .l1{font-size:17px;margin-top:6px;line-height:1.55}
+.bless .l1 b{color:#fff;font-size:21px;letter-spacing:.1em}
+.bless .sig{margin-top:8px;font-size:15px;opacity:.9}
+.rider{position:absolute;left:6%;bottom:13%;height:min(44%,300px);aspect-ratio:220/350;pointer-events:none}
+.rider svg{width:100%;height:100%;display:block;overflow:visible}
+#body{transform-box:view-box;transform-origin:110px 300px}
+.slip #body{animation:slip .9s ease}
+@keyframes slip{0%{transform:rotate(0)}15%{transform:rotate(-18deg)}35%{transform:rotate(14deg)}55%{transform:rotate(-9deg)}75%{transform:rotate(5deg)}100%{transform:rotate(0)}}
+.eyeH{opacity:0}.done .eyeH{opacity:1}.done .eyeN{opacity:0}
+.veh{display:none}.veh.on{display:inline}
+.tap.off{display:none}
+.tap{position:absolute;left:50%;bottom:46%;transform:translateX(-50%);font-size:30px;pointer-events:none;transition:opacity .3s;animation:swipe 1.3s infinite;white-space:nowrap}
+@keyframes swipe{0%{transform:translateX(-80%);opacity:0}20%{opacity:1}80%{opacity:1}100%{transform:translateX(30%);opacity:0}}
+/* 底部 */
+.panel{flex:0 0 auto;background:var(--panel);color:var(--k);padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;margin-top:-14px;position:relative;z-index:2;border-top:4px solid var(--y)}
+.row{display:flex;gap:8px;align-items:center}
+.hint{flex:1;font-size:16px;font-weight:700}
+.cars{display:flex;gap:6px;margin-top:8px}
+.car{flex:1;border:2px solid var(--k);background:#fff;border-radius:12px;padding:8px 4px;font:700 14px/1.2 inherit;font-family:inherit;color:var(--k);cursor:pointer}
+.car.on{background:var(--y)}
+.meter{position:relative;height:12px;border-radius:6px;background:#E6E0C4;margin-top:9px;overflow:hidden}
+.meter i{position:absolute;top:0;bottom:0;left:72%;width:2px;background:var(--red)}
+.bar{height:100%;width:0;background:#4CAF50;border-radius:6px;transition:background .2s}
+.bar.mid{background:#F5B800}.bar.hot{background:var(--red)}
+.mlab{display:flex;justify-content:space-between;font-size:13px;color:#6b6450;margin-top:3px}
+.btn{border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:800;font-family:inherit;cursor:pointer}
+.btn.main{background:var(--k);color:var(--y);flex:1}
+.btn.line{background:#06C755;color:#fff;flex:1}
+.btn.soft{background:#EEE7C8;color:var(--k)}
+.btn.icon{width:48px;padding:11px 0;background:#EEE7C8;font-size:20px}
+.namebox{display:flex;gap:8px;margin-top:10px}
+.namebox input{flex:1;min-width:0;border:2px solid #D9CF9F;border-radius:12px;padding:12px;font-size:16px;font-family:inherit;background:#fff;color:var(--k)}
+.namebox input:focus{outline:none;border-color:var(--k)}
+.small{font-size:13px;color:#6b6450;margin-top:8px;line-height:1.5}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid #E6DDB0;font-size:13px;color:#5c5540}
+.brand b{color:var(--k)}
+.brand a{background:#06C755;color:#fff;text-decoration:none;font-weight:800;white-space:nowrap;border-radius:999px;padding:6px 12px}
+.credit{text-align:center;font-size:12px;color:#8a8268;margin-top:6px}
+.credit a{color:#8a8268}
+.hide{display:none!important}
+.linkbox{margin-top:8px;font-size:12px;color:#6b6450;word-break:break-all;background:#fff;border-radius:8px;padding:8px}
+/* 開場 */
+.cover{position:fixed;inset:0;z-index:10;background:var(--y);color:var(--k);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .6s}
+.cover.out{opacity:0;pointer-events:none}
+.cover .bot{width:min(56vw,230px);margin-bottom:6px}
+.cover .bot svg{width:100%;display:block;overflow:visible;animation:hop 1.4s ease-in-out infinite}
+@keyframes hop{50%{transform:translateY(-8px)}}
+.cover .who{font-size:18px;font-weight:700}
+.cover h2{font-size:26px;margin:6px 0 24px;letter-spacing:.06em;line-height:1.45;font-weight:900}
+.cover .open{background:var(--k);color:var(--y);border:0;border-radius:999px;padding:18px 34px;font-size:20px;font-weight:900;font-family:inherit;animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 18px rgba(0,0,0,0)}0%{box-shadow:0 0 0 0 rgba(0,0,0,.35)}}
+.cover .note{margin-top:14px;font-size:13px;opacity:.7}
+.toast{position:fixed;left:50%;bottom:32%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;opacity:0;transition:opacity .3s;z-index:20;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.cover .bot svg,.tap,.cover .open{animation:none}}
+</style>
+</head>
+<body>
+<div class="cover" id="cover">
+  <div class="bot" id="coverBot"></div>
+  <div class="who" id="coverWho">騎士店長</div>
+  <h2>送你一份聖誕禮物</h2>
+  <button class="open" id="openBtn">點一下打開 🔔</button>
+  <div class="note">有音樂，記得開聲音</div>
+</div>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="scene"></canvas>
+    <div class="title" id="title">
+      <div class="from"><span id="fromName">騎士店長</span> 的機器人出發了</div>
+      <h1>幫他催油門，把<em>禮物</em>送到家</h1>
+    </div>
+    <div class="gifts" id="gifts">🎁 0 / 3</div>
+    <div class="bless" id="bless">
+      <div class="mx">Merry Christmas</div>
+      <div class="l1">聖誕快樂！<br><b>騎向 2027，好運一路相隨</b></div>
+      <div class="sig">—— <span id="sigName">騎士店長</span></div>
+    </div>
+    <div class="rider" id="rider"></div>
+    <div class="tap" id="tapHand">👆 ➜</div>
+  </div>
+
+  <div class="panel">
+    <div id="p1">
+      <div class="row"><div class="hint">按住畫面往右滑，催油門</div><button class="btn icon" id="muteBtn" aria-label="音樂">🔊</button></div>
+      <div class="meter"><div class="bar" id="bar"></div><i></i></div>
+      <div class="mlab"><span>車速</span><span>超過紅線，雪地會打滑</span></div>
+      <div class="cars" id="cars">
+        <button class="car on" data-v="uni">電動獨輪車</button>
+        <button class="car" data-v="sco">電動滑板車</button>
+        <button class="car" data-v="bike">電輔車</button>
+      </div>
+    </div>
+    <div id="p2" class="hide">
+      <div class="row"><div class="hint">也做一張送給朋友</div><button class="btn icon" id="muteBtn2" aria-label="音樂">🔊</button></div>
+      <div class="namebox"><input id="myName" maxlength="12" placeholder="輸入你的名字" autocomplete="off"><button class="btn main" id="makeBtn" style="flex:0 0 auto">製作</button></div>
+      <div class="small">朋友打開會看到你的名字。名字只放在連結裡，不會被存起來。</div>
+      <button class="btn line hide" id="fwdBtn" style="width:100%;margin-top:10px">不填名字，直接轉傳這張</button>
+    </div>
+    <div id="p3" class="hide">
+      <div class="hint">做好了！傳給想祝福的人</div>
+      <div class="namebox"><input id="myName2" maxlength="12" placeholder="你的名字（可以直接改）" autocomplete="off"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn line" id="lineBtn">用 LINE 傳</button>
+        <button class="btn soft" id="copyBtn">複製連結</button>
+      </div>
+      <div class="linkbox" id="myLink"></div>
+      <div class="row" style="margin-top:8px"><button class="btn soft" id="previewBtn" style="flex:1">先看看朋友會看到什麼</button></div>
+    </div>
+    <div class="brand"><span><b>騎士店長</b>｜電動代步車 販售・維修</span><a href="https://line.me/R/ti/p/@lmi9966e" target="_blank" rel="noopener">加官方 LINE</a></div>
+    <div class="credit">卡片製作：<a href="https://chunbalance.com/ecard/" target="_blank" rel="noopener">鈞衡舍</a></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var BASE='https://chunbalance.com/xmas/knight/';
+var SHOP='騎士店長';
+
+/* ---------- 機器人（照騎士店長 logo 畫，加聖誕帽） ---------- */
+function robot(){return ''+
+ '<g stroke="#111" stroke-width="5" stroke-linejoin="round">'+
+ '<ellipse cx="44" cy="165" rx="26" ry="32" fill="#fff"/><ellipse cx="176" cy="165" rx="26" ry="32" fill="#fff"/>'+
+ '<path d="M68 128 Q110 142 152 128 Q168 152 154 178 Q134 202 110 202 Q86 202 66 178 Q52 152 68 128Z" fill="#fff"/>'+
+ '<text x="110" y="183" font-size="34" font-weight="900" text-anchor="middle" fill="#111" stroke="none" font-family="Noto Sans TC,PingFang TC,Microsoft JhengHei,sans-serif">騎</text>'+
+ '<ellipse cx="110" cy="72" rx="74" ry="58" fill="#fff"/>'+
+ '<rect x="48" y="44" width="124" height="74" rx="37" fill="#111"/>'+
+ '</g>'+
+ '<g class="eyeN" fill="#FFEC00"><ellipse cx="80" cy="82" rx="15" ry="10" transform="rotate(18 80 82)"/><ellipse cx="140" cy="82" rx="15" ry="10" transform="rotate(-18 140 82)"/></g>'+
+ '<g class="eyeH" fill="none" stroke="#FFEC00" stroke-width="7" stroke-linecap="round"><path d="M66 88 Q80 70 94 88"/><path d="M126 88 Q140 70 154 88"/></g>'+
+ '<g stroke="#111" stroke-width="5" stroke-linejoin="round">'+
+ '<path d="M50 34 C70 -14 140 -34 196 -24 C176 -10 166 10 170 34 Z" fill="#E53935"/>'+
+ '<path d="M46 38 Q110 4 174 38" fill="none" stroke-width="22" stroke-linecap="round"/>'+
+ '<path d="M46 38 Q110 4 174 38" fill="none" stroke="#fff" stroke-width="13" stroke-linecap="round"/>'+
+ '<circle cx="198" cy="-24" r="12" fill="#fff"/></g>';}
+function wheel(id,cx,cy,r,tire){
+ var s='<g stroke="#111"><circle cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#2a2a2a" stroke-width="'+tire+'"/>';
+ s+='<g data-w="'+cx+','+cy+'" class="spin" stroke="#FFEC00" stroke-width="3">';
+ for(var i=0;i<3;i++){var a=i*Math.PI/3,dx=Math.cos(a)*(r-tire/2-2),dy=Math.sin(a)*(r-tire/2-2);
+   s+='<line x1="'+(cx-dx).toFixed(1)+'" y1="'+(cy-dy).toFixed(1)+'" x2="'+(cx+dx).toFixed(1)+'" y2="'+(cy+dy).toFixed(1)+'"/>';}
+ s+='</g><circle cx="'+cx+'" cy="'+cy+'" r="'+Math.max(5,r*.22)+'" fill="#FFEC00" stroke-width="3"/></g>';return s;}
+var legs='<g stroke="#111" stroke-width="5" fill="#fff"><rect x="80" y="196" width="22" height="64" rx="10"/><rect x="118" y="196" width="22" height="64" rx="10"/></g>';
+var VEH={
+ uni:'<g class="veh" id="v-uni"><rect x="102" y="196" width="16" height="24" fill="#111"/>'+wheel('u',110,256,44,12)+
+   '<g stroke="#111" stroke-width="5" stroke-linecap="round"><line x1="76" y1="262" x2="62" y2="262"/><line x1="144" y1="262" x2="158" y2="262"/></g>'+
+   '<path d="M70 228 A44 44 0 0 1 150 228" fill="none" stroke="#3FA9F5" stroke-width="4" opacity=".9"/></g>',
+ sco:'<g class="veh" id="v-sco">'+legs+
+   '<g stroke="#111" stroke-width="5" stroke-linecap="round"><line x1="196" y1="262" x2="188" y2="150"/><line x1="172" y1="150" x2="204" y2="148"/></g>'+
+   '<rect x="20" y="256" width="182" height="14" rx="7" fill="#111"/>'+wheel('s1',36,284,17,6)+wheel('s2',196,284,17,6)+'</g>',
+ bike:'<g class="veh" id="v-bike">'+wheel('b1',40,268,32,8)+wheel('b2',184,268,32,8)+
+   '<g fill="none" stroke="#111" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M40 268 L100 262 L92 206 M100 262 L170 206 L184 268 M40 268 L92 206 M170 206 L176 160 M162 160 L194 158"/></g>'+
+   '<rect x="108" y="220" width="40" height="16" rx="5" transform="rotate(-38 128 228)" fill="#FFEC00" stroke="#111" stroke-width="3"/>'+
+   '<rect x="72" y="196" width="40" height="10" rx="5" fill="#111"/>'+
+   '<rect x="182" y="168" width="34" height="22" rx="4" fill="none" stroke="#111" stroke-width="4"/></g>'
+};
+var GIFTBAG='<g stroke="#111" stroke-width="4"><path d="M-6 120 Q-20 60 20 50 Q50 46 44 120 Z" fill="#E53935"/><path d="M4 52 Q16 40 30 50" fill="none"/></g>';
+$('rider').innerHTML='<svg viewBox="-10 -45 230 350"><ellipse cx="110" cy="302" rx="92" ry="8" fill="rgba(0,0,0,.35)"/><g id="body">'+VEH.uni+VEH.sco+VEH.bike+'<g id="bot">'+robot()+'</g></g></svg>';
+$('coverBot').innerHTML='<svg viewBox="-6 -45 236 255">'+robot()+'</svg>';
+
+var vehicle='uni';
+function setVeh(v){vehicle=v;['uni','sco','bike'].forEach(function(k){$('v-'+k).classList.toggle('on',k===v)});
+  // 騎獨輪車、電輔車是坐著；滑板車站在板子上
+  $('bot').setAttribute('transform',v==='sco'?'translate(0,-6)':v==='bike'?'translate(-6,8) scale(.98)':'translate(0,0)');
+  Array.prototype.forEach.call(document.querySelectorAll('.car'),function(b){b.classList.toggle('on',b.dataset.v===v)});}
+setVeh('uni');
+$('cars').addEventListener('click',function(e){var b=e.target.closest('.car');if(b)setVeh(b.dataset.v);});
+
+/* ---------- 名字 ---------- */
+function cleanName(s){
+  s=String(s||'').replace(/[\u0000-\u001F\u007F<>"'`\\]/g,'').replace(/\s+/g,' ').trim();
+  return Array.from(s).slice(0,12).join('');
+}
+var params=new URLSearchParams(location.search);
+var rawN=params.get('n');
+var MINE=!rawN||String(rawN).toLowerCase()==='knight';
+var from=MINE?SHOP:(cleanName(rawN)||SHOP);
+$('coverWho').textContent=from;$('fromName').textContent=from;
+$('sigName').textContent=MINE?SHOP+' 祝福您':from;
+
+/* ---------- 音樂：〈Jingle Bells〉（1857 年傳統歌曲，公有領域），Web Audio 即時合成 ---------- */
+var ctx=null,master=null,muted=false,playing=false,timer=null;
+var BEAT=0.27;
+function mtof(m){return 440*Math.pow(2,(m-69)/12)}
+var C=72,D=74,E=76,F=77,G=79;
+var A1=[[E,1],[E,1],[E,2],[E,1],[E,1],[E,2],[E,1],[G,1],[C,1.5],[D,.5],[E,4],[F,1],[F,1],[F,1.5],[F,.5],[F,1],[E,1],[E,1],[E,.5],[E,.5]];
+var MEL=A1.concat([[E,1],[D,1],[D,1],[E,1],[D,2],[G,2]]).concat(A1).concat([[G,1],[G,1],[F,1],[D,1],[C,4]]);
+var BASS=[48,48,48,48,53,48,50,43,48,48,48,48,53,48,43,48];
+function bell(t,f,dur,vol){
+  var o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),g2=ctx.createGain();
+  o.type='sine';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2.01;g2.gain.value=.25;
+  o.connect(g);o2.connect(g2);g2.connect(g);g.connect(master);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+Math.max(dur,0.4)+0.5);
+  o.start(t);o2.start(t);o.stop(t+dur+1.1);o2.stop(t+dur+1.1);
+}
+function bass(t,f,dur,vol){
+  var o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(master);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.start(t);o.stop(t+dur+0.05);
+}
+var noiseBuf=null;
+function jingle(t,v){
+  if(!noiseBuf){noiseBuf=ctx.createBuffer(1,ctx.sampleRate*0.12,ctx.sampleRate);var d=noiseBuf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);}
+  var s=ctx.createBufferSource(),hp=ctx.createBiquadFilter(),g=ctx.createGain();
+  s.buffer=noiseBuf;hp.type='highpass';hp.frequency.value=7500;g.gain.value=v;s.connect(hp);hp.connect(g);g.connect(master);s.start(t);
+}
+var events=[],loopLen=0;MEL.forEach(function(n){events.push({b:loopLen,m:n[0],d:n[1]});loopLen+=n[1];});
+var loopStart=0,evIdx=0;
+function scheduleBack(ls){
+  BASS.forEach(function(m,bar){var t=ls+bar*4*BEAT;bass(t,mtof(m),BEAT*.9,.13);bass(t+BEAT,mtof(m+7),BEAT*.8,.08);bass(t+2*BEAT,mtof(m),BEAT*.9,.11);bass(t+3*BEAT,mtof(m+7),BEAT*.8,.08);});
+  for(var k=0;k<loopLen*2;k++)jingle(ls+k*BEAT/2,k%2?0.03:0.06);
+}
+function scheduler(){
+  while(true){var e=events[evIdx],t=loopStart+e.b*BEAT;if(t>ctx.currentTime+0.25)break;
+    bell(t,mtof(e.m),e.d*BEAT,0.2);evIdx++;
+    if(evIdx>=events.length){evIdx=0;loopStart+=(loopLen+2)*BEAT;scheduleBack(loopStart);}}
+}
+function makeCtx(){if(ctx)return true;var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;ctx=new AC();master=ctx.createGain();master.gain.value=muted?0:0.9;master.connect(ctx.destination);return true;}
+function startMusic(){
+  if(playing)return;
+  try{if(!makeCtx())return;if(ctx.state==='suspended')ctx.resume();
+    playing=true;loopStart=ctx.currentTime+0.1;evIdx=0;scheduleBack(loopStart);timer=setInterval(scheduler,60);scheduler();}catch(err){}
+}
+function ding(seq,oct){if(!ctx||muted)return;var t=ctx.currentTime;seq.forEach(function(m,i){bell(t+i*0.08,mtof(m+(oct||12)),0.35,0.16)});}
+function setMute(m){muted=m;if(master)master.gain.setTargetAtTime(m?0:0.9,ctx.currentTime,0.05);$('muteBtn').textContent=$('muteBtn2').textContent=m?'🔇':'🔊';}
+$('muteBtn').addEventListener('click',function(){setMute(!muted)});
+$('muteBtn2').addEventListener('click',function(){setMute(!muted)});
+(function(){try{if(makeCtx()&&ctx.state==='running')startMusic();}catch(e){}})();
+function openCover(){startMusic();$('cover').classList.add('out');setTimeout(function(){$('cover').classList.add('hide')},650);}
+$('openBtn').addEventListener('click',openCover);
+$('cover').addEventListener('click',function(e){if(e.target===$('cover'))openCover();});
+
+/* ---------- 場景 ---------- */
+var cv=$('scene'),g=cv.getContext('2d'),W=0,H=0,dpr=1;
+var flakes=[],sparks=[],flying=[];
+function resize(){var r=cv.getBoundingClientRect();dpr=Math.min(window.devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);}
+window.addEventListener('resize',resize);resize();
+for(var i=0;i<70;i++)flakes.push({x:Math.random()*400,y:Math.random()*800,r:1+Math.random()*2.2,v:.3+Math.random()*.7,w:Math.random()*6});
+// 遠景樓房（重複圖樣）
+var town=[],tx=0;while(tx<900){var bw=40+Math.random()*50,bh=60+Math.random()*110;town.push({x:tx,w:bw,h:bh,win:Math.random()});tx+=bw+6;}
+var TOWNW=tx;
+
+var wx=0, v=0, D=1, done=false, slipping=0, delivered=0;
+function road(){return H*0.87;}
+function robotX(){var r=$('rider').getBoundingClientRect(),s=$('stage').getBoundingClientRect();return r.left-s.left+r.width*0.55;}
+function setD(){D=W*3.3;}
+setD();window.addEventListener('resize',setD);
+var HOUSES=[0.22,0.52,0.82];
+function houseX(i){return W*0.55+D*HOUSES[i];}
+function treeX(){return W*0.62+D;}
+var houseLit=[false,false,false];
+
+function drawHouse(x,i){
+  var gy=road(),w=Math.min(110,W*0.28),h=w*0.78,top=gy-h;
+  g.lineWidth=4;g.strokeStyle='#111';
+  // 煙囪
+  g.fillStyle='#fff';g.fillRect(x+w*0.62,top-h*0.5,w*0.14,h*0.36);g.strokeRect(x+w*0.62,top-h*0.5,w*0.14,h*0.36);
+  // 屋頂
+  g.fillStyle='#111';g.beginPath();g.moveTo(x-8,top+2);g.lineTo(x+w/2,top-h*0.55);g.lineTo(x+w+8,top+2);g.closePath();g.fill();
+  g.fillStyle='#fff';g.beginPath();g.moveTo(x-8,top+2);g.quadraticCurveTo(x+w/2,top-6,x+w+8,top+2);g.lineTo(x+w+8,top+8);g.lineTo(x-8,top+8);g.fill();
+  // 牆
+  g.fillStyle='#fff';g.fillRect(x,top+6,w,h-6);g.strokeRect(x,top+6,w,h-6);
+  // 窗、門
+  g.fillStyle=houseLit[i]?'#FFEC00':'#3a3f55';g.fillRect(x+w*0.12,top+h*0.3,w*0.3,w*0.24);g.strokeRect(x+w*0.12,top+h*0.3,w*0.3,w*0.24);
+  g.fillStyle='#E53935';g.fillRect(x+w*0.58,top+h*0.42,w*0.26,h*0.58);g.strokeRect(x+w*0.58,top+h*0.42,w*0.26,h*0.58);
+  if(houseLit[i]){g.font=(w*0.28)+'px sans-serif';g.textAlign='center';g.fillText('🎁',x+w*0.27,gy-4);}
+  else{g.fillStyle='rgba(255,236,0,.9)';g.font='bold 13px sans-serif';g.textAlign='center';g.fillText('等禮物',x+w/2,top-h*0.62);}
+}
+function drawTree(x,t){
+  var gy=road(),h=Math.min(H*0.38,210),w=h*0.62;
+  g.fillStyle='#5b3a1e';g.fillRect(x-10,gy-24,20,24);
+  for(var k=0;k<3;k++){var ty=gy-20-k*h*0.26,tw=w*(1-k*0.24);
+    g.fillStyle='#1E7A3C';g.strokeStyle='#111';g.lineWidth=4;g.beginPath();g.moveTo(x-tw/2,ty);g.lineTo(x,ty-h*0.4);g.lineTo(x+tw/2,ty);g.closePath();g.fill();g.stroke();
+    for(var b=0;b<5;b++){var bx=x-tw/2+tw*(b+.5)/5,by=ty-6-(b%2)*8;
+      g.fillStyle=done?['#FFEC00','#E53935','#fff','#3FA9F5'][(b+k+Math.floor(t/350))%4]:'#2d3a33';g.beginPath();g.arc(bx,by,4.5,0,7);g.fill();}}
+  var sy=gy-20-2*h*0.26-h*0.4;
+  g.fillStyle=done?'#FFEC00':'#5a5a40';if(done){g.shadowColor='#FFEC00';g.shadowBlur=24;}
+  star(x,sy,15,7);g.shadowBlur=0;
+}
+function star(x,y,R,r){g.beginPath();for(var i=0;i<10;i++){var a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;g.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}g.closePath();g.fill();}
+
+var lastT=0,wheelA=0;
+function loop(t){
+  var dt=Math.min(50,t-(lastT||t));lastT=t;
+  // 放手後滑行
+  if(!dragging&&!done&&!slipping){v*=Math.pow(0.93,dt/16);if(v<0.02)v=0;wx+=v*dt;}
+  if(slipping){slipping=Math.max(0,slipping-dt);wx=Math.max(0,wx-0.05*D*dt/900);}
+  if(done){v*=0.9;}
+  if(wx>=D&&!done)finish();
+  wx=Math.min(wx,D);
+  g.clearRect(0,0,W,H);
+  var gy=road();
+  // 月亮
+  g.fillStyle='#FFEC00';g.beginPath();g.arc(W*0.84,H*0.2,20,0,7);g.fill();
+  // 遠景（慢慢移動）
+  var off=-(wx*0.25)%TOWNW;
+  for(var rep=0;rep<3;rep++)town.forEach(function(b){var x=b.x+off+rep*TOWNW;if(x>W||x+b.w<0)return;
+    g.fillStyle='#252B44';g.fillRect(x,gy-b.h-20,b.w,b.h+20);
+    g.fillStyle='rgba(255,236,0,.55)';for(var yy=gy-b.h-8;yy<gy-28;yy+=18)for(var xx=x+7;xx<x+b.w-10;xx+=14){if(((xx*7+yy*3+b.win*100)|0)%5<2)g.fillRect(xx,yy,6,8);}});
+  // 雪地、馬路
+  g.fillStyle='#EEF3F8';g.fillRect(0,gy-6,W,H-gy+6);
+  g.fillStyle='#111';var dash=-(wx%60);for(var x=dash;x<W;x+=60)g.fillRect(x,gy+(H-gy)*0.5,30,4);
+  // 房子、聖誕樹
+  for(var i=0;i<3;i++){var hx=houseX(i)-wx;if(hx>-140&&hx<W+20)drawHouse(hx,i);}
+  var tx=treeX()-wx;if(tx<W+100)drawTree(tx,t);
+  // 送禮物
+  var rx=robotX();
+  for(var j=0;j<3;j++)if(!houseLit[j]&&houseX(j)-wx+40<rx){houseLit[j]=true;delivered++;$('gifts').textContent='🎁 '+delivered+' / 3';
+    flying.push({x:rx-50,y:gy-H*0.3,tx:houseX(j)-wx+40,ty:gy-40,p:0,i:j});ding([C,E,G]);}
+  for(var f=flying.length-1;f>=0;f--){var q=flying[f];q.p+=dt/600;var px=q.x+(q.tx-q.x)*q.p,py=q.y+(q.ty-q.y)*q.p-Math.sin(q.p*Math.PI)*60;
+    g.font='26px sans-serif';g.textAlign='center';g.fillText('🎁',px,py);if(q.p>=1)flying.splice(f,1);}
+  // 雪
+  g.fillStyle='rgba(255,255,255,.9)';
+  flakes.forEach(function(s){s.y+=s.v*dt/16;s.x+=Math.sin(t/900+s.w)*.3-v*0.25;if(s.y>H){s.y=-5;s.x=Math.random()*W;}if(s.x<-5)s.x=W+5;if(s.x>W+5)s.x=-5;
+    g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill();});
+  for(var k=sparks.length-1;k>=0;k--){var s=sparks[k];s.x+=s.vx;s.y+=s.vy;s.vy+=.06;s.a-=.012;if(s.a<=0){sparks.splice(k,1);continue;}
+    g.globalAlpha=s.a;g.fillStyle=s.c;g.beginPath();g.arc(s.x,s.y,s.r,0,7);g.fill();g.globalAlpha=1;}
+  // 輪子轉
+  wheelA+=(dragging?Math.max(v,0.15):v)*dt*0.6;
+  Array.prototype.forEach.call(document.querySelectorAll('.spin'),function(el){el.setAttribute('transform','rotate('+(wheelA%360).toFixed(1)+' '+el.dataset.w.replace(',',' ')+')');});
+  // 車身往前傾一點
+  if(!slipping)$('body').setAttribute('transform','rotate('+(Math.min(v,1.2)*7).toFixed(2)+' 110 300)');else $('body').removeAttribute('transform');
+  // 速度表慢慢回落
+  if(!dragging){meter=Math.max(0,meter-dt/500);showMeter();}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+function pop(x,y){var cols=['#FFEC00','#E53935','#FFFFFF','#3FA9F5'];
+  for(var i=0;i<90;i++){var a=Math.random()*Math.PI*2,sp=2+Math.random()*4;sparks.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2,r:1.5+Math.random()*2.5,a:1,c:cols[i%4]});}}
+
+/* ---------- 操作：按住往右滑 = 催油門；滑太快會打滑倒退 ---------- */
+var stage=$('stage'),dragging=false,lastX=0,lastMT=0,meter=0;
+var LIMIT=1.35; // px/ms，超過就打滑
+function showMeter(){var p=Math.min(1,meter/(LIMIT/0.72));var b=$('bar');b.style.width=(p*100)+'%';b.classList.toggle('mid',p>0.5&&p<0.72);b.classList.toggle('hot',p>=0.72);}
+stage.addEventListener('pointerdown',function(e){
+  if(done||slipping)return;if(!playing)startMusic();
+  dragging=true;lastX=e.clientX;lastMT=performance.now();
+  try{stage.setPointerCapture(e.pointerId);}catch(_){}
+  $('tapHand').classList.add('off');
+});
+stage.addEventListener('pointermove',function(e){
+  if(!dragging||done||slipping)return;
+  var now=performance.now(),dx=e.clientX-lastX,dtm=Math.max(8,now-lastMT);lastX=e.clientX;lastMT=now;
+  if(dx<=0){meter=Math.max(0,meter-0.05);showMeter();return;}
+  var sp=dx/dtm;meter=meter*0.6+sp*0.4;showMeter();
+  if(meter>LIMIT){slip();return;}
+  wx+=dx*1.15;v=Math.min(1.1,sp*0.9);
+});
+function up(){if(!dragging)return;dragging=false;if(!done)$('tapHand').classList.remove('off');}
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',up);stage.addEventListener('lostpointercapture',up);
+function slip(){
+  dragging=false;slipping=900;v=0;meter=LIMIT/0.72;showMeter();
+  $('rider').classList.remove('slip');void $('rider').offsetWidth;$('rider').classList.add('slip');
+  toast('雪地太滑了！慢一點騎');ding([G,E,C],0);
+  setTimeout(function(){$('rider').classList.remove('slip');if(!done)$('tapHand').classList.remove('off');},950);
+}
+function finish(){
+  if(done)return;done=true;dragging=false;v=0;
+  $('rider').classList.add('done');$('tapHand').classList.add('off');$('title').classList.add('hide');$('gifts').classList.add('hide');$('bless').classList.add('show');
+  var tx=treeX()-D;pop(tx,road()-H*0.35);ding([C,E,G,C+12]);setTimeout(function(){pop(tx,road()-H*0.45)},450);
+  $('p1').classList.add('hide');$('p2').classList.remove('hide');if(MINE)$('fwdBtn').classList.remove('hide');
+}
+
+/* ---------- 做自己的、傳出去（有填名字就一律用填的名字） ---------- */
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show')},1800);}
+function currentUrl(){var n=cleanName($('myName').value);return n?BASE+'?n='+encodeURIComponent(n):BASE;}
+function showLink(){var n=cleanName($('myName').value);$('myLink').textContent=n?BASE+'?n='+n:BASE;}
+$('makeBtn').addEventListener('click',function(){
+  var n=cleanName($('myName').value);if(!n){toast('先輸入你的名字');$('myName').focus();return;}
+  $('myName').value=n;$('myName2').value=n;showLink();$('myName').blur();
+  $('p2').classList.add('hide');$('p3').classList.remove('hide');
+});
+$('fwdBtn').addEventListener('click',function(){
+  if(cleanName($('myName').value)){$('makeBtn').click();return;}
+  showLink();$('p2').classList.add('hide');$('p3').classList.remove('hide');
+});
+$('myName').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('makeBtn').click();}});
+function syncName(src,dst){$(dst).value=$(src).value;showLink();if(MINE)$('fwdBtn').classList.toggle('hide',!!cleanName($(src).value));}
+$('myName2').addEventListener('input',function(){syncName('myName2','myName');});
+$('myName').addEventListener('input',function(){syncName('myName','myName2');});
+function shareText(){return '聖誕快樂🎄\n騎士店長的機器人要騎車送聖誕禮物，點開幫他催油門送到家 🛵🎁\n送到之後，你也可以填自己的名字，做一張傳給朋友 👇\n'+currentUrl();}
+$('lineBtn').addEventListener('click',function(){location.href='https://line.me/R/share?text='+encodeURIComponent(shareText());});
+$('copyBtn').addEventListener('click',function(){
+  var txt=shareText();
+  function fallback(){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('已複製，可以貼給朋友');}catch(e){toast('請長按連結複製');}document.body.removeChild(ta);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast('已複製，可以貼給朋友')},fallback);}else fallback();
+});
+$('previewBtn').addEventListener('click',function(){window.open(currentUrl(),'_blank','noopener');});
+})();
+</script>
+</body>
+</html>
