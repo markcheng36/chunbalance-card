@@ -192,7 +192,7 @@ function dec(c){try{c=String(c||'').replace(/-/g,'+').replace(/_/g,'/');while(c.
 // 鈞衡舍自己的連結用 ?n=chunbalance；別人製作的就直接放他填的中文名字（?n=王小美）
 var rawN=params.get('g')?dec(params.get('g')):params.get('n');
 var MINE=!rawN||String(rawN).toLowerCase()==='chunbalance';
-var MY_NAME='結構X獵人、鈞衡舍 馬克';
+var MY_NAME='結構X獵人 • 鈞衡舍 馬克';
 var from=MINE?MY_NAME:(cleanName(rawN)||MY_NAME);
 $('coverWho').textContent=from; $('fromName').textContent=from;
 $('sigName').textContent=MINE?MY_NAME+' 祝福您':from;
@@ -378,7 +378,7 @@ $('makeBtn').addEventListener('click',function(){
   $('myName').blur();
   $('p2').classList.add('hide');$('p3').classList.remove('hide');
 });
-// 結構X獵人、鈞衡舍 馬克 這張：不用填名字，直接轉傳原本這張
+// 結構X獵人 • 鈞衡舍 馬克 這張：不用填名字，直接轉傳原本這張
 $('fwdBtn').addEventListener('click',function(){
   myUrl=BASE+'?n=chunbalance';$('myLink').textContent=myUrl;
   $('p2').classList.add('hide');$('p3').classList.remove('hide');
