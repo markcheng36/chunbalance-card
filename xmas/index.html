@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>送你一個會站穩的雪人｜鈞衡舍聖誕卡</title>
+<meta name="claude:search" content="聖誕節互動祝福卡。打開後有音樂，點三下把搖晃的雪人不倒翁扶正，燈串亮起、雪花飛散並出現祝福，再輸入自己的名字做一張傳給朋友。夜晚雪地插畫風格。">
+<meta name="description" content="幫雪人站穩，收下一份聖誕祝福，再做一張自己的傳給朋友。">
+<meta property="og:type" content="website">
+<meta property="og:title" content="我送你一個聖誕小禮物 ⛄">
+<meta property="og:description" content="雪人站不穩了，點開幫他扶正 👇">
+<meta property="og:image" content="https://chunbalance.com/images/og-xmas.jpg">
+<meta property="og:url" content="https://chunbalance.com/xmas/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<style>
+:root{--charcoal:#4A4441;--olive:#7E9150;--olive-dark:#5E6E3A;--coral:#D4554B;--bg:#F7F3EC;--cream:#FFF8EC;--night:#1E2A3A;--night2:#2E4157;--gold:#F3C969}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--night);overflow:hidden}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--cream);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;position:relative}
+/* 舞台 */
+.stage{position:relative;flex:1;min-height:0;overflow:hidden;background:linear-gradient(#16202E 0%,#22324A 60%,#2E4157 100%)}
+#snow{position:absolute;inset:0;width:100%;height:100%}
+.lights{position:absolute;left:0;right:0;top:0;height:60px;pointer-events:none}
+.lights svg{width:100%;height:100%}
+.bulb{fill:#4a5566;transition:fill .4s}
+.lit .bulb{animation:tw 1.6s infinite alternate}
+.lit .b1{fill:#F3C969}.lit .b2{fill:#D4554B;animation-delay:.3s}.lit .b3{fill:#9FC36B;animation-delay:.6s}.lit .b4{fill:#FFF3D6;animation-delay:.9s}
+@keyframes tw{from{opacity:.55}to{opacity:1;filter:drop-shadow(0 0 6px currentColor)}}
+.title{position:absolute;left:0;right:0;top:64px;text-align:center;padding:0 16px;pointer-events:none}
+.title .from{font-size:15px;opacity:.85;letter-spacing:.05em}
+.title h1{font-size:24px;font-weight:700;margin-top:4px;letter-spacing:.06em;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.bless{position:absolute;left:0;right:0;top:50px;text-align:center;padding:0 18px;opacity:0;transform:translateY(-10px);transition:all .8s ease;pointer-events:none}
+.bless.show{opacity:1;transform:none}
+.bless .mx{font-size:30px;font-weight:800;color:var(--gold);letter-spacing:.08em;text-shadow:0 0 18px rgba(243,201,105,.55)}
+.bless .l1{font-size:18px;margin-top:8px;line-height:1.6}
+.bless .l1 b{color:#fff;font-size:22px;letter-spacing:.12em}
+.bless .sig{margin-top:10px;font-size:15px;opacity:.9}
+.snowman{position:absolute;left:50%;bottom:4%;height:min(50%,330px);aspect-ratio:2/3;transform:translateX(-50%);cursor:pointer}
+.snowman svg{width:100%;height:100%;display:block;overflow:visible}
+#tilt{transform-origin:100px 292px;transform-box:view-box}
+.happy{opacity:0;transition:opacity .3s}.sad{transition:opacity .3s}
+.done .happy{opacity:1}.done .sad{opacity:0}
+.armL,.armR{transition:transform .5s cubic-bezier(.3,1.6,.5,1);transform-box:view-box}
+.armL{transform-origin:62px 168px}.armR{transform-origin:138px 168px}
+.done .armL{transform:rotate(28deg)}.done .armR{transform:rotate(-28deg)}
+.tap{position:absolute;left:50%;bottom:48%;transform:translateX(-50%);font-size:34px;animation:bob 1s infinite;pointer-events:none;transition:opacity .3s}
+@keyframes bob{50%{transform:translate(-50%,-8px)}}
+/* 底部面板 */
+.panel{flex:0 0 auto;background:var(--bg);color:var(--charcoal);padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;margin-top:-14px;position:relative;z-index:2;box-shadow:0 -6px 20px rgba(0,0,0,.25)}
+.row{display:flex;gap:10px;align-items:center}
+.hint{flex:1;font-size:16px;font-weight:600}
+.dots{display:flex;gap:6px;margin-top:6px}
+.dots i{width:10px;height:10px;border-radius:50%;background:#DCD2C1;transition:background .3s}
+.dots i.on{background:var(--olive)}
+.btn{border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
+.btn.main{background:var(--coral);color:#fff;flex:1}
+.btn.line{background:#06C755;color:#fff;flex:1}
+.btn.soft{background:#E9E2D5;color:var(--charcoal)}
+.btn.icon{width:48px;padding:12px 0;background:#E9E2D5;font-size:20px}
+.namebox{display:flex;gap:8px;margin-top:10px}
+.namebox input{flex:1;min-width:0;border:2px solid #DCD2C1;border-radius:12px;padding:12px;font-size:16px;font-family:inherit;background:#fff;color:var(--charcoal)}
+.namebox input:focus{outline:none;border-color:var(--olive)}
+.small{font-size:13px;color:#6E665D;margin-top:8px;line-height:1.5}
+.brand{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid #E5DCCB;font-size:12px;color:#8A8178}
+.brand a{color:var(--olive-dark);text-decoration:none;font-weight:700;white-space:nowrap}
+.hide{display:none!important}
+.linkbox{margin-top:8px;font-size:12px;color:#6E665D;word-break:break-all;background:#fff;border-radius:8px;padding:8px}
+/* 開場 */
+.cover{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 40%,#2E4157,#121A26);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .6s}
+.cover.out{opacity:0;pointer-events:none}
+.cover .who{font-size:18px;opacity:.9}
+.cover h2{font-size:26px;margin:10px 0 28px;letter-spacing:.06em;line-height:1.5}
+.cover .open{background:var(--coral);color:#fff;border:0;border-radius:999px;padding:18px 34px;font-size:20px;font-weight:800;font-family:inherit;box-shadow:0 0 0 0 rgba(212,85,75,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 18px rgba(212,85,75,0)}100%{box-shadow:0 0 0 0 rgba(212,85,75,0)}}
+.cover .note{margin-top:16px;font-size:13px;opacity:.7}
+.toast{position:fixed;left:50%;bottom:30%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;z-index:20;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="cover" id="cover">
+  <div class="who" id="coverWho">有人</div>
+  <h2>送你一個聖誕小禮物<br>⛄</h2>
+  <button class="open" id="openBtn">點一下打開 🔔</button>
+  <div class="note">有音樂，記得開聲音</div>
+</div>
+
+<div class="app">
+  <div class="stage" id="stage">
+    <canvas id="snow"></canvas>
+    <div class="lights" id="lights"><svg viewBox="0 0 400 60" preserveAspectRatio="none">
+      <path d="M0 8 Q50 40 100 14 T200 14 T300 14 T400 8" fill="none" stroke="#5b4a3c" stroke-width="2"/>
+      <g id="bulbs"></g></svg></div>
+    <div class="title" id="title">
+      <div class="from"><span id="fromName">鈞衡舍</span> 送你的雪人</div>
+      <h1>站不穩了！幫他扶正</h1>
+    </div>
+    <div class="bless" id="bless">
+      <div class="mx">Merry Christmas</div>
+      <div class="l1">聖誕快樂！<br>祝你新的一年<br><b>站得穩，走得久</b></div>
+      <div class="sig">—— <span id="sigName">鈞衡舍</span></div>
+    </div>
+    <div class="snowman" id="snowman" aria-label="雪人">
+      <svg viewBox="0 0 200 300">
+        <ellipse cx="100" cy="294" rx="70" ry="9" fill="rgba(0,0,0,.25)"/>
+        <g id="tilt">
+          <!-- 不倒翁身體 -->
+          <circle cx="100" cy="232" r="62" fill="#F4F7FB"/>
+          <path d="M42 248 A62 62 0 0 0 158 248" fill="#DDE6F0"/>
+          <circle cx="100" cy="232" r="6" fill="#4A4441"/><circle cx="100" cy="206" r="5" fill="#4A4441"/>
+          <!-- 圍巾 -->
+          <path d="M58 160 Q100 178 142 160 L142 174 Q100 192 58 174Z" fill="#7E9150"/>
+          <path d="M122 170 l12 0 l6 42 l-14 2z" fill="#5E6E3A"/>
+          <g class="armL"><path d="M62 186 L22 160 M34 168 l-8 -12 M34 168 l-14 2" stroke="#6b4a32" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+          <g class="armR"><path d="M138 186 L178 160 M166 168 l8 -12 M166 168 l14 2" stroke="#6b4a32" stroke-width="5" stroke-linecap="round" fill="none"/></g>
+          <!-- 頭 -->
+          <circle cx="100" cy="122" r="46" fill="#F4F7FB"/>
+          <!-- 帽子 -->
+          <path d="M60 94 Q100 30 140 94Z" fill="#D4554B"/>
+          <rect x="56" y="88" width="88" height="14" rx="7" fill="#FFF"/>
+          <circle cx="104" cy="44" r="9" fill="#FFF"/>
+          <!-- 表情：沒站穩 -->
+          <g class="sad"><circle cx="84" cy="118" r="5" fill="#2E2A27"/><circle cx="116" cy="118" r="5" fill="#2E2A27"/>
+            <path d="M88 146 Q100 140 112 146" stroke="#2E2A27" stroke-width="3" fill="none" stroke-linecap="round"/></g>
+          <!-- 表情：站穩了 -->
+          <g class="happy"><path d="M78 120 Q84 112 90 120 M110 120 Q116 112 122 120" stroke="#2E2A27" stroke-width="4" fill="none" stroke-linecap="round"/>
+            <path d="M86 140 Q100 156 114 140" stroke="#2E2A27" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <circle cx="76" cy="134" r="7" fill="#F5A3A0" opacity=".8"/><circle cx="124" cy="134" r="7" fill="#F5A3A0" opacity=".8"/></g>
+          <path d="M100 126 L130 132 L100 134Z" fill="#F08A3C"/>
+        </g>
+      </svg>
+    </div>
+    <div class="tap" id="tapHand">👆</div>
+  </div>
+
+  <div class="panel">
+    <!-- 第一步：扶正 -->
+    <div id="p1">
+      <div class="row">
+        <div style="flex:1"><div class="hint">點雪人 3 下，幫他站穩</div><div class="dots" id="dots"><i></i><i></i><i></i></div></div>
+        <button class="btn icon" id="muteBtn" aria-label="音樂">🔊</button>
+      </div>
+    </div>
+    <!-- 第二步：做自己的 -->
+    <div id="p2" class="hide">
+      <div class="row"><div class="hint">也做一個送給朋友</div><button class="btn icon" id="muteBtn2" aria-label="音樂">🔊</button></div>
+      <div class="namebox"><input id="myName" maxlength="12" placeholder="輸入你的名字" autocomplete="off"><button class="btn main" id="makeBtn" style="flex:0 0 auto">製作</button></div>
+      <div class="small">朋友打開會看到你的名字。名字只放在連結裡，不會被存起來。</div>
+    </div>
+    <!-- 第三步：傳出去 -->
+    <div id="p3" class="hide">
+      <div class="hint">做好了！傳給想祝福的人</div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn line" id="lineBtn">用 LINE 傳</button>
+        <button class="btn soft" id="copyBtn">複製連結</button>
+      </div>
+      <div class="linkbox" id="myLink"></div>
+      <div class="row" style="margin-top:8px"><button class="btn soft" id="previewBtn" style="flex:1">先看看朋友會看到什麼</button><button class="btn soft" id="redoBtn">改名字</button></div>
+    </div>
+    <div class="brand"><span>鈞衡舍 ChunBalance｜讓平衡，成為身體最自在的歸屬。</span><a href="https://chunbalance.com/" target="_blank" rel="noopener">認識鈞衡舍 ›</a></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var BASE='https://chunbalance.com/xmas/';
+
+/* ---------- 名字：只當純文字，限 12 字 ---------- */
+function cleanName(s){
+  s=String(s||'').replace(/[\u0000-\u001F\u007F<>"'`\\]/g,'').replace(/\s+/g,' ').trim();
+  return Array.from(s).slice(0,12).join('');
+}
+var params=new URLSearchParams(location.search);
+var from=cleanName(params.get('n'));
+if(from){ $('coverWho').textContent=from; $('fromName').textContent=from; $('sigName').textContent=from; }
+else { $('coverWho').textContent='鈞衡舍'; }
+
+/* ---------- 音樂：自己編曲的〈We Wish You a Merry Christmas〉（傳統歌曲，公有領域），用 Web Audio 即時合成 ---------- */
+var ctx=null, master=null, muted=false, playing=false, nextTime=0, step=0, timer=null;
+var BEAT=0.4;
+function mtof(m){return 440*Math.pow(2,(m-69)/12)}
+var D4=62,E4=64,Fs4=66,G4=67,A4=69,B4=71,C5=72,D5=74;
+// [音, 拍數]，0=休止
+var MEL=[[D4,1],
+ [G4,1],[G4,.5],[A4,.5],[G4,.5],[Fs4,.5],[E4,1],[E4,1],[E4,1],
+ [A4,1],[A4,.5],[B4,.5],[A4,.5],[G4,.5],[Fs4,1],[D4,1],[D4,1],
+ [B4,1],[B4,.5],[C5,.5],[B4,.5],[A4,.5],[G4,1],[E4,1],[D4,.5],[D4,.5],
+ [E4,1],[A4,1],[Fs4,1],[G4,2],[0,1]];
+// 每小節低音（3 拍一小節，從第 2 拍開始算小節）
+var BASS=[43,48,45,50,47,52,48,50,43];
+function bell(t,f,dur,vol){
+  var o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain();
+  o.type='sine';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2.01;
+  var g2=ctx.createGain();g2.gain.value=.25;
+  o.connect(g);o2.connect(g2);g2.connect(g);g.connect(master);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+Math.max(dur,0.5)+0.6);
+  o.start(t);o2.start(t);o.stop(t+dur+1.3);o2.stop(t+dur+1.3);
+}
+function pad(t,f,dur){
+  var o=ctx.createOscillator(),g=ctx.createGain();
+  o.type='triangle';o.frequency.value=f;o.connect(g);g.connect(master);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.10,t+0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.start(t);o.stop(t+dur+0.1);
+}
+var noiseBuf=null;
+function jingle(t){ // 小鈴鐺沙沙聲
+  if(!noiseBuf){noiseBuf=ctx.createBuffer(1,ctx.sampleRate*0.15,ctx.sampleRate);var d=noiseBuf.getChannelData(0);for(var i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);}
+  var s=ctx.createBufferSource(),hp=ctx.createBiquadFilter(),g=ctx.createGain();
+  s.buffer=noiseBuf;hp.type='highpass';hp.frequency.value=7000;g.gain.value=0.05;
+  s.connect(hp);hp.connect(g);g.connect(master);s.start(t);
+}
+var loopLen=0;MEL.forEach(function(n){loopLen+=n[1]});
+var events=[];(function(){var b=0;MEL.forEach(function(n){events.push({b:b,m:n[0],d:n[1]});b+=n[1];});})();
+var loopStart=0, evIdx=0, loops=0;
+function scheduler(){
+  while(true){
+    var e=events[evIdx];
+    var t=loopStart+e.b*BEAT;
+    if(t>ctx.currentTime+0.25)break;
+    if(e.m)bell(t,mtof(e.m),e.d*BEAT,0.22);
+    evIdx++;
+    if(evIdx>=events.length){
+      // 低音和鈴鐺跟整段一起排
+      evIdx=0;loopStart+=loopLen*BEAT;loops++;scheduleBack(loopStart);
+    }
+  }
+}
+function scheduleBack(ls){
+  for(var bar=0;bar<BASS.length;bar++){var t=ls+(1+bar*3)*BEAT;pad(t,mtof(BASS[bar]),3*BEAT);pad(t,mtof(BASS[bar]+12),3*BEAT*0.9);}
+  for(var k=1;k<loopLen;k++)jingle(ls+k*BEAT);
+}
+function startMusic(){
+  if(playing)return;
+  try{
+    if(!ctx){var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();master=ctx.createGain();master.gain.value=muted?0:0.9;master.connect(ctx.destination);}
+    if(ctx.state==='suspended')ctx.resume();
+    playing=true;loopStart=ctx.currentTime+0.1;evIdx=0;scheduleBack(loopStart);
+    timer=setInterval(scheduler,60);scheduler();
+  }catch(err){}
+}
+function chime(){ // 雪人站穩那一下的叮噹
+  if(!ctx||muted)return;var t=ctx.currentTime;[D5,B4,G4,D5+5].forEach(function(m,i){bell(t+i*0.09,mtof(m+12),0.4,0.18)});
+}
+function setMute(m){muted=m;if(master)master.gain.setTargetAtTime(m?0:0.9,ctx.currentTime,0.05);
+  $('muteBtn').textContent=$('muteBtn2').textContent=m?'🔇':'🔊';}
+$('muteBtn').addEventListener('click',function(){setMute(!muted)});
+$('muteBtn2').addEventListener('click',function(){setMute(!muted)});
+
+// 先試著自動播放（多數手機和 LINE 會擋，被擋就等開場那一下）
+(function tryAuto(){
+  try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;ctx=new AC();master=ctx.createGain();master.gain.value=0.9;master.connect(ctx.destination);
+    if(ctx.state==='running'){startMusic();}}catch(e){}
+})();
+function openCover(){startMusic();$('cover').classList.add('out');setTimeout(function(){$('cover').classList.add('hide')},650);}
+$('openBtn').addEventListener('click',openCover);
+$('cover').addEventListener('click',function(e){if(e.target===$('cover'))openCover();});
+
+/* ---------- 燈串 ---------- */
+(function(){var g=$('bulbs'),ns='http://www.w3.org/2000/svg',d='M0 6';
+  function y(x){return 6+18*Math.abs(Math.sin(Math.PI*x/100));}
+  for(var x=4;x<=400;x+=4)d+=' L'+x+' '+y(x).toFixed(1);
+  g.parentNode.querySelector('path').setAttribute('d',d);
+  for(var i=0;i<16;i++){var bx=12.5+i*25,c=document.createElementNS(ns,'ellipse');
+    c.setAttribute('cx',bx);c.setAttribute('cy',(y(bx)+7).toFixed(1));c.setAttribute('rx',4.5);c.setAttribute('ry',6.5);
+    c.setAttribute('class','bulb b'+(i%4+1));g.appendChild(c);}
+})();
+
+/* ---------- 雪 ---------- */
+var cv=$('snow'),cx2=cv.getContext('2d'),flakes=[],W=0,H=0,burst=false;
+function resize(){var r=cv.getBoundingClientRect(),d=Math.min(window.devicePixelRatio||1,2);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx2.setTransform(d,0,0,d,0,0);}
+window.addEventListener('resize',resize);resize();
+for(var i=0;i<70;i++)flakes.push({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2.5,v:.3+Math.random()*.8,w:Math.random()*6});
+var sparks=[];
+function loop(t){
+  cx2.clearRect(0,0,W,H);
+  // 雪地
+  cx2.fillStyle='#E9EFF6';cx2.beginPath();cx2.moveTo(0,H);cx2.lineTo(0,H*0.9);cx2.quadraticCurveTo(W*0.3,H*0.84,W*0.55,H*0.9);cx2.quadraticCurveTo(W*0.8,H*0.95,W,H*0.88);cx2.lineTo(W,H);cx2.fill();
+  // 月亮
+  cx2.fillStyle='rgba(255,243,214,.9)';cx2.beginPath();cx2.arc(W*0.84,H*0.3,16,0,7);cx2.fill();
+  cx2.fillStyle='#1d2a3c';cx2.beginPath();cx2.arc(W*0.84+7,H*0.3-5,14,0,7);cx2.fill();
+  cx2.fillStyle='rgba(255,255,255,.9)';
+  flakes.forEach(function(f){f.y+=f.v*(burst?1.6:1);f.x+=Math.sin(t/900+f.w)*.3;if(f.y>H){f.y=-5;f.x=Math.random()*W;}
+    cx2.beginPath();cx2.arc(f.x,f.y,f.r,0,7);cx2.fill();});
+  for(var i=sparks.length-1;i>=0;i--){var s=sparks[i];s.x+=s.vx;s.y+=s.vy;s.vy+=.06;s.a-=.012;
+    if(s.a<=0){sparks.splice(i,1);continue;}cx2.globalAlpha=s.a;cx2.fillStyle=s.c;cx2.beginPath();cx2.arc(s.x,s.y,s.r,0,7);cx2.fill();cx2.globalAlpha=1;}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+function pop(){var cols=['#F3C969','#D4554B','#9FC36B','#FFFFFF'];
+  for(var i=0;i<90;i++){var a=Math.random()*Math.PI*2,sp=2+Math.random()*4;sparks.push({x:W/2,y:H*0.55,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-2,r:1.5+Math.random()*2.5,a:1,c:cols[i%4]});}}
+
+/* ---------- 不倒翁擺動（彈簧） ---------- */
+var target=15, ang=15, vel=0, taps=0, done=false, tiltEl=$('tilt');
+var wob=0;
+function phys(t){
+  var tgt=target + (done?0:Math.sin(t/380)*3*(Math.abs(target)/15)); // 沒站穩時一直晃
+  var k=0.06, damp=done?0.88:0.92;
+  vel+= (tgt-ang)*k; vel*=damp; ang+=vel;
+  tiltEl.setAttribute('transform','rotate('+ang.toFixed(2)+' 100 292)');
+  requestAnimationFrame(phys);
+}
+requestAnimationFrame(phys);
+var TILTS=[15,-9,4,0];
+$('snowman').addEventListener('click',function(){
+  if(done)return;
+  if(!playing)startMusic();
+  taps++;
+  var ds=$('dots').children;for(var i=0;i<ds.length;i++)ds[i].classList.toggle('on',i<taps);
+  vel+= (taps%2?-6:5);
+  target=TILTS[Math.min(taps,3)];
+  if(ctx&&!muted)bell(ctx.currentTime,mtof(G4+12+taps*2),0.2,0.12);
+  if(taps>=3)setTimeout(finish,500);
+});
+function finish(){
+  done=true;$('snowman').classList.add('done');$('tapHand').style.opacity=0;
+  $('lights').classList.add('lit');$('title').classList.add('hide');$('bless').classList.add('show');
+  burst=true;pop();chime();setTimeout(pop,450);
+  $('p1').classList.add('hide');$('p2').classList.remove('hide');
+}
+
+/* ---------- 做自己的 ---------- */
+var myUrl='';
+function toast(m){var t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove('show')},1800);}
+$('makeBtn').addEventListener('click',function(){
+  var n=cleanName($('myName').value);
+  if(!n){toast('先輸入你的名字');$('myName').focus();return;}
+  $('myName').value=n;
+  myUrl=BASE+'?n='+encodeURIComponent(n);
+  $('myLink').textContent=myUrl;
+  $('myName').blur();
+  $('p2').classList.add('hide');$('p3').classList.remove('hide');
+});
+$('myName').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('makeBtn').click();}});
+function shareText(){return '我送你一個聖誕小禮物 ⛄\n雪人站不穩了，幫我把他扶正 👇\n'+myUrl;}
+$('lineBtn').addEventListener('click',function(){
+  location.href='https://line.me/R/share?text='+encodeURIComponent(shareText());
+});
+$('copyBtn').addEventListener('click',function(){
+  var txt=shareText();
+  function fallback(){var ta=document.createElement('textarea');ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast('已複製，可以貼給朋友');}catch(e){toast('請長按連結複製');}document.body.removeChild(ta);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(function(){toast('已複製，可以貼給朋友')},fallback);}else fallback();
+});
+$('previewBtn').addEventListener('click',function(){window.open(myUrl,'_blank','noopener');});
+$('redoBtn').addEventListener('click',function(){$('p3').classList.add('hide');$('p2').classList.remove('hide');});
+})();
+</script>
+</body>
+</html>
