@@ -37,13 +37,13 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .title{position:absolute;left:0;right:0;top:64px;text-align:center;padding:0 16px;pointer-events:none}
 .title .from{font-size:15px;opacity:.85;letter-spacing:.05em}
 .title h1{font-size:24px;font-weight:700;margin-top:4px;letter-spacing:.06em;text-shadow:0 2px 10px rgba(0,0,0,.35)}
-.bless{position:absolute;left:0;right:0;top:50px;text-align:center;padding:0 18px;opacity:0;transform:translateY(-10px);transition:all .8s ease;pointer-events:none}
+.bless{position:absolute;left:0;right:0;top:40px;text-align:center;padding:0 18px;opacity:0;transform:translateY(-10px);transition:all .8s ease;pointer-events:none}
 .bless.show{opacity:1;transform:none}
-.bless .mx{font-size:30px;font-weight:800;color:var(--gold);letter-spacing:.08em;text-shadow:0 0 18px rgba(243,201,105,.55)}
-.bless .l1{font-size:18px;margin-top:8px;line-height:1.6}
+.bless .mx{white-space:nowrap;font-size:clamp(22px,7.5vw,30px);font-weight:800;color:var(--gold);letter-spacing:.08em;text-shadow:0 0 18px rgba(243,201,105,.55)}
+.bless .l1{font-size:17px;margin-top:6px;line-height:1.5}
 .bless .l1 b{color:#fff;font-size:22px;letter-spacing:.12em}
 .bless .sig{margin-top:10px;font-size:15px;opacity:.9}
-.snowman{position:absolute;left:50%;bottom:4%;height:min(50%,330px);aspect-ratio:2/3;transform:translateX(-50%);cursor:pointer}
+.snowman{position:absolute;left:50%;bottom:4%;height:min(46%,330px);aspect-ratio:2/3;transform:translateX(-50%);cursor:pointer}
 .snowman svg{width:100%;height:100%;display:block;overflow:visible}
 #tilt{transform-origin:100px 292px;transform-box:view-box}
 .happy{opacity:0;transition:opacity .3s}.sad{transition:opacity .3s}
@@ -190,9 +190,11 @@ function dec(c){try{c=String(c||'').replace(/-/g,'+').replace(/_/g,'/');while(c.
   return new TextDecoder('utf-8',{fatal:true}).decode(b);}catch(e){return '';}}
 // 鈞衡舍自己的連結用 ?n=chunbalance；別人製作的就直接放他填的中文名字（?n=王小美）
 var rawN=params.get('g')?dec(params.get('g')):params.get('n');
-var from=(String(rawN||'').toLowerCase()==='chunbalance')?'鈞衡舍':cleanName(rawN);
-if(from){ $('coverWho').textContent=from; $('fromName').textContent=from; $('sigName').textContent=from; }
-else { $('coverWho').textContent='鈞衡舍'; }
+var MINE=!rawN||String(rawN).toLowerCase()==='chunbalance';
+var MY_NAME='結構X獵人、鈞衡舍 馬克';
+var from=MINE?MY_NAME:(cleanName(rawN)||MY_NAME);
+$('coverWho').textContent=from; $('fromName').textContent=from;
+$('sigName').textContent=MINE?MY_NAME+' 祝福您':from;
 
 /* ---------- 音樂：自己編曲的〈We Wish You a Merry Christmas〉（傳統歌曲，公有領域），用 Web Audio 即時合成 ---------- */
 var ctx=null, master=null, muted=false, playing=false, nextTime=0, step=0, timer=null;
