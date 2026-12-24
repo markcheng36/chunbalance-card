@@ -1,0 +1,52 @@
+/* 鈞衡舍互動賀卡：共用樣式（元旦、生日、過年…各版共用；聖誕卡 /xmas/ 是獨立的舊版，不吃這支） */
+:root{--charcoal:#4A4441;--olive:#7E9150;--olive-dark:#5E6E3A;--coral:#D4554B;--bg:#F7F3EC;--cream:#FFF8EC;--gold:#F3C969;--scene:#1E2A3A}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--scene);overflow:hidden}
+body{font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color:var(--cream);
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+.app{display:flex;flex-direction:column;height:100%;max-width:520px;margin:0 auto;position:relative}
+.stage{touch-action:none;position:relative;flex:1;min-height:0;overflow:hidden;cursor:grab}
+.stage canvas.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+.title{position:absolute;left:0;right:0;top:22px;text-align:center;padding:0 16px;pointer-events:none;transition:opacity .5s}
+.title .from{font-size:15px;opacity:.85;letter-spacing:.05em}
+.title h1{font-size:23px;font-weight:700;margin-top:4px;letter-spacing:.06em;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.bless{position:absolute;left:0;right:0;top:26px;text-align:center;padding:0 18px;opacity:0;transform:translateY(-10px);transition:all .9s ease;pointer-events:none}
+.bless.show{opacity:1;transform:none}
+.bless .mx{white-space:nowrap;font-size:clamp(22px,7.5vw,30px);font-weight:800;color:var(--gold);letter-spacing:.08em;text-shadow:0 0 18px rgba(243,201,105,.55)}
+.bless .l1{font-size:17px;margin-top:6px;line-height:1.55;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+.bless .l1 b{color:#fff;font-size:22px;letter-spacing:.12em}
+.bless .sig{margin-top:10px;font-size:15px;opacity:.95;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+.hand{position:absolute;left:50%;font-size:34px;pointer-events:none;transition:opacity .3s}
+/* 底部面板 */
+.panel{flex:0 0 auto;background:var(--bg);color:var(--charcoal);padding:14px 16px calc(14px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;margin-top:-14px;position:relative;z-index:2;box-shadow:0 -6px 20px rgba(0,0,0,.25)}
+.row{display:flex;gap:10px;align-items:center}
+.hint{flex:1;font-size:16px;font-weight:600}
+.meter{height:10px;border-radius:5px;background:#E5DCCB;margin-top:8px;overflow:hidden}
+.bar{height:100%;width:0;background:#C9B79A;border-radius:5px;transition:background .2s}
+.bar.in{background:var(--olive)}
+.bar.bad{background:var(--coral)}
+.sub{font-size:13px;color:#8A8178;margin-top:6px;min-height:18px}
+.btn{border:0;border-radius:12px;padding:13px 16px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;-webkit-user-select:none;user-select:none}
+.btn.main{background:var(--coral);color:#fff;flex:1}
+.btn.line{background:#06C755;color:#fff;flex:1}
+.btn.soft{background:#E9E2D5;color:var(--charcoal)}
+.btn.icon{width:48px;padding:12px 0;background:#E9E2D5;font-size:20px}
+.namebox{display:flex;gap:8px;margin-top:10px}
+.namebox input{flex:1;min-width:0;border:2px solid #DCD2C1;border-radius:12px;padding:12px;font-size:16px;font-family:inherit;background:#fff;color:var(--charcoal)}
+.namebox input:focus{outline:none;border-color:var(--olive)}
+.small{font-size:13px;color:#6E665D;margin-top:8px;line-height:1.5}
+.brand{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid #E5DCCB;font-size:12px;color:#8A8178}
+.brand a{color:var(--olive-dark);text-decoration:none;font-weight:700;white-space:nowrap}
+.hide{display:none!important}
+.linkbox{margin-top:8px;font-size:12px;color:#6E665D;word-break:break-all;background:#fff;border-radius:8px;padding:8px}
+/* 開場 */
+.cover{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .6s;background:radial-gradient(circle at 50% 40%,#2E4157,#121A26)}
+.cover.out{opacity:0;pointer-events:none}
+.cover .who{font-size:18px;opacity:.9}
+.cover h2{font-size:26px;margin:10px 0 28px;letter-spacing:.06em;line-height:1.5}
+.cover .open{background:var(--coral);color:#fff;border:0;border-radius:999px;padding:18px 34px;font-size:20px;font-weight:800;font-family:inherit;box-shadow:0 0 0 0 rgba(212,85,75,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 18px rgba(212,85,75,0)}100%{box-shadow:0 0 0 0 rgba(212,85,75,0)}}
+.cover .note{margin-top:16px;font-size:13px;opacity:.7}
+.toast{position:fixed;left:50%;bottom:34%;transform:translateX(-50%);background:rgba(0,0,0,.75);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;z-index:20;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
