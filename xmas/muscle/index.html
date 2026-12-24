@@ -43,9 +43,9 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .bless .l1{font-size:17px;margin-top:6px;line-height:1.5}
 .bless .l1 b{color:#fff;font-size:22px;letter-spacing:.12em}
 .bless .sig{margin-top:10px;font-size:15px;opacity:.9}
-.snowman{position:absolute;left:50%;bottom:4%;height:min(44%,360px);aspect-ratio:3/4;transform:translateX(-50%);cursor:pointer}
+.snowman{position:absolute;left:50%;bottom:4%;height:min(42%,400px);aspect-ratio:300/460;transform:translateX(-50%);cursor:pointer}
 .snowman svg{width:100%;height:100%;display:block;overflow:visible}
-#tilt{transform-origin:150px 392px;transform-box:view-box}
+#tilt{transform-origin:150px 450px;transform-box:view-box}
 .happy{opacity:0;transition:opacity .3s}.sad{transition:opacity .3s}
 .done .happy{opacity:1}.done .sad{opacity:0}
 .armL,.armR{transition:transform .5s cubic-bezier(.3,1.6,.5,1);transform-box:view-box}
@@ -109,20 +109,26 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
       <div class="sig">—— <span id="sigName">鈞衡舍</span></div>
     </div>
     <div class="snowman" id="snowman" aria-label="肌肉雪人">
-      <svg viewBox="0 0 300 400">
-<ellipse cx="150" cy="394" rx="80" ry="8" fill="rgba(0,0,0,.28)"/>
+      <svg viewBox="0 0 300 460">
+<ellipse cx="150" cy="452" rx="80" ry="8" fill="rgba(0,0,0,.28)"/>
 <g id="tilt">
-<!-- 腿：股四頭外擴＋水滴肌＋菱形小腿 -->
-<path d="M112 282 Q82 298 88 326 Q92 342 108 348 Q94 360 108 386 L136 388 Q144 368 134 352 L140 346 Q152 326 147 302 Q148 290 150 282Z" fill="#F4F7FB"/>
-<ellipse cx="136" cy="334" rx="9" ry="11" fill="#E3EAF3"/>
-<path d="M120 292 Q114 314 120 336 M100 302 Q94 320 104 338 M110 346 Q122 352 134 346" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
-<path d="M106 362 Q104 372 110 380 M126 358 Q132 368 128 380" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
-<ellipse cx="121" cy="390" rx="20" ry="6" fill="#F4F7FB"/>
-<g transform="translate(300 0) scale(-1 1)"><path d="M112 282 Q82 298 88 326 Q92 342 108 348 Q94 360 108 386 L136 388 Q144 368 134 352 L140 346 Q152 326 147 302 Q148 290 150 282Z" fill="#F4F7FB"/>
-<ellipse cx="136" cy="334" rx="9" ry="11" fill="#E3EAF3"/>
-<path d="M120 292 Q114 314 120 336 M100 302 Q94 320 104 338 M110 346 Q122 352 134 346" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
-<path d="M106 362 Q104 372 110 380 M126 358 Q132 368 128 380" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
-<ellipse cx="121" cy="390" rx="20" ry="6" fill="#F4F7FB"/></g>
+<!-- 腿：股四頭外擴＋縫匠肌＋水滴肌＋菱形小腿 -->
+<path d="M110 284 Q74 310 84 346 Q90 362 100 372 Q82 396 96 420 L104 442 L124 442 Q138 414 128 394 Q123 382 128 374 Q146 360 143 338 Q151 316 148 292 Z" fill="#F4F7FB"/>
+<path d="M108 292 Q124 320 136 352" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M96 306 Q90 330 100 356" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M118 300 Q114 326 116 352" stroke="#CFDBE8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M128 342 Q142 350 134 368" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M106 372 Q114 378 122 372" stroke="#CFDBE8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M104 390 Q110 404 108 420 M120 392 Q116 404 118 416" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
+<ellipse cx="113" cy="448" rx="21" ry="6" fill="#F4F7FB"/>
+<g transform="translate(300 0) scale(-1 1)"><path d="M110 284 Q74 310 84 346 Q90 362 100 372 Q82 396 96 420 L104 442 L124 442 Q138 414 128 394 Q123 382 128 374 Q146 360 143 338 Q151 316 148 292 Z" fill="#F4F7FB"/>
+<path d="M108 292 Q124 320 136 352" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M96 306 Q90 330 100 356" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M118 300 Q114 326 116 352" stroke="#CFDBE8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M128 342 Q142 350 134 368" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
+<path d="M106 372 Q114 378 122 372" stroke="#CFDBE8" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M104 390 Q110 404 108 420 M120 392 Q116 404 118 416" stroke="#CFDBE8" stroke-width="3" fill="none" stroke-linecap="round"/>
+<ellipse cx="113" cy="448" rx="21" ry="6" fill="#F4F7FB"/></g>
 <!-- 聖誕紅短褲 -->
 <path d="M114 250 L186 250 L190 292 L154 292 L150 280 L146 292 L110 292Z" fill="#D4554B"/>
 <rect x="112" y="246" width="76" height="9" rx="4" fill="#FFF"/>
@@ -378,7 +384,7 @@ function phys(t){
     if(hold>0){hold=Math.max(0,hold-dt);$('bar').style.width=(hold/NEED*100)+'%';}
   }
   ang=Math.max(-40,Math.min(40,ang));
-  tiltEl.setAttribute('transform','rotate('+ang.toFixed(2)+' 150 392)');
+  tiltEl.setAttribute('transform','rotate('+ang.toFixed(2)+' 150 450)');
   requestAnimationFrame(phys);
 }
 requestAnimationFrame(phys);
