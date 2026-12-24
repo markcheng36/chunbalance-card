@@ -154,7 +154,7 @@ input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
       <div class="row"><div class="hint">也做一個送給朋友</div><button class="btn icon" id="muteBtn2" aria-label="音樂">🔊</button></div>
       <div class="namebox"><input id="myName" maxlength="12" placeholder="輸入你的名字" autocomplete="off"><button class="btn main" id="makeBtn" style="flex:0 0 auto">製作</button></div>
       <div class="small">朋友打開會看到你的名字。名字只放在連結裡，不會被存起來。</div>
-      <button class="btn line hide" id="fwdBtn" style="width:100%;margin-top:10px">直接把這張轉傳給朋友</button>
+      <button class="btn line hide" id="fwdBtn" style="width:100%;margin-top:10px">不填名字，直接轉傳這張</button>
     </div>
     <!-- 第三步：傳出去 -->
     <div id="p3" class="hide">
@@ -380,9 +380,11 @@ $('makeBtn').addEventListener('click',function(){
 });
 // 結構X獵人 • 鈞衡舍 馬克 這張：不用填名字，直接轉傳原本這張
 $('fwdBtn').addEventListener('click',function(){
+  if(cleanName($('myName').value)){$('makeBtn').click();return;} // 有填名字就做他自己的
   myUrl=BASE+'?n=chunbalance';$('myLink').textContent=myUrl;
   $('p2').classList.add('hide');$('p3').classList.remove('hide');
 });
+$('myName').addEventListener('input',function(){ if(MINE)$('fwdBtn').classList.toggle('hide',!!cleanName(this.value)); });
 $('myName').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('makeBtn').click();}});
 function shareText(){return '聖誕快樂🎄\n我送你一個小禮物，雪人站不穩了，幫我把他扶正 ⛄\n扶正之後，你也可以填自己的名字，做一張傳給朋友 👇\n'+myUrl;}
 $('lineBtn').addEventListener('click',function(){
