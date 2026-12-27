@@ -748,6 +748,16 @@ async function voteRun(db, b) {
       else if (!again) await db.prepare('UPDATE vote_qr SET at=? WHERE poll=? AND pid=?').bind(now_(), P.id, pid).run();
       const me = await vMe(db, P, who);
       return { ok: true, pid, again: again && !b.undo, me: { name: me.name, grp: me.grp, guest: me.guest, tix: me.tix, arrived: me.arrived } };
+    } else if (op === 'gifts') {                                        // 贊助禮物：各分會的禮物表（存整份），前端依市價分三類、算應提供／已收到
+      if (Array.isArray(b.rows)) {
+        const n_ = (x, d) => { const v = parseInt(s_(x).replace(/[^0-9]/g, ''), 10); return isNaN(v) ? d : v; };
+        const rows = b.rows.slice(0, 1000).map(x => ({ grp: s_(x.grp).slice(0, 20), who: s_(x.who).slice(0, 40), item: s_(x.item).slice(0, 80), price: Math.min(n_(x.price, 0), 99999999), qty: Math.max(1, Math.min(n_(x.qty, 1), 999)), note: s_(x.note).slice(0, 80) })).filter(x => x.item);
+        const by = {}; Object.keys(b.need && b.need.by || {}).slice(0, 60).forEach(k => { by[s_(k).slice(0, 20)] = Math.min(n_(b.need.by[k], 0), 999); });
+        const data = { rows, need: { def: Math.min(n_(b.need && b.need.def, 3), 999), by } };
+        await db.prepare('INSERT INTO vote_gift(poll,data,at) VALUES(?,?,?) ON CONFLICT(poll) DO UPDATE SET data=excluded.data, at=excluded.at').bind(P.id, JSON.stringify(data), now_()).run();
+      }
+      const g = await db.prepare('SELECT data, at FROM vote_gift WHERE poll=?').bind(P.id).first();
+      return { ok: true, gifts: Object.assign({ rows: [], need: { def: 3, by: {} } }, J(g && g.data, {}) || {}, { at: g ? g.at : '' }) };
     } else if (op === 'img') {                                           // 上傳／移除主視覺圖（前端先壓成 JPEG）
       const data = s_(b.data);
       if (data && (!/^data:image\/(jpeg|png|webp);base64,/.test(data) || data.length > 900000)) return { ok: false, msg: '圖片太大或格式不對' };
@@ -798,7 +808,7 @@ async function voteRun(db, b) {
     return { ok: true, id, pass };
   }
   if (a === 'del') {
-    await db.batch([db.prepare('DELETE FROM vote_ballot WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_people WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_info WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_qr WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_img WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_poll WHERE id=?').bind(s_(b.p))]);
+    await db.batch([db.prepare('DELETE FROM vote_ballot WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_people WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_info WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_qr WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_gift WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_img WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_poll WHERE id=?').bind(s_(b.p))]);
     return { ok: true };
   }
   return { ok: false, msg: '不支援的動作' };
