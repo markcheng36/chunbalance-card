@@ -74,6 +74,9 @@ body.hashero .top h1{font-size:18px;margin-top:8px}body.hashero .top p{font-size
 .kd{display:flex;gap:8px}.kd button{flex:1;padding:13px 8px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:17px;font-weight:800}.kd button.on{border-color:var(--red);background:#fff4f2;color:var(--red)}
 select.srch{-webkit-appearance:none;appearance:none}
 .tix{background:linear-gradient(135deg,#fff7e0,#ffeec2);border:1.5px solid #e8c56a;border-radius:16px;padding:14px 16px;margin:4px 0 14px;text-align:center}
+.tix .myqr{display:block;width:min(62vw,240px);height:auto;margin:12px auto 6px;border-radius:12px;background:#fff;padding:6px;image-rendering:pixelated}
+.tix .qt{font-size:13px;color:var(--mute);line-height:1.6}.tix .qt b{display:block;font-size:15px;color:var(--ink)}
+.tix .ar{font-size:15px;font-weight:800;color:#2f7a3c;margin-bottom:4px}
 .tix .n{font-size:17px;font-weight:800}.tix .n b{font-size:30px;color:var(--red);margin:0 2px}.tix .pt{font-size:13px;color:var(--mute);margin-top:4px}
 </style>
 </head>
@@ -86,6 +89,7 @@ select.srch{-webkit-appearance:none;appearance:none}
   <div class="sub">投出後不能更改，一支手機只能投一次</div>
 </div></div>
 <div id="toast"></div>
+<script src="../assets/qrcode.js"></script>
 <script>
 var API = 'https://chun-hub.a89524005-e3c.workers.dev/vote';
 var P = (location.search.match(/[?&]p=([a-z0-9-]{3,20})/i) || [])[1];
@@ -267,9 +271,15 @@ function nameFind() {
     nkDraw();
   }).catch(function () { toast('網路不穩，請再按一次'); }).then(function () { $('nf').disabled = false; $('nf').textContent = '查詢'; });
 }
+function qrImg(code) {
+  if (!window.qrcode) return '';
+  var q = qrcode(0, 'M'); q.addData(location.origin + '/vote/checkin.html?p=' + P + '&s=' + code); q.make(); return q.createDataURL(7, 14);
+}
 function tixHtml(me) {
   if (!me || !me.tix) return '';
-  return '<div class="tix"><div class="n">🎟 ' + esc(me.name) + '，你有 <b>' + me.tix.n + '</b> 張抽獎券</div><div class="pt">' + me.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1] + ' 張'; }).join('・') + '</div></div>';
+  if (me.qr && !me.arrived) return '<div class="tix qrc"><div class="n">🎟 ' + esc(me.name) + '，你有 <b>' + me.tix.n + '</b> 張抽獎券</div><div class="pt">' + me.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1] + ' 張'; }).join('・') + '</div>' +
+    '<img class="myqr" alt="專屬報到 QR" src="' + qrImg(me.qr) + '"><div class="qt"><b>這是你的專屬報到 QR</b>到現場給報到櫃台掃一下就完成<br>可以先截圖存起來</div></div>';
+  return '<div class="tix">' + (me.arrived ? '<div class="ar">✅ 已到場 ' + esc(String(me.arrived).slice(11, 16)) + '</div>' : '') + '<div class="n">🎟 ' + esc(me.name) + '，你有 <b>' + me.tix.n + '</b> 張抽獎券</div><div class="pt">' + me.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1] + ' 張'; }).join('・') + '</div></div>';
 }
 var PANEL0 = '';
 function restorePanel() { $('panel').querySelector('.in').innerHTML = PANEL0; $('go').addEventListener('click', goClick); }
@@ -315,6 +325,6 @@ $('go').addEventListener('click', goClick);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) load(true); });
 load();
 </script>
-<script src="help.js?v=7"></script>
+<script src="help.js?v=8"></script>
 </body>
 </html>

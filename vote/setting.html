@@ -229,7 +229,7 @@ function pollView() {
       L.push('【' + nm + '】活動報名＆投票系統');
       if (D.date || E.time || E.place) L.push((D.date ? D.date.replace(/-/g, '/') + ' ' : '') + (E.time || '') + (E.place ? '｜' + E.place : ''));
       L.push('', '① 活動報名（請轉發到各分會群組）', D.signup ? SITE + 'signup.html?p=' + d.id : '（報名表還沒開放，開放後再傳一次）');
-      L.push('', '② 當天報到・投票（給來賓，印在報到處和桌卡）', voteUrl, '掃碼 → 會員選分會＋打全名、來賓打全名就報到好了，畫面會顯示抽獎券張數，之後用同一支手機投票。');
+      L.push('', '② 當天報到・投票（給來賓，印在報到處和桌卡）', voteUrl, '掃碼 → 會員選分會＋打全名、來賓打全名就報到好了，畫面會顯示抽獎券和專屬 QR，到現場給櫃台掃一下就完成，之後用同一支手機投票。');
       L.push('', '③ 報到櫃台（工作人員用）', ck, '登入：代號 ' + d.id + '　密碼 ' + d.pass, '可以查誰還沒到、幫沒帶手機的人報到；「顯示入口 QR」可以直接給來賓掃。');
       L.push('', '④ 投票環節（只給操作簡報的人，不要給來賓）', scrUrl, '把這個網址做成投影片連結 → 投票環節點開就自動開始，畫面即時跑各組票數 → 時間到滑鼠移到左下按「截止」→「公布結果」揭曉。');
       L.push('', '其他設定鈞衡舍都已經幫你弄好，有問題直接找馬克。');
@@ -362,8 +362,8 @@ function csvOut(people) {
   rows.push([], ['序號', '投票時間', '投票人', '投給', '手機代碼']);
   L.forEach(function (x, i) { rows.push([i + 1, x.at, x.name || '（匿名）', optNm(x.pick), x.dev]); });
   if (people.length) {
-    rows.push([], ['報到名單', '已報到 ' + people.filter(function (x) { return x.bound; }).length + '／' + people.length], ['姓名', '桌號／組別', '手機'].concat(FIELDS.map(function (f) { return f[1]; }), ['綠燈會員', '金質獎章', '董顧大使', '抽獎券', '報到時間', '報到方式', '投給', '投票時間']));
-    people.forEach(function (x) { var I = x.info || {}; rows.push([x.name, x.grp, x.tel ? '="' + x.tel + '"' : ''].concat(FIELDS.map(function (f) { return I[f[0]] || ''; })).concat([I.green || '', I.gold || '', I.dg || '', x.tix || 0, x.at, x.bound ? (x.how === 'staff' ? '櫃台' : '自助') : '未報到', x.pick ? optNm(x.pick) : '', x.vat])); });
+    rows.push([], ['報到名單', '已報到 ' + people.filter(function (x) { return x.bound; }).length + '／' + people.length], ['姓名', '桌號／組別', '手機'].concat(FIELDS.map(function (f) { return f[1]; }), ['綠燈會員', '金質獎章', '董顧大使', '抽獎券', '到場時間', '報到時間', '報到方式', '投給', '投票時間']));
+    people.forEach(function (x) { var I = x.info || {}; rows.push([x.name, x.grp, x.tel ? '="' + x.tel + '"' : ''].concat(FIELDS.map(function (f) { return I[f[0]] || ''; })).concat([I.green || '', I.gold || '', I.dg || '', x.tix || 0, x.arr || '', x.at, x.bound ? (x.how === 'staff' ? '櫃台' : '自助') : '未報到', x.pick ? optNm(x.pick) : '', x.vat])); });
   }
   var csv = '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
@@ -391,6 +391,6 @@ $('pbtn').addEventListener('click', function (e) {
 });
 if (A.p && A.pw) refresh(true); else if (A.master) reloadList(); else loginView();
 </script>
-<script src="help.js?v=7"></script>
+<script src="help.js?v=8"></script>
 </body>
 </html>
