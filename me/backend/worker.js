@@ -532,6 +532,16 @@ async function bookFetch(db, req) {
 // ===================================================================
 const V_STATES = ['wait', 'open', 'closed'];
 const V_FIELDS = ['kind', 'company', 'biz', 'email', 'diet', 'note'];   // 報名表可選欄位：身分、公司、專業別、Email、飲食、備註
+const V_FLAGS = { green: '綠燈會員', gold: '金質獎章', dg: '董顧大使' };   // 抽獎資格名單（另外匯入），存在 vote_info.data
+function vTixRule(x) { const o = {}; [['base', 1], ['green', 1], ['gold', 1], ['dg', 1]].forEach(([k, d]) => { const n = parseInt(x && x[k], 10); o[k] = isNaN(n) ? d : Math.max(0, Math.min(20, n)); }); return o; }
+function vTix(P, info) {   // 抽獎券：每人基本張數＋每個資格各加幾張（張數在設定頁改）
+  const r = P.d.tix, parts = [['報到', r.base]]; Object.keys(V_FLAGS).forEach(k => { if (info && info[k] && r[k]) parts.push([V_FLAGS[k], r[k]]); });
+  return { n: parts.reduce((m, x) => m + x[1], 0), parts };
+}
+const vGuest = info => !!(info && /來賓/.test(info.kind || ''));
+const vNm = x => s_(x).replace(/\s+/g, '');
+const vGrp = x => s_(x).replace(/\s+|分會$/g, '');
+const vGrpEq = (a, b) => { a = vGrp(a); b = vGrp(b); return !!a && !!b && (a === b || a.startsWith(b) || b.startsWith(a)); };
 function vInfoEv(x) {   // 報名頁的活動資訊：時間、地點、地址、費用、報名截止、說明
   const o = {}; [['time', 40], ['place', 60], ['addr', 100], ['fee', 60], ['until', 40], ['info', 600]].forEach(([k, n]) => { const v = s_(x && x[k]).trim().slice(0, n); if (v) o[k] = v; });
   return o;
@@ -548,7 +558,7 @@ function vClean(d) {
   const ids = {}; opts.forEach((x, i) => { if (ids[x.id]) x.id = 'o' + (i + 1) + vid_().slice(0, 3); ids[x.id] = 1; });
   return { title: s_(o.title).slice(0, 40) || '最佳表演票選', sub: s_(o.sub).slice(0, 60), options: opts,
            needName: o.needName === undefined ? true : !!o.needName, date: s_(o.date).slice(0, 10), state: V_STATES.includes(o.state) ? o.state : 'wait', reveal: !!o.reveal, note: s_(o.note).slice(0, 200), roster: !!o.roster, img: s_(o.img).slice(0, 20), org: s_(o.org).slice(0, 60), hero: s_(o.hero).slice(0, 12), slogan: s_(o.slogan).slice(0, 16),
-           selfCheck: o.selfCheck === undefined ? true : !!o.selfCheck, verify: ['tel', 'grp', 'none'].includes(o.verify) ? o.verify : 'tel',
+           selfCheck: o.selfCheck === undefined ? true : !!o.selfCheck, verify: ['name', 'tel', 'grp', 'none'].includes(o.verify) ? o.verify : 'name', tix: vTixRule(o.tix),
            ev: vInfoEv(o.ev), signup: !!o.signup, fields: Array.isArray(o.fields) ? V_FIELDS.filter(k => o.fields.includes(k)) : V_FIELDS.slice(), groups: (Array.isArray(o.groups) ? o.groups : []).map(x => s_(x).slice(0, 20)).filter(x => x).slice(0, 60) };
 }
 async function vPoll(db, id) { const r = await db.prepare('SELECT * FROM vote_poll WHERE id=?').bind(s_(id).toLowerCase()).first(); return r ? { id: r.id, pass: r.pass, at: r.at, d: vClean(J(r.data, {})) } : null; }
@@ -560,9 +570,20 @@ async function vMaster(db, pw) { const m = await member(db, ADMIN); return !!(m 
 async function vSave(db, P) { await db.prepare('UPDATE vote_poll SET data=?, at=? WHERE id=?').bind(JSON.stringify(P.d), now_(), P.id).run(); }
 const vPerson = (db, poll, v) => db.prepare('SELECT * FROM vote_people WHERE poll=? AND voter=?').bind(poll, v).first();
 const tok_ = () => vid_() + vid_();
-async function vPeople(db, poll) {
-  const r = (await db.prepare("SELECT p.pid, p.name, p.grp, p.tel, p.at, p.voter, p.how, p.fail, b.pick, b.at vat, i.data info FROM vote_people p LEFT JOIN vote_ballot b ON b.poll=p.poll AND b.voter='p:'||p.pid LEFT JOIN vote_info i ON i.poll=p.poll AND i.pid=p.pid WHERE p.poll=? ORDER BY CAST(p.pid AS INTEGER)").bind(poll).all()).results;
-  return r.map(x => ({ pid: x.pid, name: x.name, grp: x.grp || '', tel: x.tel || '', at: x.voter ? (x.at || '') : '', bound: !!x.voter, how: x.voter ? (x.how || '') : '', fail: x.fail || 0, pick: x.pick || '', vat: x.vat || '', info: J(x.info, {}) }));
+async function vPeople(db, poll, P) {
+  const r = (await db.prepare("SELECT p.pid, p.name, p.grp, p.tel, p.at, p.voter, p.how, p.fail, b.pick, b.at vat, i.data info, q.at arr FROM vote_people p LEFT JOIN vote_ballot b ON b.poll=p.poll AND b.voter='p:'||p.pid LEFT JOIN vote_info i ON i.poll=p.poll AND i.pid=p.pid LEFT JOIN vote_qr q ON q.poll=p.poll AND q.pid=p.pid WHERE p.poll=? ORDER BY CAST(p.pid AS INTEGER)").bind(poll).all()).results;
+  if (!P) P = await vPoll(db, poll);
+  return r.map(x => { const info = J(x.info, {}) || {}; return { pid: x.pid, name: x.name, grp: x.grp || '', tel: x.tel || '', at: x.voter ? (x.at || '') : '', bound: !!x.voter, how: x.voter ? (x.how || '') : '', fail: x.fail || 0, pick: x.pick || '', vat: x.vat || '', info, guest: vGuest(info), tix: P ? vTix(P, info).n : 0, arr: x.arr || '' }; });
+}
+async function vQr(db, P, pid) {   // 專屬 QR：報到後產生，櫃台掃了就記「到場」
+  let q = await db.prepare('SELECT code, at FROM vote_qr WHERE poll=? AND pid=?').bind(P.id, pid).first();
+  if (!q) { q = { code: tok_() + vid_(), at: '' }; await db.prepare('INSERT OR IGNORE INTO vote_qr(poll,pid,code,at) VALUES(?,?,?,?)').bind(P.id, pid, q.code, '').run(); q = await db.prepare('SELECT code, at FROM vote_qr WHERE poll=? AND pid=?').bind(P.id, pid).first(); }
+  return q;
+}
+async function vMe(db, P, who) {   // 報到後回給手機：名字、分會、幾張抽獎券、專屬 QR、到場了沒
+  const r = await db.prepare('SELECT data FROM vote_info WHERE poll=? AND pid=?').bind(P.id, who.pid).first(); const info = J(r && r.data, {}) || {};
+  const q = await vQr(db, P, who.pid);
+  return { name: who.name, grp: who.grp || '', guest: vGuest(info), tix: vTix(P, info), qr: q.code, arrived: q.at || '' };
 }
 async function voteRun(db, b) {
   const a = b.a;
@@ -572,9 +593,10 @@ async function voteRun(db, b) {
     const o = { ok: true, id: P.id, title: P.d.title, sub: P.d.sub, options: P.d.options, needName: P.d.needName, state: P.d.state, reveal: P.d.reveal, total };
     if (P.d.reveal) o.counts = counts;
     o.img = P.d.img; o.org = P.d.org; o.hero = P.d.hero; o.slogan = P.d.slogan; o.date = P.d.date; o.roster = P.d.roster; o.selfCheck = P.d.selfCheck; o.verify = P.d.verify; o.signup = P.d.signup; o.groups = P.d.groups; o.fields = P.d.fields; o.ev = P.d.ev;
+    if (P.d.roster && P.d.verify === 'name') o.grps = P.d.groups.length ? P.d.groups : (await db.prepare("SELECT DISTINCT grp FROM vote_people WHERE poll=? AND grp<>'' ORDER BY grp").bind(P.id).all()).results.map(x => x.grp).slice(0, 60);
     if (b.v) {
       let key = s_(b.v).slice(0, 40);
-      if (P.d.roster) { const me = await vPerson(db, P.id, key); o.me = me ? { name: me.name, grp: me.grp || '' } : null; key = me ? 'p:' + me.pid : ''; }
+      if (P.d.roster) { const me = await vPerson(db, P.id, key); o.me = me ? await vMe(db, P, me) : null; key = me ? 'p:' + me.pid : ''; }
       const m = key ? await db.prepare('SELECT pick FROM vote_ballot WHERE poll=? AND voter=?').bind(P.id, key).first() : null; o.mine = m ? m.pick : '';
     }
     return o;
@@ -588,6 +610,14 @@ async function voteRun(db, b) {
     const q = s_(b.q).replace(/[%_]/g, '').slice(0, 10); if (!q) return { ok: true, list: [] };
     const r = (await db.prepare("SELECT pid, name, grp, voter FROM vote_people WHERE poll=? AND (name LIKE ? OR grp=?) ORDER BY CAST(pid AS INTEGER) LIMIT 12").bind(P.id, '%' + q + '%', q).all()).results;
     return { ok: true, list: r.map(x => ({ pid: x.pid, name: x.name, grp: x.grp || '', bound: !!x.voter })) };
+  }
+  if (a === 'who') {                                                     // 自助報到（分會＋姓名）：會員打分會＋全名、來賓只打全名，完全相同才找得到
+    const P = await vPoll(db, b.p); if (!P || !P.d.roster) return { ok: false, msg: '找不到這場投票' };
+    const name = vNm(b.name).slice(0, 20), guest = b.kind === 'g'; if (!name) return { ok: false, msg: '請輸入你的全名' };
+    if (!guest && !s_(b.grp)) return { ok: false, msg: '請先選你的分會' };
+    const r = (await db.prepare("SELECT p.pid, p.name, p.grp, p.voter, i.data info FROM vote_people p LEFT JOIN vote_info i ON i.poll=p.poll AND i.pid=p.pid WHERE p.poll=? AND REPLACE(p.name,' ','')=? LIMIT 20").bind(P.id, name).all()).results;
+    const list = r.filter(x => guest ? vGuest(J(x.info, {})) : (!vGuest(J(x.info, {})) && vGrpEq(x.grp, b.grp)));
+    return { ok: true, list: list.map(x => ({ pid: x.pid, name: x.name, grp: x.grp || '', bound: !!x.voter })) };
   }
   if (a === 'signup') {                                                  // 報名表：報名的人直接進報到名單
     const P = await vPoll(db, b.p); if (!P) return { ok: false, msg: '找不到這個活動' };
@@ -613,9 +643,14 @@ async function voteRun(db, b) {
     const P = await vPoll(db, b.p); if (!P || !P.d.roster) return { ok: false, msg: '找不到這場投票' };
     if (!P.d.selfCheck) return { ok: false, msg: '這場請到報到處，由工作人員幫你報到' };
     const v = s_(b.v).slice(0, 40); if (v.length < 8) return { ok: false, msg: '手機識別有問題，請重新整理' };
-    const me = await vPerson(db, P.id, v); if (me) return { ok: true, me: { name: me.name, grp: me.grp || '' } };
+    const me = await vPerson(db, P.id, v); if (me) return { ok: true, me: await vMe(db, P, me) };
     const who = await db.prepare('SELECT * FROM vote_people WHERE poll=? AND pid=?').bind(P.id, s_(b.pid)).first();
     if (!who) return { ok: false, msg: '名單裡找不到這個人' };
+    if (P.d.verify === 'name') {                                          // 分會＋姓名：沒有確認碼，所以已經在別支手機報到的人不能自己搬過來（防冒名），要找櫃台
+      if (who.voter && who.voter !== v) return { ok: false, staff: true, msg: '「' + who.name + '」已經用另一支手機報到了。如果是你本人換手機，請到報到櫃台處理' };
+      await db.prepare("UPDATE vote_people SET voter=?, token='', at=?, how='self', fail=0 WHERE poll=? AND pid=?").bind(v, now_(), P.id, who.pid).run();
+      return { ok: true, me: await vMe(db, P, who) };
+    }
     if ((who.fail || 0) >= 5) return { ok: false, staff: true, msg: '輸入錯太多次了，請找報到人員協助' };
     const code = s_(b.code).replace(/\s/g, '');
     let good = true;
@@ -624,7 +659,7 @@ async function voteRun(db, b) {
     if (!good) { await db.prepare('UPDATE vote_people SET fail=COALESCE(fail,0)+1 WHERE poll=? AND pid=?').bind(P.id, who.pid).run(); return { ok: false, msg: P.d.verify === 'tel' ? '手機末 3 碼不對，請再試一次' : '桌號／組別不對，請再試一次' }; }
     // 已報到過、換了瀏覽器或手機（例如報到用 LINE 掃、投票用相機掃）：末 3 碼對就移到這支手機。票算在人身上，不會多一票
     await db.prepare("UPDATE vote_people SET voter=?, token='', at=CASE WHEN voter='' THEN ? ELSE at END, how=CASE WHEN voter='' THEN 'self' ELSE how END, fail=0 WHERE poll=? AND pid=?").bind(v, now_(), P.id, who.pid).run();
-    return { ok: true, me: { name: who.name, grp: who.grp || '' } };
+    return { ok: true, me: await vMe(db, P, who) };
   }
   if (a === 'bind') {
     const P = await vPoll(db, b.p); if (!P) return { ok: false, msg: '找不到這場投票' };
@@ -632,12 +667,12 @@ async function voteRun(db, b) {
     if (v.length < 8) return { ok: false, msg: '手機識別有問題，請重新整理再掃一次' };
     const me = await vPerson(db, P.id, v);
     const who = t ? await db.prepare('SELECT * FROM vote_people WHERE poll=? AND token=?').bind(P.id, t).first() : null;
-    if (me && (!who || who.pid === me.pid)) return { ok: true, me: { name: me.name, grp: me.grp || '' } };
+    if (me && (!who || who.pid === me.pid)) return { ok: true, me: await vMe(db, P, me) };
     if (!who) return { ok: false, msg: '這個報到 QR 已經失效，請報到人員重新按一次「報到」' };
     if (me) return { ok: false, msg: '這支手機已經報到為「' + me.name + '」，一支手機只能綁一個人' };
     if (who.voter && who.voter !== v) return { ok: false, msg: '「' + who.name + '」已經用另一支手機報到了，有問題請找報到人員' };
     await db.prepare("UPDATE vote_people SET voter=?, token='', at=?, how='staff' WHERE poll=? AND pid=?").bind(v, now_(), P.id, who.pid).run();
-    return { ok: true, me: { name: who.name, grp: who.grp || '' } };
+    return { ok: true, me: await vMe(db, P, who) };
   }
   if (a === 'vote') {
     const P = await vPoll(db, b.p); if (!P) return { ok: false, msg: '找不到這場投票' };
@@ -665,6 +700,7 @@ async function voteRun(db, b) {
       if (b.d && b.d.groups === undefined) nd.groups = P.d.groups;
       if (b.d && b.d.fields === undefined) nd.fields = P.d.fields;
       if (b.d && b.d.ev === undefined) nd.ev = P.d.ev;
+      if (b.d && b.d.tix === undefined) nd.tix = P.d.tix;
       nd.img = P.d.img;
       if (!nd.options.length) return { ok: false, msg: '至少要有一組表演' };
       P.d = nd; await vSave(db, P);
@@ -679,14 +715,39 @@ async function voteRun(db, b) {
       const cur = await vPeople(db, P.id);
       if (b.mode === 'replace') {
         if (cur.some(x => x.bound)) return { ok: false, msg: '已經有人報到了，不能整份取代，只能「加入」' };
-        await db.prepare('DELETE FROM vote_people WHERE poll=?').bind(P.id).run(); await db.prepare('DELETE FROM vote_info WHERE poll=?').bind(P.id).run(); cur.length = 0;
+        await db.prepare('DELETE FROM vote_people WHERE poll=?').bind(P.id).run(); await db.prepare('DELETE FROM vote_info WHERE poll=?').bind(P.id).run(); await db.prepare('DELETE FROM vote_qr WHERE poll=?').bind(P.id).run(); cur.length = 0;
       }
-      const have = {}; cur.forEach(x => { have[x.name + '|' + x.grp] = 1; if (x.tel) have['t:' + x.tel] = 1; });   // 同名同組、或同一支手機（報名表已經報過）都不重複加
-      let n = cur.reduce((m, x) => Math.max(m, +x.pid || 0), 0); const st = []; const n0 = n;
-      rows.forEach(x => { if (have[x.name + '|' + x.grp] || (x.tel && have['t:' + x.tel])) return; have[x.name + '|' + x.grp] = 1; if (x.tel) have['t:' + x.tel] = 1; n++; st.push(db.prepare("INSERT INTO vote_people(poll,pid,name,grp,tel,token,voter,at,fail,how) VALUES(?,?,?,?,?,'','','',0,'')").bind(P.id, String(n), x.name, x.grp, x.tel)); if (Object.keys(x.info).length) st.push(db.prepare('INSERT OR REPLACE INTO vote_info(poll,pid,data) VALUES(?,?,?)').bind(P.id, String(n), JSON.stringify(x.info))); });
+      const have = {}; cur.forEach(x => { have[vNm(x.name) + '|' + x.grp] = x; if (x.tel) have['t:' + x.tel] = x; });   // 同名同組、或同一支手機（報名表已經報過）都不重複加
+      let n = cur.reduce((m, x) => Math.max(m, +x.pid || 0), 0); const st = []; const n0 = n; let upd = 0;
+      rows.forEach(x => { const old = have[vNm(x.name) + '|' + x.grp] || (x.tel && have['t:' + x.tel]);
+        if (old) {                                                     // 再匯一次（最新報名表）：已經在名單上的人只更新資料，不動報到和抽獎資格
+          if (old.pid && Object.keys(x.info).some(k => x.info[k] !== old.info[k])) { upd++; const info = Object.assign({}, old.info, x.info); old.info = info; st.push(db.prepare('INSERT INTO vote_info(poll,pid,data) VALUES(?,?,?) ON CONFLICT(poll,pid) DO UPDATE SET data=excluded.data').bind(P.id, old.pid, JSON.stringify(info))); }
+          return; } have[vNm(x.name) + '|' + x.grp] = { info: x.info }; if (x.tel) have['t:' + x.tel] = have[vNm(x.name) + '|' + x.grp]; n++; st.push(db.prepare("INSERT INTO vote_people(poll,pid,name,grp,tel,token,voter,at,fail,how) VALUES(?,?,?,?,?,'','','',0,'')").bind(P.id, String(n), x.name, x.grp, x.tel)); if (Object.keys(x.info).length) st.push(db.prepare('INSERT OR REPLACE INTO vote_info(poll,pid,data) VALUES(?,?,?)').bind(P.id, String(n), JSON.stringify(x.info))); });
       for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
       if (!P.d.roster && (cur.length + n - n0)) { P.d.roster = true; await vSave(db, P); }
-      return { ok: true, added: n - n0, people: await vPeople(db, P.id) };
+      return { ok: true, added: n - n0, updated: upd, people: await vPeople(db, P.id, P) };
+    } else if (op === 'flag') {                                         // 抽獎資格名單（綠燈／金質獎章／董顧大使）：整份取代，用分會＋姓名對到報到名單
+      const k = s_(b.kind); if (!V_FLAGS[k]) return { ok: false, msg: '名單種類不對' };
+      const rows = (Array.isArray(b.rows) ? b.rows : []).map(x => ({ name: vNm(x.name).slice(0, 20), grp: s_(x.grp).slice(0, 20) })).filter(x => x.name).slice(0, 2000);
+      const cur = await vPeople(db, P.id, P), hit = {}, miss = [], amb = [];
+      rows.forEach(x => {
+        let m = cur.filter(y => vNm(y.name) === x.name && (!x.grp || vGrpEq(y.grp, x.grp)));
+        if (m.length > 1 && !x.grp) m = m.filter(y => !y.guest);
+        if (m.length === 1) hit[m[0].pid] = 1; else (m.length ? amb : miss).push((x.grp ? x.grp + ' ' : '') + x.name);
+      });
+      const st = [];
+      cur.forEach(y => { const on = !!hit[y.pid]; if (on === !!y.info[k]) return; const info = Object.assign({}, y.info); if (on) info[k] = 'V'; else delete info[k]; st.push(db.prepare('INSERT INTO vote_info(poll,pid,data) VALUES(?,?,?) ON CONFLICT(poll,pid) DO UPDATE SET data=excluded.data').bind(P.id, y.pid, JSON.stringify(info))); });
+      for (let i = 0; i < st.length; i += 90) await db.batch(st.slice(i, i + 90));
+      return { ok: true, kind: k, matched: Object.keys(hit).length, miss, amb, people: await vPeople(db, P.id, P) };
+    } else if (op === 'arrive') {                                       // 櫃台掃專屬 QR（或手動按「到場」）：記到場，回傳是誰、幾張券
+      let pid = s_(b.pid);
+      if (b.code) { const q = await db.prepare('SELECT pid FROM vote_qr WHERE poll=? AND code=?').bind(P.id, s_(b.code).slice(0, 40)).first(); if (!q) return { ok: false, msg: '這個 QR 不是這場活動的，或已經失效' }; pid = q.pid; }
+      const who = await db.prepare('SELECT * FROM vote_people WHERE poll=? AND pid=?').bind(P.id, pid).first(); if (!who) return { ok: false, msg: '名單裡找不到這個人' };
+      const q = await vQr(db, P, pid), again = !!q.at;
+      if (b.undo) await db.prepare("UPDATE vote_qr SET at='' WHERE poll=? AND pid=?").bind(P.id, pid).run();
+      else if (!again) await db.prepare('UPDATE vote_qr SET at=? WHERE poll=? AND pid=?').bind(now_(), P.id, pid).run();
+      const me = await vMe(db, P, who);
+      return { ok: true, pid, again: again && !b.undo, me: { name: me.name, grp: me.grp, guest: me.guest, tix: me.tix, arrived: me.arrived } };
     } else if (op === 'img') {                                           // 上傳／移除主視覺圖（前端先壓成 JPEG）
       const data = s_(b.data);
       if (data && (!/^data:image\/(jpeg|png|webp);base64,/.test(data) || data.length > 900000)) return { ok: false, msg: '圖片太大或格式不對' };
@@ -707,6 +768,7 @@ async function voteRun(db, b) {
     } else if (op === 'delPerson') {
       await db.prepare("DELETE FROM vote_people WHERE poll=? AND pid=? AND voter=''").bind(P.id, s_(b.pid)).run();
       await db.prepare('DELETE FROM vote_info WHERE poll=? AND pid=? AND pid NOT IN (SELECT pid FROM vote_people WHERE poll=?)').bind(P.id, s_(b.pid), P.id).run();
+      await db.prepare('DELETE FROM vote_qr WHERE poll=? AND pid=? AND pid NOT IN (SELECT pid FROM vote_people WHERE poll=?)').bind(P.id, s_(b.pid), P.id).run();
       return { ok: true, people: await vPeople(db, P.id) };
     } else if (op === 'reset') {
       const all = (await db.prepare('SELECT voter, pick, name, at FROM vote_ballot WHERE poll=? ORDER BY at').bind(P.id).all()).results;
@@ -736,7 +798,7 @@ async function voteRun(db, b) {
     return { ok: true, id, pass };
   }
   if (a === 'del') {
-    await db.batch([db.prepare('DELETE FROM vote_ballot WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_people WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_info WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_img WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_poll WHERE id=?').bind(s_(b.p))]);
+    await db.batch([db.prepare('DELETE FROM vote_ballot WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_people WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_info WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_qr WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_img WHERE poll=?').bind(s_(b.p)), db.prepare('DELETE FROM vote_poll WHERE id=?').bind(s_(b.p))]);
     return { ok: true };
   }
   return { ok: false, msg: '不支援的動作' };

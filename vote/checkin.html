@@ -60,10 +60,18 @@ main{max-width:620px;margin:0 auto;padding:2px 14px 20px}
 label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 4px}
 .card input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 11px;font-size:16px;background:#fffdf8}
 .tip{font-size:12.5px;color:var(--mute);line-height:1.6;margin-top:8px}
+.scanb{width:100%;margin-bottom:8px;font-size:17px;padding:14px}
+.scan{position:relative;width:min(86vw,380px);aspect-ratio:1;border-radius:18px;overflow:hidden;background:#000}.scan video{width:100%;height:100%;object-fit:cover}
+.scan .fr{position:absolute;inset:16%;border:3px solid rgba(255,255,255,.85);border-radius:16px;box-shadow:0 0 0 999px rgba(0,0,0,.25)}
+.sres{min-height:150px;width:min(86vw,380px);margin-top:12px}.sres p{color:#ffe3c2}
+.sr{background:#fff;color:var(--ink);border-radius:16px;padding:14px;border:3px solid #3c9a4d}.sr.warn{border-color:#e0a106}.sr.bad{border-color:var(--red)}
+.sr .ic{font-size:34px}.sr h2{font-size:28px;margin:2px 0}.sr .g{font-size:15px;color:var(--mute);font-weight:700}.sr .tk{font-size:20px;font-weight:800}.sr .tk b{font-size:40px;color:var(--red)}.sr .pt{font-size:13px;color:var(--mute);margin-top:4px}
+#print{display:none}
+@media print{body>*{display:none!important}#print{display:block!important;color:#000}#print h1{font-size:16px;margin-bottom:8px}#print table{width:100%;border-collapse:collapse;font-size:12px}#print th,#print td{border:1px solid #999;padding:4px 6px;text-align:left}#print td:last-child{width:70px}}
 </style>
 </head>
 <body>
-<header id="hd"><h1>🙋 報到控制台</h1><p id="hs">來賓自己掃碼報到，這裡只處理例外</p></header>
+<header id="hd"><h1>🙋 報到控制台</h1><p id="hs">掃來賓的專屬 QR，跳出幾張券就發</p></header>
 <div id="top"></div>
 <main id="main"></main>
 <div class="panel" id="panel" style="display:none"><div class="in" id="pin"></div></div>
@@ -98,7 +106,7 @@ function loginView(msg) {
     '<button class="btn pri" style="width:100%;margin-top:14px">登入</button><p class="tip">跟主持人後台同一組代號和密碼。</p></form>';
   $('lf').addEventListener('submit', function (e) {
     e.preventDefault(); A.p = $('lp').value.trim().toLowerCase(); A.pw = $('lw').value.trim();
-    post({ op: 'people' }).then(function (d) { if (!d.ok) { loginView(d.msg); if (window.pwAlert) pwAlert(d.msg); return; } try { localStorage.setItem('vote-checkin', JSON.stringify({ p: A.p, pw: A.pw })); } catch (x) {} got(d); mainView(); refresh(); });
+    post({ op: 'people' }).then(function (d) { if (!d.ok) { loginView(d.msg); if (window.pwAlert) pwAlert(d.msg); return; } try { localStorage.setItem('vote-checkin', JSON.stringify({ p: A.p, pw: A.pw })); } catch (x) {} got(d); mainView(); refresh(); if (SCAN) { arriveFromUrl(SCAN); SCAN = ''; } });
   });
 }
 function got(d) { A.people = d.people || []; A.title = d.title || ''; }
@@ -109,24 +117,31 @@ function refresh() {
   }).catch(function () {}).then(function () { A.timer = setTimeout(refresh, A.wait ? 1500 : 5000); });
 }
 function mainView() {
-  $('hs').textContent = A.title + '・來賓自己掃碼報到，這裡只處理例外';
-  $('top').innerHTML = '<div class="bar"><input class="srch" id="q" placeholder="🔍 搜尋名字或桌號" autocomplete="off"><div class="chips" id="chips"></div></div>';
+  $('hs').textContent = A.title + '・掃來賓的專屬 QR，跳出幾張券就發';
+  $('top').innerHTML = '<div class="bar"><button class="btn pri scanb" id="scan">📷 掃專屬 QR 報到</button><input class="srch" id="q" placeholder="🔍 搜尋名字或分會" autocomplete="off"><div class="chips" id="chips"></div></div>';
+  $('scan').addEventListener('click', scanner);
   $('q').addEventListener('input', function () { A.q = this.value.trim(); list(); });
   $('chips').addEventListener('click', function (e) { var c = e.target.closest('[data-f]'); if (!c) return; A.f = c.getAttribute('data-f'); list(); });
   $('main').addEventListener('click', function (e) {
     var p = e.target.closest('.p'); if (p) { A.sel = p.getAttribute('data-pid') === (A.sel && A.sel.pid) ? null : A.people.filter(function (x) { return x.pid === p.getAttribute('data-pid'); })[0]; list(); panel(); return; }
     if (e.target.id === 'entry') entryQr();
     if (e.target.id === 'addp') addPerson();
+    if (e.target.id === 'prt') printList();
   });
   stats(); list(); panel();
 }
 function stats() {
   var n = A.people.length, b = A.people.filter(function (x) { return x.bound; }).length, v = A.people.filter(function (x) { return x.pick; }).length;
   var hd = $('hd'), st = hd.querySelector('.stat');
-  var h = '<div class="stat"><div><b>' + b + '/' + n + '</b><span>已報到</span></div><div><b>' + (n - b) + '</b><span>還沒到</span></div><div><b>' + v + '</b><span>已投票</span></div></div><div class="prog"><i style="width:' + (n ? b / n * 100 : 0) + '%"></i></div>';
+  var r = A.people.filter(function (x) { return x.arr; }).length;
+  var h = '<div class="stat"><div><b>' + r + '/' + n + '</b><span>已到場</span></div><div><b>' + b + '</b><span>手機已報到</span></div><div><b>' + v + '</b><span>已投票</span></div></div><div class="prog"><i style="width:' + (n ? r / n * 100 : 0) + '%"></i></div>';
   if (st) { st.nextSibling.remove(); st.remove(); } hd.insertAdjacentHTML('beforeend', h);
 }
 function status(x) {
+  var a = x.arr ? '<span class="s ok">到場 ' + esc(x.arr.slice(11, 16)) + '</span>' : '';
+  return a + status0(x);
+}
+function status0(x) {
   if (x.pick) return '<span class="s vt">已投票</span>';
   if (x.bound) return '<span class="s ok">' + (x.how === 'staff' ? '櫃台' : '自助') + '報到 ' + esc(x.at.slice(11, 16)) + '</span>';
   if (x.fail >= 5) return '<span class="s lk">輸錯被鎖</span>';
@@ -141,16 +156,18 @@ function list() {
   });
   $('chips').innerHTML = [['all', '全部'], ['no', '還沒報到'], ['ok', '已報到']].map(function (c) { return '<button class="chip' + (A.f === c[0] ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + ' ' + n[c[0]] + '</button>'; }).join('');
   $('main').innerHTML = (L.length ? L.slice(0, 300).map(function (x) {
-    return '<button class="p' + (A.sel && A.sel.pid === x.pid ? ' sel' : '') + '" data-pid="' + esc(x.pid) + '"><b>' + esc(x.name) + '</b><small>' + esc(x.grp) + '</small>' + status(x) + '</button>';
+    return '<button class="p' + (A.sel && A.sel.pid === x.pid ? ' sel' : '') + '" data-pid="' + esc(x.pid) + '"><b>' + esc(x.name) + '</b><small>' + esc(x.grp) + (x.guest ? '・來賓' : '') + '・🎟' + (x.tix || 0) + '</small>' + status(x) + '</button>';
   }).join('') : '<div class="empty">' + (A.people.length ? '找不到' : '名單是空的，請先到主持人後台上傳名單') + '</div>') +
-    '<div class="row" style="margin-top:16px"><button class="btn ghost" id="addp">＋ 名單外的人</button><button class="btn ghost" id="entry">顯示入口 QR</button></div>';
+    '<div class="row" style="margin-top:16px"><button class="btn ghost" id="addp">＋ 名單外的人</button><button class="btn ghost" id="entry">顯示入口 QR</button></div>' +
+    '<button class="btn ghost" style="width:100%;margin-top:8px" id="prt">🖨 列印紙本名單（備案）</button>';
   if (A.sel) A.sel = A.people.filter(function (x) { return x.pid === A.sel.pid; })[0] || null;
 }
 function panel() {
   var x = A.sel, h;
   if (!x) { $('panel').style.display = 'none'; return; }
   h = '<div class="t"><b>' + esc(x.name) + '</b>　' + esc(x.grp) + '</div><div class="row">';
-  if (!x.bound) h += '<button class="btn pri" data-a="qr">產生專屬 QR，請他掃</button>';
+  h += '<button class="btn ' + (x.arr ? 'ghost' : 'pri') + '" data-a="arr">' + (x.arr ? '取消到場' : '✅ 標記到場') + '</button>';
+  if (!x.bound) h += '<button class="btn ghost" data-a="qr">給他手機投票 QR</button>';
   else h += '<button class="btn warn" data-a="unbind">解除綁定（換手機）</button>';
   h += '<button class="btn ghost" style="flex:0 0 70px" data-a="x">關閉</button></div>';
   $('pin').innerHTML = h; $('panel').style.display = '';
@@ -159,6 +176,7 @@ $('pin').addEventListener('click', function (e) {
   var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a'), x = A.sel;
   if (a === 'x') { A.sel = null; list(); panel(); }
   if (a === 'qr') showQr(x.pid);
+  if (a === 'arr') post({ op: 'arrive', pid: x.pid, undo: !!x.arr }).then(function (d) { if (!d.ok) return toast(d.msg); toast(x.arr ? '已取消到場' : '✅ ' + d.me.name + ' 到場・🎟 ' + d.me.tix.n + ' 張'); refresh(); });
   if (a === 'unbind' && twice('ub', b, '確定解除？再按一次')) post({ op: 'unbind', pid: x.pid }).then(function (d) { if (d.ok) { got({ people: d.people, title: A.title }); toast('已解除，可以重新報到'); stats(); list(); panel(); } });
 });
 function overlay(html) { var o = document.createElement('div'); o.className = 'ov'; o.innerHTML = html; document.body.appendChild(o); o.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) { o.remove(); A.wait = null; } }); return o; }
@@ -177,23 +195,72 @@ function waitCheck() {
   if (x && x.bound) { w.el.innerHTML = '<div class="done">✅</div><h2>' + esc(x.name) + ' 報到完成</h2><button class="btn pri" data-close>下一位</button>'; A.wait = null; A.sel = null; panel(); setTimeout(function () { if (w.el.isConnected) w.el.remove(); }, 2500); }
 }
 function entryQr() {
-  var o = overlay('<h2>掃描報到＆投票</h2><div class="box" id="qb"></div><p>打名字找到自己 → 輸入確認碼 → 完成<br>（可以把這個畫面對著來賓，或截圖印出來）</p><button class="btn ghost" data-close>關閉</button>');
+  var o = overlay('<h2>掃描報到＆投票</h2><div class="box" id="qb"></div><p>會員選分會＋打全名、來賓打全名 → 完成<br>（可以把這個畫面對著來賓，或截圖印出來）</p><button class="btn ghost" data-close>關閉</button>');
   o.querySelector('#qb').appendChild(qrCanvas(SITE + '?p=' + A.p));
 }
 function addPerson() {
-  var o = overlay('<div class="box" style="color:var(--ink);text-align:left;width:min(92vw,380px)"><h2 style="color:var(--red);font-size:18px">＋ 名單外的人</h2><label>姓名</label><input id="an" maxlength="20"><label>桌號／組別（可空白）</label><input id="ag" maxlength="20"><div class="row" style="margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn pri" id="ago">加入並產生 QR</button></div></div>');
+  var o = overlay('<div class="box" style="color:var(--ink);text-align:left;width:min(92vw,380px)"><h2 style="color:var(--red);font-size:18px">＋ 名單外的人</h2><div class="row" id="ak" style="margin-top:8px"><button class="btn pri" data-k="m">會員</button><button class="btn ghost" data-k="g">來賓</button></div><label>姓名（全名）</label><input id="an" maxlength="20"><label id="agl">分會</label><input id="ag" maxlength="20" placeholder="例如：大恆"><div class="row" style="margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn pri" id="ago">加入並產生 QR</button></div></div>');
   o.querySelector('#an').focus();
+  var kind = 'm';
+  o.querySelector('#ak').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; kind = b.getAttribute('data-k'); [].forEach.call(this.children, function (c) { c.className = 'btn ' + (c === b ? 'pri' : 'ghost'); }); o.querySelector('#agl').textContent = kind === 'g' ? '邀請他的分會（可空白）' : '分會'; };
   o.querySelector('#ago').onclick = function () {
     var n = o.querySelector('#an').value.trim(), g = o.querySelector('#ag').value.trim(); if (!n) return toast('請填姓名');
-    post({ op: 'roster', mode: 'add', rows: [{ name: n, grp: g }] }).then(function (d) {
+    if (kind === 'm' && !g) return toast('會員請填分會');
+    post({ op: 'roster', mode: 'add', rows: [{ name: n, grp: g, info: kind === 'g' ? { kind: '來賓' } : {} }] }).then(function (d) {
       if (!d.ok) return toast(d.msg); o.remove(); got({ people: d.people, title: A.title }); stats(); list();
       var x = d.people.filter(function (y) { return y.name === n && y.grp === g; })[0]; if (x) showQr(x.pid);
     });
   };
 }
-if (A.p && A.pw) post({ op: 'people' }).then(function (d) { if (!d.ok) return loginView(); got(d); mainView(); refresh(); }).catch(function () { loginView('網路不穩'); });
+// ===== 掃碼報到：櫃台手機對著來賓的專屬 QR，連續掃 =====
+var jsqrReady = null;
+function loadJsQR() { if (window.jsQR) return Promise.resolve(); if (!jsqrReady) jsqrReady = new Promise(function (ok, bad) { var sc = document.createElement('script'); sc.src = '../assets/jsQR.min.js'; sc.onload = ok; sc.onerror = function () { jsqrReady = null; bad(); }; document.head.appendChild(sc); }); return jsqrReady; }
+function codeOf(t) { var m = String(t || '').match(/[?&]s=([a-z0-9]{8,40})/i); return m ? m[1] : (/^[a-z0-9]{12,40}$/i.test(t) ? t : ''); }
+function arriveHtml(d) {
+  if (!d.ok) return '<div class="sr bad"><div class="ic">⚠️</div><h2>' + esc(d.msg) + '</h2></div>';
+  var m = d.me;
+  return '<div class="sr' + (d.again ? ' warn' : '') + '"><div class="ic">' + (d.again ? '🔁' : '✅') + '</div><div class="g">' + esc(m.grp) + (m.guest ? '・來賓' : '') + '</div><h2>' + esc(m.name) + '</h2>' +
+    '<div class="tk">🎟 <b>' + m.tix.n + '</b> 張</div><div class="pt">' + m.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1]; }).join('・') + '</div>' +
+    (d.again ? '<div class="pt" style="color:#b26a00;font-weight:800">已經到場過了（' + esc(String(m.arrived).slice(11, 16)) + '），不用再發券</div>' : '') + '</div>';
+}
+function scanner() {
+  var o = overlay('<div class="scan"><video id="sv" playsinline muted></video><div class="fr"></div></div><div id="sres" class="sres"><p>把來賓手機上的 QR 對準框框</p></div><button class="btn ghost" data-close>關閉</button>');
+  var video = o.querySelector('#sv'), cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true }), last = { c: '', t: 0 }, busy = false, stream = null, alive = true;
+  o.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) { alive = false; if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); refresh(); } });
+  loadJsQR().then(function () { return navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); }).then(function (s) {
+    stream = s; video.srcObject = s; video.play(); tick();
+  }).catch(function () { o.querySelector('#sres').innerHTML = '<div class="sr bad"><div class="ic">📷</div><h2>打不開相機</h2><div class="pt">請允許相機權限，或改用 iPhone 內建相機掃來賓的 QR</div></div>'; });
+  function tick() {
+    if (!alive) return;
+    if (!busy && video.readyState >= 2) {
+      var w = video.videoWidth, h = video.videoHeight, k = Math.min(1, 640 / Math.max(w, h)); cv.width = w * k; cv.height = h * k;
+      cx.drawImage(video, 0, 0, cv.width, cv.height);
+      var r = jsQR(cx.getImageData(0, 0, cv.width, cv.height).data, cv.width, cv.height, { inversionAttempts: 'dontInvert' });
+      var c = r && codeOf(r.data);
+      if (c && !(c === last.c && Date.now() - last.t < 4000)) {
+        busy = true; last = { c: c, t: Date.now() };
+        post({ op: 'arrive', code: c }).then(function (d) { o.querySelector('#sres').innerHTML = arriveHtml(d); if (navigator.vibrate) navigator.vibrate(d.ok && !d.again ? 80 : [60, 60, 60]); }, function () { o.querySelector('#sres').innerHTML = '<div class="sr bad"><div class="ic">📶</div><h2>網路不穩，再掃一次</h2></div>'; last.c = ''; })
+          .then(function () { setTimeout(function () { busy = false; }, 900); });
+      }
+    }
+    setTimeout(tick, 180);
+  }
+}
+function arriveFromUrl(c) {   // iPhone 內建相機掃到 QR → 開這頁 ?s=代碼：直接記到場
+  try { history.replaceState(null, '', location.pathname + '?p=' + A.p); } catch (e) {}
+  post({ op: 'arrive', code: c }).then(function (d) { overlay(arriveHtml(d) + '<button class="btn pri" data-close>好</button>'); refresh(); });
+}
+var SCAN = codeOf(location.search);
+function printList() {   // 紙本名單：依分會排，會員在前、來賓在後，留簽到欄
+  var L = A.people.slice().sort(function (a, b) { return (a.grp || '').localeCompare(b.grp || '', 'zh-Hant') || (a.guest - b.guest) || (+a.pid - +b.pid); });
+  var el = $('print') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'print' }));
+  el.innerHTML = '<h1>' + esc(A.title) + '・報到名單（共 ' + L.length + ' 人）</h1><table><tr><th>#</th><th>分會</th><th>姓名</th><th>身分</th><th>抽獎券</th><th>到場</th><th>簽到</th></tr>' +
+    L.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.grp) + '</td><td>' + esc(x.name) + '</td><td>' + (x.guest ? '來賓' : '會員') + '</td><td>' + (x.tix || 0) + '</td><td>' + (x.arr ? '✓' : '') + '</td><td></td></tr>'; }).join('') + '</table>';
+  setTimeout(function () { window.print(); }, 50);
+}
+if (A.p && A.pw) post({ op: 'people' }).then(function (d) { if (!d.ok) return loginView(); got(d); mainView(); refresh(); if (SCAN) { arriveFromUrl(SCAN); SCAN = ''; } }).catch(function () { loginView('網路不穩'); });
 else loginView();
 </script>
-<script src="help.js?v=6"></script>
+<script src="help.js?v=8"></script>
 </body>
 </html>

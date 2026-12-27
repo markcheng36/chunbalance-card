@@ -71,6 +71,13 @@ body.hasimg.small .kv img{max-height:24vh;object-position:center 48%}
 .top .hero .org{font-size:12px}.top .hero .ht{font-size:44px;margin-top:6px}.top .hero .sl{font-size:24px;margin-top:2px}.top .hero .dt{font-size:13px;padding:3px 12px;margin:10px 0 12px}
 body.hashero .top h1{font-size:18px;margin-top:8px}body.hashero .top p{font-size:13px}body.hashero.small .top .hero .ht{font-size:32px}body.hashero.small .top .hero .sl{font-size:18px}body.hashero.small .top .hero .dt{margin:6px 0 8px}
 .foot{text-align:center;font-size:12px;color:#bba893;margin-top:20px}
+.kd{display:flex;gap:8px}.kd button{flex:1;padding:13px 8px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:17px;font-weight:800}.kd button.on{border-color:var(--red);background:#fff4f2;color:var(--red)}
+select.srch{-webkit-appearance:none;appearance:none}
+.tix{background:linear-gradient(135deg,#fff7e0,#ffeec2);border:1.5px solid #e8c56a;border-radius:16px;padding:14px 16px;margin:4px 0 14px;text-align:center}
+.tix .myqr{display:block;width:min(62vw,240px);height:auto;margin:12px auto 6px;border-radius:12px;background:#fff;padding:6px;image-rendering:pixelated}
+.tix .qt{font-size:13px;color:var(--mute);line-height:1.6}.tix .qt b{display:block;font-size:15px;color:var(--ink)}
+.tix .ar{font-size:15px;font-weight:800;color:#2f7a3c;margin-bottom:4px}
+.tix .n{font-size:17px;font-weight:800}.tix .n b{font-size:30px;color:var(--red);margin:0 2px}.tix .pt{font-size:13px;color:var(--mute);margin-top:4px}
 </style>
 </head>
 <body class="ns">
@@ -82,6 +89,7 @@ body.hashero .top h1{font-size:18px;margin-top:8px}body.hashero .top p{font-size
   <div class="sub">投出後不能更改，一支手機只能投一次</div>
 </div></div>
 <div id="toast"></div>
+<script src="../assets/qrcode.js"></script>
 <script>
 var API = 'https://chun-hub.a89524005-e3c.workers.dev/vote';
 var P = (location.search.match(/[?&]p=([a-z0-9-]{3,20})/i) || [])[1];
@@ -141,15 +149,15 @@ function render() {
   if (!$('go')) restorePanel();
   if (d.mine) {
     panel.style.display = 'none';
-    $('main').innerHTML = '<div class="msg"><div class="big">🎉</div><h2>投票成功，謝謝你！</h2><div class="pick">' + esc(optName(d.mine)) + '</div>' +
+    $('main').innerHTML = tixHtml(d.me) + '<div class="msg"><div class="big">🎉</div><h2>投票成功，謝謝你！</h2><div class="pick">' + esc(optName(d.mine)) + '</div>' +
       (d.reveal ? '<p>結果揭曉囉！</p>' : '<p>結果由主持人在台上揭曉<br>這頁會自動更新，不用重新整理</p>') + '</div>' + (d.reveal ? resultsHtml(d) : '') + GIFT + BRAND;
     if (d.reveal) grow();
     return;
   }
   if (d.reveal) { panel.style.display = 'none'; $('main').innerHTML = '<div class="msg" style="padding-bottom:16px"><div class="big">🏆</div><h2>結果揭曉</h2></div>' + resultsHtml(d) + BRAND; grow(); return; }
-  if (d.state === 'closed') { panel.style.display = 'none'; $('main').innerHTML = '<div class="msg"><div class="big">⏰</div><h2>投票已經截止</h2><p>結果即將由主持人揭曉，請留意台上</p></div>' + GIFT + BRAND; return; }
+  if (d.state === 'closed') { panel.style.display = 'none'; $('main').innerHTML = tixHtml(d.me) + '<div class="msg"><div class="big">⏰</div><h2>投票已經截止</h2><p>結果即將由主持人揭曉，請留意台上</p></div>' + GIFT + BRAND; return; }
   var open = d.state === 'open';
-  $('main').innerHTML = (d.me ? '<div class="hello">👋 ' + esc(d.me.name) + '，你好！你的一票：</div>' : '') + '<p class="hint">' + (open ? '點選你最喜歡的一組，再按下方「投票」' : '⏳ 投票還沒開始，可以先看看有哪些表演') + '</p>' +
+  $('main').innerHTML = tixHtml(d.me) + (d.me ? '<div class="hello">👋 ' + esc(d.me.name) + '，你好！你的一票：</div>' : '') + '<p class="hint">' + (open ? '點選你最喜歡的一組，再按下方「投票」' : '⏳ 投票還沒開始，可以先看看有哪些表演') + '</p>' +
     d.options.map(function (o, i) {
       return '<button class="opt' + (S.pick === o.id ? ' on' : '') + '" data-id="' + esc(o.id) + '"' + (open ? '' : ' disabled') + '><div class="no">' + (i + 1) + '</div><div><b>' + esc(o.name) + '</b>' + (o.note ? '<span>' + esc(o.note) + '</span>' : '') + '</div><div class="ck"></div></button>';
     }).join('') + '' + BRAND + '';
@@ -160,6 +168,7 @@ function render() {
 // ===== 自助報到：打名字 → 點自己 → 末 3 碼確認 =====
 function checkinView() {
   var d = S.poll, panel = $('panel');
+  if (d.selfCheck && d.verify === 'name') return nameView();
   if (!d.selfCheck) { panel.style.display = 'none'; $('main').innerHTML = '<div class="msg"><div class="big">🙋</div><h2>請先到報到處報到</h2><p>工作人員會給你一個專屬 QR<br>用這支手機掃描就可以投票</p></div>'; return; }
   if (!$('q')) {
     $('main').innerHTML = '<div class="ck-h"><b>🙋 先報到，再投票</b><span>打你名字裡的一兩個字（或桌號），點自己的名字</span></div>' +
@@ -207,6 +216,71 @@ function ckPanel() {
     }).catch(function () { toast('網路不穩，請再按一次'); $('ckgo').disabled = false; $('ckgo').textContent = '確認報到'; });
   };
 }
+// ===== 分會＋姓名報到：會員選分會、打全名；來賓只打全名 =====
+function nameView() {
+  var d = S.poll, panel = $('panel');
+  if (!$('nk')) {
+    S.kind = S.kind || 'm'; S.who = null; S.found = null;
+    $('main').innerHTML = '<div class="ck-h"><b>🙋 先報到，再投票</b><span>報到完就知道你有幾張抽獎券</span></div>' +
+      '<div class="kd" id="nk"><button data-k="m">我是會員</button><button data-k="g">我是來賓</button></div>' +
+      '<select class="srch" id="ng" style="margin-top:10px"><option value="">選你的分會</option>' + (d.grps || []).map(function (g) { return '<option>' + esc(g) + '</option>'; }).join('') + '</select>' +
+      '<input class="srch" id="nn" style="margin-top:10px" maxlength="20" placeholder="你的全名" autocomplete="off" enterkeyhint="search">' +
+      '<button class="go" id="nf" style="margin-top:12px">查詢</button><div id="res"></div><p class="foot">報到後這支手機就是你的投票機，一人一票</p>' + BRAND;
+    $('nk').addEventListener('click', function (e) { var b = e.target.closest('[data-k]'); if (!b) return; S.kind = b.getAttribute('data-k'); S.who = null; S.found = null; nkDraw(); });
+    $('nf').addEventListener('click', nameFind);
+    $('nn').addEventListener('keydown', function (e) { if (e.key === 'Enter') nameFind(); });
+    $('ng').addEventListener('change', function () { S.who = null; S.found = null; nkDraw(); });
+    $('nn').addEventListener('input', function () { if (S.found) { S.who = null; S.found = null; nkDraw(); } });
+    $('res').addEventListener('click', function (e) {
+      var w = e.target.closest('.who'); if (!w || w.disabled) return;
+      S.who = S.found.filter(function (x) { return x.pid === w.getAttribute('data-pid'); })[0] || null; nkDraw();
+    });
+  }
+  nkDraw();
+}
+function nkDraw() {
+  var g = S.kind === 'g';
+  [].forEach.call(document.querySelectorAll('#nk [data-k]'), function (b) { b.classList.toggle('on', b.getAttribute('data-k') === S.kind); });
+  $('ng').style.display = g ? 'none' : ''; $('nn').placeholder = g ? '來賓的全名' : '你的全名';
+  var L = S.found, el = $('res');
+  el.innerHTML = !L ? '' : !L.length ? '<p class="hint" style="margin-top:14px">名單裡找不到，請確認' + (g ? '' : '分會和') + '全名（要跟報名時一樣），或請報到櫃台協助</p>' :
+    L.length === 1 ? '' : '<p class="hint" style="margin-top:14px">有 ' + L.length + ' 位同名，請點你自己（看邀請你的分會）</p>' + L.map(function (x) {
+      return '<button class="who' + (S.who && S.who.pid === x.pid ? ' on' : '') + '" data-pid="' + esc(x.pid) + '"><b>' + esc(x.name) + '</b><span>' + esc(x.grp) + (x.bound ? '・已報到' : '') + '</span></button>';
+    }).join('');
+  var panel = $('panel');
+  if (!S.who) { panel.style.display = 'none'; return; }
+  panel.querySelector('.in').innerHTML = '<div class="lab">我是「' + esc(S.who.name) + '」' + (S.who.grp ? '（' + esc(S.who.grp) + '）' : '') + '</div><button class="go" id="ckgo">確認報到</button><div class="sub">確認後這支手機就綁定你，不能再換人</div>';
+  panel.style.display = '';
+  $('ckgo').onclick = function () {
+    this.disabled = true; this.textContent = '確認中…';
+    fetch(API, { method: 'POST', body: JSON.stringify({ a: 'self', p: P, pid: S.who.pid, v: V }) }).then(function (r) { return r.json(); }).then(function (x) {
+      if (!x.ok) { toast(x.msg); $('ckgo').disabled = false; $('ckgo').textContent = '確認報到'; return; }
+      toast('報到完成，' + x.me.name + '！'); restorePanel(); S.poll = null; load();
+    }).catch(function () { toast('網路不穩，請再按一次'); $('ckgo').disabled = false; $('ckgo').textContent = '確認報到'; });
+  };
+}
+function nameFind() {
+  var g = S.kind === 'g', grp = $('ng').value, name = $('nn').value.replace(/\s+/g, '');
+  if (!g && !grp) return toast('請先選你的分會');
+  if (!name) return toast('請輸入' + (g ? '來賓的' : '你的') + '全名');
+  $('nf').disabled = true; $('nf').textContent = '查詢中…';
+  fetch(API, { method: 'POST', body: JSON.stringify({ a: 'who', p: P, kind: S.kind, grp: grp, name: name }) }).then(function (r) { return r.json(); }).then(function (x) {
+    if (!x.ok) return toast(x.msg);
+    S.found = x.list || []; S.who = S.found.length === 1 ? S.found[0] : null;
+    if (S.who && S.who.bound) toast('「' + S.who.name + '」已經報到過了；如果是你本人換手機，請找報到櫃台');
+    nkDraw();
+  }).catch(function () { toast('網路不穩，請再按一次'); }).then(function () { $('nf').disabled = false; $('nf').textContent = '查詢'; });
+}
+function qrImg(code) {
+  if (!window.qrcode) return '';
+  var q = qrcode(0, 'M'); q.addData(location.origin + '/vote/checkin.html?p=' + P + '&s=' + code); q.make(); return q.createDataURL(7, 14);
+}
+function tixHtml(me) {
+  if (!me || !me.tix) return '';
+  if (me.qr && !me.arrived) return '<div class="tix qrc"><div class="n">🎟 ' + esc(me.name) + '，你有 <b>' + me.tix.n + '</b> 張抽獎券</div><div class="pt">' + me.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1] + ' 張'; }).join('・') + '</div>' +
+    '<img class="myqr" alt="專屬報到 QR" src="' + qrImg(me.qr) + '"><div class="qt"><b>這是你的專屬報到 QR</b>到現場給報到櫃台掃一下就完成<br>可以先截圖存起來</div></div>';
+  return '<div class="tix">' + (me.arrived ? '<div class="ar">✅ 已到場 ' + esc(String(me.arrived).slice(11, 16)) + '</div>' : '') + '<div class="n">🎟 ' + esc(me.name) + '，你有 <b>' + me.tix.n + '</b> 張抽獎券</div><div class="pt">' + me.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1] + ' 張'; }).join('・') + '</div></div>';
+}
 var PANEL0 = '';
 function restorePanel() { $('panel').querySelector('.in').innerHTML = PANEL0; $('go').addEventListener('click', goClick); }
 var BRAND = '<a class="brand" href="https://chunbalance.com/" target="_blank" rel="noopener"><img src="/icon-192.png" alt=""><div><b>活動投票系統・鈞衡舍 ChunBalance</b><span>身體平衡找馬克，站得穩才走的久</span></div></a>';
@@ -251,6 +325,6 @@ $('go').addEventListener('click', goClick);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) load(true); });
 load();
 </script>
-<script src="help.js?v=6"></script>
+<script src="help.js?v=8"></script>
 </body>
 </html>
