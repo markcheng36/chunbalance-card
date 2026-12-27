@@ -60,6 +60,8 @@ main{max-width:620px;margin:0 auto;padding:2px 14px 20px}
 label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:10px 0 4px}
 .card input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px 11px;font-size:16px;background:#fffdf8}
 .tip{font-size:12.5px;color:var(--mute);line-height:1.6;margin-top:8px}
+#print{display:none}
+@media print{body>*{display:none!important}#print{display:block!important;color:#000}#print h1{font-size:16px;margin-bottom:8px}#print table{width:100%;border-collapse:collapse;font-size:12px}#print th,#print td{border:1px solid #999;padding:4px 6px;text-align:left}#print td:last-child{width:70px}}
 </style>
 </head>
 <body>
@@ -117,6 +119,7 @@ function mainView() {
     var p = e.target.closest('.p'); if (p) { A.sel = p.getAttribute('data-pid') === (A.sel && A.sel.pid) ? null : A.people.filter(function (x) { return x.pid === p.getAttribute('data-pid'); })[0]; list(); panel(); return; }
     if (e.target.id === 'entry') entryQr();
     if (e.target.id === 'addp') addPerson();
+    if (e.target.id === 'prt') printList();
   });
   stats(); list(); panel();
 }
@@ -141,9 +144,10 @@ function list() {
   });
   $('chips').innerHTML = [['all', '全部'], ['no', '還沒報到'], ['ok', '已報到']].map(function (c) { return '<button class="chip' + (A.f === c[0] ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + ' ' + n[c[0]] + '</button>'; }).join('');
   $('main').innerHTML = (L.length ? L.slice(0, 300).map(function (x) {
-    return '<button class="p' + (A.sel && A.sel.pid === x.pid ? ' sel' : '') + '" data-pid="' + esc(x.pid) + '"><b>' + esc(x.name) + '</b><small>' + esc(x.grp) + '</small>' + status(x) + '</button>';
+    return '<button class="p' + (A.sel && A.sel.pid === x.pid ? ' sel' : '') + '" data-pid="' + esc(x.pid) + '"><b>' + esc(x.name) + '</b><small>' + esc(x.grp) + (x.guest ? '・來賓' : '') + '・🎟' + (x.tix || 0) + '</small>' + status(x) + '</button>';
   }).join('') : '<div class="empty">' + (A.people.length ? '找不到' : '名單是空的，請先到主持人後台上傳名單') + '</div>') +
-    '<div class="row" style="margin-top:16px"><button class="btn ghost" id="addp">＋ 名單外的人</button><button class="btn ghost" id="entry">顯示入口 QR</button></div>';
+    '<div class="row" style="margin-top:16px"><button class="btn ghost" id="addp">＋ 名單外的人</button><button class="btn ghost" id="entry">顯示入口 QR</button></div>' +
+    '<button class="btn ghost" style="width:100%;margin-top:8px" id="prt">🖨 列印紙本名單（備案）</button>';
   if (A.sel) A.sel = A.people.filter(function (x) { return x.pid === A.sel.pid; })[0] || null;
 }
 function panel() {
@@ -177,23 +181,33 @@ function waitCheck() {
   if (x && x.bound) { w.el.innerHTML = '<div class="done">✅</div><h2>' + esc(x.name) + ' 報到完成</h2><button class="btn pri" data-close>下一位</button>'; A.wait = null; A.sel = null; panel(); setTimeout(function () { if (w.el.isConnected) w.el.remove(); }, 2500); }
 }
 function entryQr() {
-  var o = overlay('<h2>掃描報到＆投票</h2><div class="box" id="qb"></div><p>打名字找到自己 → 輸入確認碼 → 完成<br>（可以把這個畫面對著來賓，或截圖印出來）</p><button class="btn ghost" data-close>關閉</button>');
+  var o = overlay('<h2>掃描報到＆投票</h2><div class="box" id="qb"></div><p>會員選分會＋打全名、來賓打全名 → 完成<br>（可以把這個畫面對著來賓，或截圖印出來）</p><button class="btn ghost" data-close>關閉</button>');
   o.querySelector('#qb').appendChild(qrCanvas(SITE + '?p=' + A.p));
 }
 function addPerson() {
-  var o = overlay('<div class="box" style="color:var(--ink);text-align:left;width:min(92vw,380px)"><h2 style="color:var(--red);font-size:18px">＋ 名單外的人</h2><label>姓名</label><input id="an" maxlength="20"><label>桌號／組別（可空白）</label><input id="ag" maxlength="20"><div class="row" style="margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn pri" id="ago">加入並產生 QR</button></div></div>');
+  var o = overlay('<div class="box" style="color:var(--ink);text-align:left;width:min(92vw,380px)"><h2 style="color:var(--red);font-size:18px">＋ 名單外的人</h2><div class="row" id="ak" style="margin-top:8px"><button class="btn pri" data-k="m">會員</button><button class="btn ghost" data-k="g">來賓</button></div><label>姓名（全名）</label><input id="an" maxlength="20"><label id="agl">分會</label><input id="ag" maxlength="20" placeholder="例如：大恆"><div class="row" style="margin-top:14px"><button class="btn ghost" data-close>取消</button><button class="btn pri" id="ago">加入並產生 QR</button></div></div>');
   o.querySelector('#an').focus();
+  var kind = 'm';
+  o.querySelector('#ak').onclick = function (e) { var b = e.target.closest('[data-k]'); if (!b) return; kind = b.getAttribute('data-k'); [].forEach.call(this.children, function (c) { c.className = 'btn ' + (c === b ? 'pri' : 'ghost'); }); o.querySelector('#agl').textContent = kind === 'g' ? '邀請他的分會（可空白）' : '分會'; };
   o.querySelector('#ago').onclick = function () {
     var n = o.querySelector('#an').value.trim(), g = o.querySelector('#ag').value.trim(); if (!n) return toast('請填姓名');
-    post({ op: 'roster', mode: 'add', rows: [{ name: n, grp: g }] }).then(function (d) {
+    if (kind === 'm' && !g) return toast('會員請填分會');
+    post({ op: 'roster', mode: 'add', rows: [{ name: n, grp: g, info: kind === 'g' ? { kind: '來賓' } : {} }] }).then(function (d) {
       if (!d.ok) return toast(d.msg); o.remove(); got({ people: d.people, title: A.title }); stats(); list();
       var x = d.people.filter(function (y) { return y.name === n && y.grp === g; })[0]; if (x) showQr(x.pid);
     });
   };
 }
+function printList() {   // 紙本名單：依分會排，會員在前、來賓在後，留簽到欄
+  var L = A.people.slice().sort(function (a, b) { return (a.grp || '').localeCompare(b.grp || '', 'zh-Hant') || (a.guest - b.guest) || (+a.pid - +b.pid); });
+  var el = $('print') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'print' }));
+  el.innerHTML = '<h1>' + esc(A.title) + '・報到名單（共 ' + L.length + ' 人）</h1><table><tr><th>#</th><th>分會</th><th>姓名</th><th>身分</th><th>抽獎券</th><th>手機報到</th><th>簽到</th></tr>' +
+    L.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.grp) + '</td><td>' + esc(x.name) + '</td><td>' + (x.guest ? '來賓' : '會員') + '</td><td>' + (x.tix || 0) + '</td><td>' + (x.bound ? '✓' : '') + '</td><td></td></tr>'; }).join('') + '</table>';
+  setTimeout(function () { window.print(); }, 50);
+}
 if (A.p && A.pw) post({ op: 'people' }).then(function (d) { if (!d.ok) return loginView(); got(d); mainView(); refresh(); }).catch(function () { loginView('網路不穩'); });
 else loginView();
 </script>
-<script src="help.js?v=6"></script>
+<script src="help.js?v=7"></script>
 </body>
 </html>
