@@ -62,6 +62,7 @@ input[type=text],input[type=password],input:not([type]){width:100%;border:1.5px 
 .back{font-size:14px;font-weight:800;color:#ffe3c2;margin-bottom:6px;display:inline-block}
 .ov{display:flex;gap:8px;align-items:center;padding:9px 0;border-top:1px solid #f6ecdc}.ov:first-of-type{border-top:0}.ov .oi{font-size:22px;flex:0 0 28px;text-align:center}.ov .ot{flex:1;min-width:0}.ov .ot b{display:block;font-size:15px}.ov .ot span{display:block;font-size:12px;color:var(--mute)}.ov .btn{padding:8px 10px;font-size:13px;text-decoration:none}
 .empty{text-align:center;color:var(--mute);padding:20px 0;font-size:14px}
+.gt{border-collapse:collapse;width:100%;font-size:13.5px;white-space:nowrap}.gt th,.gt td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:center}.gt th:first-child,.gt td:first-child{text-align:left}.gt th{color:var(--mute);font-weight:700}.gt tr.tt td{font-weight:800;background:#fff6e6}
 .tx{display:flex;flex-wrap:wrap;gap:6px 14px}.tx span{display:flex;align-items:center;gap:5px;font-size:14.5px}.tx input{width:58px;border:1.5px solid var(--line);border-radius:8px;padding:6px;font-size:16px;text-align:center;background:#fffdf8}
 </style>
 </head>
@@ -191,6 +192,8 @@ function pollView() {
     '<div class="row" style="margin-top:8px"><label class="btn ghost" style="flex:1;margin:0">📄 上傳 Excel<input type="file" id="ff" accept=".xlsx,.xls,.csv,.txt" style="display:none"></label><button class="btn pri" style="flex:1" id="fgo">匯入這一類</button></div><div id="fres"></div></div>' +
     '<label style="margin-top:14px">③ 報到控制台（工作人員用，處理沒帶手機、換手機、名單外的人）</label><div class="link"><code>' + esc(SITE + 'checkin.html?p=' + d.id) + '</code><button class="btn ghost" data-c="' + esc(SITE + 'checkin.html?p=' + d.id) + '">複製</button><a class="btn ghost" href="' + esc(SITE + 'checkin.html?p=' + d.id) + '" target="_blank" rel="noopener">開啟</a></div>' +
     '<p class="tip">投票頁網址＝入口 QR。可以活動前先丟到 LINE 群組，讓大家在家就先報到綁好手機。</p></div>' +
+    '<div class="card"><h2>🏢 各分會名單確認<small>匯出給各分會窗口核對</small></h2><p class="tip" style="margin-top:0">一個分會一個分頁：姓名、會員／來賓、素食、綠燈、金質、董顧、抽獎券，最後一欄留給窗口打勾。不含手機。</p>' +
+    '<div class="row"><button class="btn ghost" style="flex:1" id="gsum">📊 看各分會人數</button><button class="btn pri" style="flex:1" id="gxls">⬇ 下載確認名單</button></div><div id="gtab"></div></div>' +
     '<div class="card"><h2>📝 投票紀錄<small>每一票的時間、投票人、投給誰</small></h2><button class="btn ghost full" id="csv">⬇ 下載紀錄（Excel 可以開）</button><div id="log"></div></div>' +
     '<div class="card" id="setc"><h2>✏️ 標題與表演組</h2>' +
     '<label>投票標題</label><input id="st" maxlength="40" value="' + esc(D.title) + '">' +
@@ -219,6 +222,8 @@ function pollView() {
     if (t.id === 'save') { var op = readOpts().filter(function (x) { return x.name; }); if (!op.length) return toast('至少要有一組'); act({ op: 'save', d: { title: $('st').value, sub: $('ss').value, options: op, needName: $('nn').checked, date: $('sd').value, org: $('so').value, hero: $('sh').value, slogan: $('sg').value, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify } }, '已儲存'); return; }
     if (t.id === 'fgo') { var fr2 = parseFlag($('ft').value); if (!fr2.length && !twice('fgo', t, '名單是空的＝清掉這類資格，確定再按一次')) return; post({ a: 'admin', p: A.p, pw: A.pw, op: 'flag', kind: $('fk').value, rows: fr2 }).then(function (x) { if (!x.ok) return toast(x.msg); $('fres').innerHTML = flagRes(x); $('ft').value = ''; toast(FLAG[x.kind] + '：對到 ' + x.matched + ' 人'); }); return; }
     if (t.id === 'csv' || t.id === 'csv2') return downloadCsv();
+    if (t.id === 'gsum') { if ($('gtab').innerHTML) { $('gtab').innerHTML = ''; return; } return grpPeople().then(function (L) { $('gtab').innerHTML = grpTable(L); }); }
+    if (t.id === 'gxls') return grpPeople().then(grpXlsx);
     if (t.id === 'kvx') { if (twice('kvx', t, '確定移除？')) act({ op: 'img', data: '' }, '已移除主視覺').then(function () { pollView(); }); return; }
     if (t.id === 'ssave') { var gs = $('sgp').value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x; }); act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, org: D.org, hero: D.hero, slogan: D.slogan, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify, signup: $('su').checked, groups: gs, ev: (function () { var o = {}; [].forEach.call(document.querySelectorAll('.ev'), function (x) { o[x.getAttribute('data-k')] = x.value.trim(); }); return o; })(), fields: [].filter.call(document.querySelectorAll('.sf'), function (x) { return x.checked; }).map(function (x) { return x.value; }) } }, $('su').checked ? '報名表已開放' : '報名表已關閉'); return; }
     if (t.id === 'vsave') { act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, org: D.org, hero: D.hero, slogan: D.slogan, roster: D.roster, selfCheck: $('sc').checked, verify: $('vf').value, tix: (function () { var o = {}; [].forEach.call(document.querySelectorAll('.tix'), function (x) { o[x.getAttribute('data-k')] = +x.value || 0; }); return o; })() } }, '已儲存報到設定'); return; }
@@ -349,6 +354,41 @@ function logCard() {
   el.innerHTML = L.length ? '<div class="names" style="max-height:260px">' + L.slice().reverse().map(function (x, i) {
     return '<div style="display:flex;gap:8px;border-bottom:1px solid #f6ecdc;padding:4px 0"><span style="flex:0 0 32px;color:#bba893">#' + (L.length - i) + '</span><span style="flex:0 0 64px">' + esc(x.at.slice(11, 19)) + '</span><span style="flex:1;color:var(--ink);font-weight:700">' + esc(x.name || '（匿名）') + '</span><span style="flex:1.2">→ ' + esc(optNm(x.pick)) + '</span></div>';
   }).join('') + '</div>' : '<div class="empty">還沒有人投票</div>';
+}
+// 各分會確認名單：依分會分組（「大恆」「大恆分會」算同一個），會員在前、來賓在後
+function gKey(g) { return String(g || '').replace(/\s+|分會$/g, '') || '（沒填分會）'; }
+function grpPeople() { return post({ a: 'admin', p: A.p, pw: A.pw, op: 'people' }).then(function (x) { if (!x.ok) { toast(x.msg); return []; } return x.people || []; }); }
+function grpSum(L) {
+  var G = {}, order = [];
+  L.forEach(function (x) { var k = gKey(x.grp); if (!G[k]) { G[k] = { k: k, m: 0, g: 0, green: 0, gold: 0, dg: 0, tix: 0, veg: 0, list: [] }; order.push(k); } var o = G[k], I = x.info || {};
+    o[x.guest ? 'g' : 'm']++; ['green', 'gold', 'dg'].forEach(function (f) { if (I[f]) o[f]++; }); if (/素/.test(I.diet || '')) o.veg++; o.tix += x.tix || 0; o.list.push(x); });
+  var gs = (A.data.d.groups || []).map(gKey); order.sort(function (a, b) { var i = gs.indexOf(a), j = gs.indexOf(b); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a.localeCompare(b, 'zh-Hant'); });
+  order.forEach(function (k) { G[k].list.sort(function (a, b) { return (a.guest - b.guest) || (+a.pid - +b.pid); }); });
+  return order.map(function (k) { return G[k]; });
+}
+function grpTable(L) {
+  var S = grpSum(L), T = { m: 0, g: 0, green: 0, gold: 0, dg: 0, tix: 0, veg: 0 };
+  S.forEach(function (o) { for (var k in T) T[k] += o[k]; });
+  var row = function (o, b) { return '<tr' + (b ? ' class="tt"' : '') + '><td>' + esc(o.k) + '</td><td>' + o.m + '</td><td>' + o.g + '</td><td><b>' + (o.m + o.g) + '</b></td><td>' + o.veg + '</td><td>' + o.green + '</td><td>' + o.gold + '</td><td>' + o.dg + '</td><td>' + o.tix + '</td></tr>'; };
+  return S.length ? '<div style="overflow-x:auto;margin-top:10px"><table class="gt"><tr><th>分會</th><th>會員</th><th>來賓</th><th>合計</th><th>素食</th><th>綠燈</th><th>金質</th><th>董顧</th><th>抽獎券</th></tr>' + S.map(function (o) { return row(o); }).join('') + row(Object.assign({ k: '全部' }, T), 1) + '</table></div>' : '<p class="tip">還沒有名單</p>';
+}
+function grpXlsx(L) {
+  if (!L.length) return toast('還沒有名單');
+  toast('產生 Excel 中…');
+  loadXLSX().then(function () {
+    var D = A.data.d, S = grpSum(L), wb = XLSX.utils.book_new(), sum = [['分會', '會員', '來賓', '合計', '素食', '綠燈會員', '金質獎章', '董顧大使', '抽獎券']];
+    S.forEach(function (o) { sum.push([o.k, o.m, o.g, o.m + o.g, o.veg, o.green, o.gold, o.dg, o.tix]); });
+    var ws = XLSX.utils.aoa_to_sheet(sum); ws['!cols'] = [{ wch: 12 }].concat(sum[0].slice(1).map(function () { return { wch: 9 }; })); XLSX.utils.book_append_sheet(wb, ws, '總表');
+    S.forEach(function (o) {
+      var r = [[o.k + '分會・報名名單（會員 ' + o.m + '、來賓 ' + o.g + '，共 ' + (o.m + o.g) + ' 人）'], ['編號', '姓名', '會員／來賓', '素食', '綠燈會員', '金質獎章', '董顧大使', '抽獎券', '確認無誤（打勾）', '要修改的地方']];
+      o.list.forEach(function (x, i) { var I = x.info || {}; r.push([i + 1, x.name, x.guest ? '來賓' : '會員', /素/.test(I.diet || '') ? '素食' : '', I.green ? 'V' : '', I.gold ? 'V' : '', I.dg ? 'V' : '', x.tix || 0, '', '']); });
+      var w = XLSX.utils.aoa_to_sheet(r); w['!cols'] = [6, 12, 10, 6, 9, 9, 9, 7, 14, 20].map(function (n) { return { wch: n }; });
+      XLSX.utils.book_append_sheet(wb, w, o.k.replace(/[\\\/?*\[\]:]/g, '').slice(0, 31) || '未分會');
+    });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    a.download = '各分會確認名單_' + (D.date || '') + '_' + D.title.replace(/[\\/:*?"<>|]/g, '') + '.xlsx'; document.body.appendChild(a); a.click(); a.remove();
+    toast('已下載，一個分會一個分頁');
+  }, function () { toast('Excel 元件載入失敗，請檢查網路'); });
 }
 function downloadCsv() {
   post({ a: 'admin', p: A.p, pw: A.pw, op: 'people' }).then(function (x) { csvOut(x.people || []); }, function () { csvOut([]); });
