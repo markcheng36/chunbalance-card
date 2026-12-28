@@ -166,7 +166,7 @@ function pollView() {
     '<button class="btn ghost full" style="margin-top:6px" id="csv2">⬇ 下載投票紀錄（Excel）</button></div>' +
     '<div class="card" id="live"></div>' +
     '<div class="card"><h2>🙋 報到名單<small id="pst2">' + (d.people.n ? '已報到 ' + d.people.bound + '／' + d.people.n + ' 人' : '還沒上傳') + '</small></h2>' +
-    '<p class="tip" style="margin-top:0">上傳名單後就變成「一人一票」：來賓掃入口 QR → 會員選分會＋打全名（來賓只打全名）→ 這支手機綁定他，畫面顯示他有幾張抽獎券。票算在人身上，換手機也不能再投。</p>' +
+    '<p class="tip" style="margin-top:0">上傳名單後就變成「每人只能投一次」：來賓掃入口 QR → 會員選分會＋打全名（來賓只打全名）→ 這支手機綁定他，畫面顯示他有幾張抽獎券。票算在人身上，換手機也不能再投。</p>' +
     '<label>報到確認方式</label><select id="vf" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:16px;background:#fffdf8">' +
     [['name', '分會＋姓名（來賓只打姓名）・建議'], ['tel', '手機末 3 碼（名單要有手機號碼）'], ['grp', '桌號／組別（名單要有桌號或組別）'], ['none', '不用確認，點名字就好（最快，但可能被冒名）']].map(function (o) { return '<option value="' + o[0] + '"' + (D.verify === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
     '<div class="sw"><input type="checkbox" id="sc"' + (D.selfCheck ? ' checked' : '') + '><label for="sc" style="margin:0;color:var(--ink);font-size:14.5px">來賓可以自己報到（不勾＝只能由報到人員產生 QR）</label></div>' +
@@ -211,6 +211,7 @@ function pollView() {
     '<button class="btn ghost full" id="addo" type="button">＋ 新增一組</button>' +
     '<div class="sw"><input type="checkbox" id="nn"' + (D.needName ? ' checked' : '') + '><label for="nn" style="margin:0;color:var(--ink);font-size:14.5px">記名投票：投票時要填名字</label></div>' +
     '<p class="tip">勾選：紀錄裡看得到每個人投給誰。不勾：匿名，紀錄只有時間和投給誰。<br>一支手機只能投一次，投了不能改。所有紀錄都會保存，「清空重投」前也會先備份。</p>' +
+    '<div class="sw" style="gap:8px"><label for="nv" style="margin:0;color:var(--ink);font-size:14.5px">🗳 每人幾票</label><input id="nv" type="number" min="1" max="20" inputmode="numeric" value="' + (D.votes || 1) + '" style="width:70px;border:1.5px solid var(--line);border-radius:10px;padding:8px;font-size:16px;background:#fffdf8"><span class="tip" style="margin:0">票可以重複投同一組，1＝一人一票</span></div>' +
     '<button class="btn pri full" id="save" style="margin-top:12px">儲存</button>' +
     (d.total ? '<p class="tip" style="color:var(--red)">已經有人投票了：改名字沒關係，但不要刪掉已經有票的組。</p>' : '') + '</div>' +
     '<div class="card"><h2>🔐 大螢幕控制密碼</h2><p style="font-size:15px">代號 <b>' + esc(d.id) + '</b>　密碼 <b>' + esc(d.pass) + '</b></p>' +
@@ -224,7 +225,7 @@ function pollView() {
     if (c) return copy(c, '已複製網址');
     var ib = t.closest && t.closest('.ib'); if (ib) { opEdit(ib); return; }
     if (t.id === 'addo') { var o = readOpts(); o.push({ id: '', name: '', note: '' }); drawOpts(o); var ins = document.querySelectorAll('#opts .nm'); ins[ins.length - 1].focus(); return; }
-    if (t.id === 'save') { var op = readOpts().filter(function (x) { return x.name; }); if (!op.length) return toast('至少要有一組'); act({ op: 'save', d: { title: $('st').value, sub: $('ss').value, options: op, needName: $('nn').checked, date: $('sd').value, org: $('so').value, hero: $('sh').value, slogan: $('sg').value, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify } }, '已儲存'); return; }
+    if (t.id === 'save') { var op = readOpts().filter(function (x) { return x.name; }); if (!op.length) return toast('至少要有一組'); act({ op: 'save', d: { title: $('st').value, sub: $('ss').value, options: op, needName: $('nn').checked, votes: Math.max(1, Math.min(20, +$('nv').value || 1)), date: $('sd').value, org: $('so').value, hero: $('sh').value, slogan: $('sg').value, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify } }, '已儲存'); return; }
     if (t.id === 'fgo') { var fr2 = parseFlag($('ft').value); if (!fr2.length && !twice('fgo', t, '名單是空的＝清掉這類資格，確定再按一次')) return; post({ a: 'admin', p: A.p, pw: A.pw, op: 'flag', kind: $('fk').value, rows: fr2 }).then(function (x) { if (!x.ok) return toast(x.msg); $('fres').innerHTML = flagRes(x); $('ft').value = ''; toast(FLAG[x.kind] + '：對到 ' + x.matched + ' 人'); }); return; }
     if (t.id === 'csv' || t.id === 'csv2') return downloadCsv();
     if (t.id === 'gsum') { if ($('gtab').innerHTML) { $('gtab').innerHTML = ''; return; } return grpPeople().then(function (L) { $('gtab').innerHTML = grpTable(L); }); }
@@ -507,7 +508,7 @@ function csvOut(people) {
   L.forEach(function (x, i) { rows.push([i + 1, x.at, x.name || '（匿名）', optNm(x.pick), x.dev]); });
   if (people.length) {
     rows.push([], ['報到名單', '已報到 ' + people.filter(function (x) { return x.bound; }).length + '／' + people.length], ['姓名', '桌號／組別', '手機'].concat(FIELDS.map(function (f) { return f[1]; }), ['綠燈會員', '金質獎章', '董顧大使', '抽獎券', '桌次', '到場時間', '報到時間', '報到方式', '投給', '投票時間']));
-    people.forEach(function (x) { var I = x.info || {}; rows.push([x.name, x.grp, x.tel ? '="' + x.tel + '"' : ''].concat(FIELDS.map(function (f) { return I[f[0]] || ''; })).concat([I.green || '', I.gold || '', I.dg || '', x.tix || 0, I.table || '', x.arr || '', x.at, x.bound ? (x.how === 'staff' ? '櫃台' : '自助') : '未報到', x.pick ? optNm(x.pick) : '', x.vat])); });
+    people.forEach(function (x) { var I = x.info || {}; rows.push([x.name, x.grp, x.tel ? '="' + x.tel + '"' : ''].concat(FIELDS.map(function (f) { return I[f[0]] || ''; })).concat([I.green || '', I.gold || '', I.dg || '', x.tix || 0, I.table || '', x.arr || '', x.at, x.bound ? (x.how === 'staff' ? '櫃台' : '自助') : '未報到', (x.picks && x.picks.length ? x.picks : (x.pick ? [x.pick] : [])).map(optNm).join('、'), x.vat])); });
   }
   var csv = '\ufeff' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));

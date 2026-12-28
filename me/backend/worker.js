@@ -558,7 +558,7 @@ function vClean(d) {
   const ids = {}; opts.forEach((x, i) => { if (ids[x.id]) x.id = 'o' + (i + 1) + vid_().slice(0, 3); ids[x.id] = 1; });
   return { title: s_(o.title).slice(0, 40) || '最佳表演票選', sub: s_(o.sub).slice(0, 60), options: opts,
            needName: o.needName === undefined ? true : !!o.needName, date: s_(o.date).slice(0, 10), state: V_STATES.includes(o.state) ? o.state : 'wait', reveal: !!o.reveal, note: s_(o.note).slice(0, 200), roster: !!o.roster, img: s_(o.img).slice(0, 20), org: s_(o.org).slice(0, 60), hero: s_(o.hero).slice(0, 12), slogan: s_(o.slogan).slice(0, 16),
-           selfCheck: o.selfCheck === undefined ? true : !!o.selfCheck, verify: ['name', 'tel', 'grp', 'none'].includes(o.verify) ? o.verify : 'name', tix: vTixRule(o.tix),
+           selfCheck: o.selfCheck === undefined ? true : !!o.selfCheck, verify: ['name', 'tel', 'grp', 'none'].includes(o.verify) ? o.verify : 'name', tix: vTixRule(o.tix), votes: Math.max(1, Math.min(20, parseInt(o.votes, 10) || 1)),
            ev: vInfoEv(o.ev), signup: !!o.signup, fields: Array.isArray(o.fields) ? V_FIELDS.filter(k => o.fields.includes(k)) : V_FIELDS.slice(), groups: (Array.isArray(o.groups) ? o.groups : []).map(x => s_(x).slice(0, 20)).filter(x => x).slice(0, 60) };
 }
 async function vPoll(db, id) { const r = await db.prepare('SELECT * FROM vote_poll WHERE id=?').bind(s_(id).toLowerCase()).first(); return r ? { id: r.id, pass: r.pass, at: r.at, d: vClean(J(r.data, {})) } : null; }
@@ -571,9 +571,9 @@ async function vSave(db, P) { await db.prepare('UPDATE vote_poll SET data=?, at=
 const vPerson = (db, poll, v) => db.prepare('SELECT * FROM vote_people WHERE poll=? AND voter=?').bind(poll, v).first();
 const tok_ = () => vid_() + vid_();
 async function vPeople(db, poll, P) {
-  const r = (await db.prepare("SELECT p.pid, p.name, p.grp, p.tel, p.at, p.voter, p.how, p.fail, b.pick, b.at vat, i.data info, q.at arr FROM vote_people p LEFT JOIN vote_ballot b ON b.poll=p.poll AND b.voter='p:'||p.pid LEFT JOIN vote_info i ON i.poll=p.poll AND i.pid=p.pid LEFT JOIN vote_qr q ON q.poll=p.poll AND q.pid=p.pid WHERE p.poll=? ORDER BY CAST(p.pid AS INTEGER)").bind(poll).all()).results;
+  const r = (await db.prepare("SELECT p.pid, p.name, p.grp, p.tel, p.at, p.voter, p.how, p.fail, b.pick, b.at vat, (SELECT group_concat(pick) FROM vote_ballot x WHERE x.poll=p.poll AND x.voter LIKE 'p:'||p.pid||'#%') more, i.data info, q.at arr FROM vote_people p LEFT JOIN vote_ballot b ON b.poll=p.poll AND b.voter='p:'||p.pid LEFT JOIN vote_info i ON i.poll=p.poll AND i.pid=p.pid LEFT JOIN vote_qr q ON q.poll=p.poll AND q.pid=p.pid WHERE p.poll=? ORDER BY CAST(p.pid AS INTEGER)").bind(poll).all()).results;
   if (!P) P = await vPoll(db, poll);
-  return r.map(x => { const info = J(x.info, {}) || {}; return { pid: x.pid, name: x.name, grp: x.grp || '', tel: x.tel || '', at: x.voter ? (x.at || '') : '', bound: !!x.voter, how: x.voter ? (x.how || '') : '', fail: x.fail || 0, pick: x.pick || '', vat: x.vat || '', info, guest: vGuest(info), tix: P ? vTix(P, info).n : 0, arr: x.arr || '' }; });
+  return r.map(x => { const info = J(x.info, {}) || {}; return { pid: x.pid, name: x.name, grp: x.grp || '', tel: x.tel || '', at: x.voter ? (x.at || '') : '', bound: !!x.voter, how: x.voter ? (x.how || '') : '', fail: x.fail || 0, pick: x.pick || '', picks: x.pick ? [x.pick].concat(x.more ? String(x.more).split(',') : []) : [], vat: x.vat || '', info, guest: vGuest(info), tix: P ? vTix(P, info).n : 0, arr: x.arr || '' }; });
 }
 async function vQr(db, P, pid) {   // 專屬 QR：報到後產生，櫃台掃了就記「到場」
   let q = await db.prepare('SELECT code, at FROM vote_qr WHERE poll=? AND pid=?').bind(P.id, pid).first();
@@ -592,12 +592,13 @@ async function voteRun(db, b) {
     const { counts, total } = await vCounts(db, P.id);
     const o = { ok: true, id: P.id, title: P.d.title, sub: P.d.sub, options: P.d.options, needName: P.d.needName, state: P.d.state, reveal: P.d.reveal, total };
     if (P.d.reveal) o.counts = counts;
-    o.img = P.d.img; o.org = P.d.org; o.hero = P.d.hero; o.slogan = P.d.slogan; o.date = P.d.date; o.roster = P.d.roster; o.selfCheck = P.d.selfCheck; o.verify = P.d.verify; o.signup = P.d.signup; o.groups = P.d.groups; o.fields = P.d.fields; o.ev = P.d.ev;
+    o.img = P.d.img; o.org = P.d.org; o.hero = P.d.hero; o.slogan = P.d.slogan; o.date = P.d.date; o.roster = P.d.roster; o.selfCheck = P.d.selfCheck; o.verify = P.d.verify; o.signup = P.d.signup; o.groups = P.d.groups; o.fields = P.d.fields; o.ev = P.d.ev; o.votes = P.d.votes;
     if (P.d.roster && P.d.verify === 'name') o.grps = P.d.groups.length ? P.d.groups : (await db.prepare("SELECT DISTINCT grp FROM vote_people WHERE poll=? AND grp<>'' ORDER BY grp").bind(P.id).all()).results.map(x => x.grp).slice(0, 60);
     if (b.v) {
       let key = s_(b.v).slice(0, 40);
       if (P.d.roster) { const me = await vPerson(db, P.id, key); o.me = me ? await vMe(db, P, me) : null; key = me ? 'p:' + me.pid : ''; }
-      const m = key ? await db.prepare('SELECT pick FROM vote_ballot WHERE poll=? AND voter=?').bind(P.id, key).first() : null; o.mine = m ? m.pick : '';
+      const ms = key ? (await db.prepare("SELECT pick FROM vote_ballot WHERE poll=? AND (voter=? OR voter LIKE ?) ORDER BY voter").bind(P.id, key, key + '#%').all()).results.map(x => x.pick) : [];
+      o.mine = ms[0] || ''; o.mines = ms;
     }
     return o;
   }
@@ -677,17 +678,19 @@ async function voteRun(db, b) {
   if (a === 'vote') {
     const P = await vPoll(db, b.p); if (!P) return { ok: false, msg: '找不到這場投票' };
     if (P.d.state !== 'open') return { ok: false, msg: P.d.state === 'wait' ? '投票還沒開始，請等主持人宣布' : '投票已經截止了', state: P.d.state };
-    let v = s_(b.v).slice(0, 40), name = s_(b.name).slice(0, 20); const pick = s_(b.pick);
+    let v = s_(b.v).slice(0, 40), name = s_(b.name).slice(0, 20);
+    const N = P.d.votes || 1, picks = (Array.isArray(b.picks) ? b.picks : [b.pick]).map(s_).slice(0, N);   // 每人 N 票，可以重複投同一組，一次送出
     if (v.length < 8) return { ok: false, msg: '手機識別有問題，請重新整理再投' };
-    if (!P.d.options.some(x => x.id === pick)) return { ok: false, msg: '請選一組表演' };
+    if (!picks.length || picks.some(pk => !P.d.options.some(x => x.id === pk))) return { ok: false, msg: '請選一組表演' };
     if (P.d.roster) {
       const me = await vPerson(db, P.id, v);
       if (!me) return { ok: false, needCheckin: true, msg: '請先到報到處報到，掃描專屬 QR 才能投票' };
       v = 'p:' + me.pid; name = me.name;
     } else if (P.d.needName && !name) return { ok: false, msg: '請先填你的名字' };
-    const r = await db.prepare('INSERT OR IGNORE INTO vote_ballot(poll,voter,pick,name,at) VALUES(?,?,?,?,?)').bind(P.id, v, pick, name, now_()).run();
-    if (!r.meta.changes) { const m = await db.prepare('SELECT pick FROM vote_ballot WHERE poll=? AND voter=?').bind(P.id, v).first(); return { ok: false, already: true, mine: m ? m.pick : '', msg: P.d.roster ? '「' + name + '」已經投過票了' : '這支手機已經投過票了' }; }
-    return { ok: true, mine: pick };
+    const at = now_(), r = await db.prepare('INSERT OR IGNORE INTO vote_ballot(poll,voter,pick,name,at) VALUES(?,?,?,?,?)').bind(P.id, v, picks[0], name, at).run();   // 第一票用原本的 key，擋重複投
+    if (!r.meta.changes) { const ms = (await db.prepare("SELECT pick FROM vote_ballot WHERE poll=? AND (voter=? OR voter LIKE ?) ORDER BY voter").bind(P.id, v, v + '#%').all()).results.map(x => x.pick); return { ok: false, already: true, mine: ms[0] || '', mines: ms, msg: P.d.roster ? '「' + name + '」已經投過票了' : '這支手機已經投過票了' }; }
+    if (picks.length > 1) await db.batch(picks.slice(1).map((pk, i) => db.prepare('INSERT OR IGNORE INTO vote_ballot(poll,voter,pick,name,at) VALUES(?,?,?,?,?)').bind(P.id, v + '#' + (i + 2), pk, name, at)));
+    return { ok: true, mine: picks[0], mines: picks };
   }
   if (a === 'admin') {
     const P = await vPoll(db, b.p); if (!P) return { ok: false, msg: '找不到這場投票代號' };
@@ -701,6 +704,7 @@ async function voteRun(db, b) {
       if (b.d && b.d.fields === undefined) nd.fields = P.d.fields;
       if (b.d && b.d.ev === undefined) nd.ev = P.d.ev;
       if (b.d && b.d.tix === undefined) nd.tix = P.d.tix;
+      if (b.d && b.d.votes === undefined) nd.votes = P.d.votes;
       nd.img = P.d.img;
       if (!nd.options.length) return { ok: false, msg: '至少要有一組表演' };
       P.d = nd; await vSave(db, P);
