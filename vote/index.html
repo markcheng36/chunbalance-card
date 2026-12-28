@@ -78,6 +78,7 @@ select.srch{-webkit-appearance:none;appearance:none}
 .tix .qt{font-size:13px;color:var(--mute);line-height:1.6}.tix .qt b{display:block;font-size:15px;color:var(--ink)}
 .tix .ar{font-size:15px;font-weight:800;color:#2f7a3c;margin-bottom:4px}
 .tix .n{font-size:17px;font-weight:800}.tix .n b{font-size:30px;color:var(--red);margin:0 2px}.tix .pt{font-size:13px;color:var(--mute);margin-top:4px}
+.tix .tb{font-size:17px;margin:6px 0 2px}.tix .tb b{font-size:22px}
 </style>
 </head>
 <body class="ns">
@@ -277,9 +278,9 @@ function qrImg(code) {
 }
 function tixHtml(me) {
   if (!me || !me.tix) return '';
-  if (me.qr && !me.arrived) return '<div class="tix qrc"><div class="n">🎟 ' + esc(me.name) + '，你有 <b>' + me.tix.n + '</b> 張抽獎券</div><div class="pt">' + me.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1] + ' 張'; }).join('・') + '</div>' +
+  if (me.qr && !me.arrived) return '<div class="tix qrc"><div class="n">🎟 ' + esc(me.name) + '，你有 <b>' + me.tix.n + '</b> 張抽獎券</div>' + (me.table ? '<div class="tb">🪑 你的桌次：<b>' + esc(me.table) + '</b></div>' : '') + '<div class="pt">' + me.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1] + ' 張'; }).join('・') + '</div>' +
     '<img class="myqr" alt="專屬報到 QR" src="' + qrImg(me.qr) + '"><div class="qt"><b>這是你的專屬報到 QR</b>到現場給報到櫃台掃一下就完成<br>可以先截圖存起來</div></div>';
-  return '<div class="tix">' + (me.arrived ? '<div class="ar">✅ 已到場 ' + esc(String(me.arrived).slice(11, 16)) + '</div>' : '') + '<div class="n">🎟 ' + esc(me.name) + '，你有 <b>' + me.tix.n + '</b> 張抽獎券</div><div class="pt">' + me.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1] + ' 張'; }).join('・') + '</div></div>';
+  return '<div class="tix">' + (me.arrived ? '<div class="ar">✅ 已到場 ' + esc(String(me.arrived).slice(11, 16)) + '</div>' : '') + '<div class="n">🎟 ' + esc(me.name) + '，你有 <b>' + me.tix.n + '</b> 張抽獎券</div>' + (me.table ? '<div class="tb">🪑 你的桌次：<b>' + esc(me.table) + '</b></div>' : '') + '<div class="pt">' + me.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1] + ' 張'; }).join('・') + '</div></div>';
 }
 var PANEL0 = '';
 function restorePanel() { $('panel').querySelector('.in').innerHTML = PANEL0; $('go').addEventListener('click', goClick); }
