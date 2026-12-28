@@ -156,7 +156,7 @@ function list() {
   });
   $('chips').innerHTML = [['all', '全部'], ['no', '還沒報到'], ['ok', '已報到']].map(function (c) { return '<button class="chip' + (A.f === c[0] ? ' on' : '') + '" data-f="' + c[0] + '">' + c[1] + ' ' + n[c[0]] + '</button>'; }).join('');
   $('main').innerHTML = (L.length ? L.slice(0, 300).map(function (x) {
-    return '<button class="p' + (A.sel && A.sel.pid === x.pid ? ' sel' : '') + '" data-pid="' + esc(x.pid) + '"><b>' + esc(x.name) + '</b><small>' + esc(x.grp) + (x.guest ? '・來賓' : '') + '・🎟' + (x.tix || 0) + '</small>' + status(x) + '</button>';
+    return '<button class="p' + (A.sel && A.sel.pid === x.pid ? ' sel' : '') + '" data-pid="' + esc(x.pid) + '"><b>' + esc(x.name) + '</b><small>' + esc(x.grp) + (x.guest ? '・來賓' : '') + '・🎟' + (x.tix || 0) + (x.info && x.info.table ? '・🪑' + esc(x.info.table) : '') + '</small>' + status(x) + '</button>';
   }).join('') : '<div class="empty">' + (A.people.length ? '找不到' : '名單是空的，請先到主持人後台上傳名單') + '</div>') +
     '<div class="row" style="margin-top:16px"><button class="btn ghost" id="addp">＋ 名單外的人</button><button class="btn ghost" id="entry">顯示入口 QR</button></div>' +
     '<button class="btn ghost" style="width:100%;margin-top:8px" id="prt">🖨 列印紙本名單（備案）</button>';
@@ -176,7 +176,7 @@ $('pin').addEventListener('click', function (e) {
   var b = e.target.closest('[data-a]'); if (!b) return; var a = b.getAttribute('data-a'), x = A.sel;
   if (a === 'x') { A.sel = null; list(); panel(); }
   if (a === 'qr') showQr(x.pid);
-  if (a === 'arr') post({ op: 'arrive', pid: x.pid, undo: !!x.arr }).then(function (d) { if (!d.ok) return toast(d.msg); toast(x.arr ? '已取消到場' : '✅ ' + d.me.name + ' 到場・🎟 ' + d.me.tix.n + ' 張'); refresh(); });
+  if (a === 'arr') post({ op: 'arrive', pid: x.pid, undo: !!x.arr }).then(function (d) { if (!d.ok) return toast(d.msg); toast(x.arr ? '已取消到場' : '✅ ' + d.me.name + ' 到場・🎟 ' + d.me.tix.n + ' 張' + (d.me.table ? '・🪑 ' + d.me.table : '')); refresh(); });
   if (a === 'unbind' && twice('ub', b, '確定解除？再按一次')) post({ op: 'unbind', pid: x.pid }).then(function (d) { if (d.ok) { got({ people: d.people, title: A.title }); toast('已解除，可以重新報到'); stats(); list(); panel(); } });
 });
 function overlay(html) { var o = document.createElement('div'); o.className = 'ov'; o.innerHTML = html; document.body.appendChild(o); o.addEventListener('click', function (e) { if (e.target.closest('[data-close]')) { o.remove(); A.wait = null; } }); return o; }
@@ -220,7 +220,7 @@ function arriveHtml(d) {
   if (!d.ok) return '<div class="sr bad"><div class="ic">⚠️</div><h2>' + esc(d.msg) + '</h2></div>';
   var m = d.me;
   return '<div class="sr' + (d.again ? ' warn' : '') + '"><div class="ic">' + (d.again ? '🔁' : '✅') + '</div><div class="g">' + esc(m.grp) + (m.guest ? '・來賓' : '') + '</div><h2>' + esc(m.name) + '</h2>' +
-    '<div class="tk">🎟 <b>' + m.tix.n + '</b> 張</div><div class="pt">' + m.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1]; }).join('・') + '</div>' +
+    '<div class="tk">🎟 <b>' + m.tix.n + '</b> 張</div>' + (m.table ? '<div class="tk">🪑 <b>' + esc(m.table) + '</b></div>' : '') + '<div class="pt">' + m.tix.parts.map(function (p) { return esc(p[0]) + ' ' + p[1]; }).join('・') + '</div>' +
     (d.again ? '<div class="pt" style="color:#b26a00;font-weight:800">已經到場過了（' + esc(String(m.arrived).slice(11, 16)) + '），不用再發券</div>' : '') + '</div>';
 }
 function scanner() {
@@ -254,8 +254,8 @@ var SCAN = codeOf(location.search);
 function printList() {   // 紙本名單：依分會排，會員在前、來賓在後，留簽到欄
   var L = A.people.slice().sort(function (a, b) { return (a.grp || '').localeCompare(b.grp || '', 'zh-Hant') || (a.guest - b.guest) || (+a.pid - +b.pid); });
   var el = $('print') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'print' }));
-  el.innerHTML = '<h1>' + esc(A.title) + '・報到名單（共 ' + L.length + ' 人）</h1><table><tr><th>#</th><th>分會</th><th>姓名</th><th>身分</th><th>抽獎券</th><th>到場</th><th>簽到</th></tr>' +
-    L.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.grp) + '</td><td>' + esc(x.name) + '</td><td>' + (x.guest ? '來賓' : '會員') + '</td><td>' + (x.tix || 0) + '</td><td>' + (x.arr ? '✓' : '') + '</td><td></td></tr>'; }).join('') + '</table>';
+  el.innerHTML = '<h1>' + esc(A.title) + '・報到名單（共 ' + L.length + ' 人）</h1><table><tr><th>#</th><th>分會</th><th>姓名</th><th>身分</th><th>桌次</th><th>抽獎券</th><th>到場</th><th>簽到</th></tr>' +
+    L.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.grp) + '</td><td>' + esc(x.name) + '</td><td>' + (x.guest ? '來賓' : '會員') + '</td><td>' + esc(x.info && x.info.table || '') + '</td><td>' + (x.tix || 0) + '</td><td>' + (x.arr ? '✓' : '') + '</td><td></td></tr>'; }).join('') + '</table>';
   setTimeout(function () { window.print(); }, 50);
 }
 if (A.p && A.pw) post({ op: 'people' }).then(function (d) { if (!d.ok) return loginView(); got(d); mainView(); refresh(); if (SCAN) { arriveFromUrl(SCAN); SCAN = ''; } }).catch(function () { loginView('網路不穩'); });
