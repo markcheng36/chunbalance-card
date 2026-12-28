@@ -184,6 +184,7 @@ function pollView() {
     '<label style="margin-top:16px">方法二・上傳名單：Google 表單或報名表匯出的 Excel 直接上傳（會自動找「姓名、分會、手機、來賓」欄，每個分頁都會讀），或從 Excel 複製貼上。名單更新後再傳一次，只會加新的人、更新資料</label>' +
     '<textarea id="rt" rows="5" style="width:100%;border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:15px;background:#fffdf8" placeholder="王小明	第1桌	0912345678&#10;陳美玲	第2桌	0922333444"></textarea>' +
     '<div class="row" style="margin-top:8px"><label class="btn ghost" style="flex:1;margin:0">📄 上傳 Excel<input type="file" id="rf" accept=".xlsx,.xls,.csv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,text/plain" style="display:none"></label><button class="btn pri" style="flex:1" id="radd">加入名單</button></div>' +
+    '<div id="rwarn"></div>' +
     (d.people.n && !d.people.bound ? '<button class="btn warn full" style="margin-top:8px" id="rrep">用上面的內容「整份取代」名單</button>' : '') +
     '<div style="background:#fffaf1;border:1px dashed var(--line);border-radius:12px;padding:12px;margin-top:14px"><b style="font-size:14.5px">🎟 抽獎資格名單（綠燈／金質獎章／董顧大使）</b>' +
     '<p class="tip" style="margin-top:4px">先上傳報到名單，再選種類、上傳這一類的名單（一行一人：分會＋姓名）。每次上傳都是「整份取代」這一類，名單有更新就再傳一次。</p>' +
@@ -234,7 +235,7 @@ function pollView() {
     if (t.id === 'ssave') { var gs = $('sgp').value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(function (x) { return x; }); act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, org: D.org, hero: D.hero, slogan: D.slogan, roster: D.roster, selfCheck: D.selfCheck, verify: D.verify, signup: $('su').checked, groups: gs, ev: (function () { var o = {}; [].forEach.call(document.querySelectorAll('.ev'), function (x) { o[x.getAttribute('data-k')] = x.value.trim(); }); return o; })(), fields: [].filter.call(document.querySelectorAll('.sf'), function (x) { return x.checked; }).map(function (x) { return x.value; }) } }, $('su').checked ? '報名表已開放' : '報名表已關閉'); return; }
     if (t.id === 'vsave') { act({ op: 'save', d: { title: D.title, sub: D.sub, options: D.options, needName: D.needName, date: D.date, org: D.org, hero: D.hero, slogan: D.slogan, roster: D.roster, selfCheck: $('sc').checked, verify: $('vf').value, tix: (function () { var o = {}; [].forEach.call(document.querySelectorAll('.tix'), function (x) { o[x.getAttribute('data-k')] = +x.value || 0; }); return o; })() } }, '已儲存報到設定'); return; }
     if (t.id === 'radd' || t.id === 'rrep') { var rows = parseRoster($('rt').value); if (!rows.length) return toast('請先貼上名單'); if (t.id === 'rrep' && !twice('rrep', t, '會把舊名單全部換掉，確定再按一次')) return;
-      post({ a: 'admin', p: A.p, pw: A.pw, op: 'roster', mode: t.id === 'rrep' ? 'replace' : 'add', rows: rows }).then(function (x) { if (!x.ok) return toast(x.msg); toast('加入 ' + x.added + ' 人' + (x.updated ? '、更新 ' + x.updated + ' 人' : '') + '，名單共 ' + x.people.length + ' 人'); $('rt').value = ''; refresh(true); }); return; }
+      post({ a: 'admin', p: A.p, pw: A.pw, op: 'roster', mode: t.id === 'rrep' ? 'replace' : 'add', rows: rows }).then(function (x) { if (!x.ok) return toast(x.msg); toast('加入 ' + x.added + ' 人' + (x.updated ? '、更新 ' + x.updated + ' 人' : '') + '，名單共 ' + x.people.length + ' 人'); $('rt').value = ''; $('rwarn').innerHTML = shortNames(rows); refresh(true); }); return; }
     if (t.id === 'share') {   // 給主辦的完整訊息（貼 LINE）：報名 → 報到 → 投票環節
       var nm = D.hero ? D.hero + (D.slogan ? '・' + D.slogan : '') : D.title, E = D.ev || {}, ck = SITE + 'checkin.html?p=' + d.id, L = [];
       L.push('【' + nm + '】活動報名＆投票系統');
@@ -255,6 +256,12 @@ function pollView() {
 var COLS = { name: /姓名|名字|^name$|稱呼/i, tel: /手機|電話|行動|phone|tel|mobile/i, grp: /桌|組別|組$|分會|單位|公司|所屬|group|table/i };
 var FIELDS = [['kind', '身分'], ['company', '公司名稱'], ['biz', '專業別'], ['email', 'Email'], ['diet', '飲食'], ['note', '備註']];
 var ICOLS = { kind: /身分|身份|會員.*來賓|來賓/, company: /公司|店名|品牌/, biz: /專業|產業|行業|職業類別/, email: /e-?mail|電子郵件|信箱/i, diet: /飲食|葷|素/, note: /備註|其他|留言/ };
+function shortNames(rows) {   // 2 個字以下的名字，可能不是全名（例：淑智），請分會確認
+  var L = rows.filter(function (r) { return String(r.name || '').replace(/\s+/g, '').length <= 2; });
+  if (!L.length) return '';
+  return '<div style="background:#fff3e6;border:1px solid #f0c48a;border-radius:10px;padding:10px;margin-top:8px;font-size:14px">⚠️ 這 ' + L.length + ' 位的名字只有 2 個字以下，可能不是全名，報到時會找不到人。請跟分會確認後改成全名再上傳：<br>' +
+    L.map(function (r) { return esc((r.grp ? r.grp + '・' : '') + r.name); }).join('、') + '</div>';
+}
 function parseRoster(txt) {
   var out = [], map = null;
   String(txt || '').replace(/^\ufeff/, '').split(/\r?\n/).forEach(function (line) {
@@ -335,7 +342,7 @@ function parseFlag(txt) {
 function flagRes(x) {
   return '<p class="tip" style="color:var(--ink)">✅ ' + FLAG[x.kind] + '：對到 <b>' + x.matched + '</b> 人</p>' +
     (x.miss.length ? '<p class="tip" style="color:var(--red)">名單上找不到（請確認分會和全名）：' + x.miss.map(esc).join('、') + '</p>' : '') +
-    (x.amb.length ? '<p class="tip" style="color:var(--red)">同名不只一位、請加上分會：' + x.amb.map(esc).join('、') + '</p>' : '');
+    (x.amb.length ? '<p class="tip" style="color:var(--red)">同名不只一位，還沒加資格。請跟分會確認是哪一位，在名單上加分會後再上傳：' + x.amb.map(esc).join('、') + '</p>' : '');
 }
 function readOpts() { return [].map.call(document.querySelectorAll('#opts .opt'), function (r) { return { id: r.getAttribute('data-id'), name: r.querySelector('.nm').value.trim(), note: r.querySelector('.nt').value.trim() }; }); }
 function drawOpts(list) {
