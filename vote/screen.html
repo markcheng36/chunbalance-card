@@ -181,7 +181,7 @@ function load() {
     var mode = d.reveal ? 'reveal:' + JSON.stringify(d.counts) : 'live:' + d.state + ':' + JSON.stringify(d.options) + ':' + !!S.counts;
     if (mode !== S.mode) { S.mode = mode; if (d.reveal) revealView(d); else liveView(d); }
     else if (!d.reveal && d.total !== S.total) { var t = $('tot'); if (t) { t.textContent = d.total; t.classList.remove('pulse'); void t.offsetWidth; t.classList.add('pulse'); } }
-    $('tag').textContent = d.reveal ? '結果揭曉' : '每人一票';
+    $('tag').textContent = d.reveal ? '結果揭曉' : '每人 ' + (d.votes || 1) + ' 票';
     S.total = d.total; S.d = d; if (!C.arm && C.pw) ctlDraw(); bars();
     if (C.auto) { C.auto = 0; if (d.state === 'wait' && !d.reveal) ctlAct({ op: 'state', state: 'open' }); }
     if (C.pw && !d.reveal && d.state !== 'wait') return fetch(API, { method: 'POST', body: JSON.stringify({ a: 'admin', p: P, pw: C.pw }) }).then(function (r) { return r.json(); }).then(function (x) { if (x.ok) { var had = !!S.counts; S.counts = x.counts || {}; if (!had) S.mode = ''; bars(); } });
