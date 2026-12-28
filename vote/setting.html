@@ -342,7 +342,7 @@ function parseFlag(txt) {
 function flagRes(x) {
   return '<p class="tip" style="color:var(--ink)">✅ ' + FLAG[x.kind] + '：對到 <b>' + x.matched + '</b> 人</p>' +
     (x.miss.length ? '<p class="tip" style="color:var(--red)">名單上找不到（請確認分會和全名）：' + x.miss.map(esc).join('、') + '</p>' : '') +
-    (x.amb.length ? '<p class="tip" style="color:var(--red)">同名不只一位、請加上分會：' + x.amb.map(esc).join('、') + '</p>' : '');
+    (x.amb.length ? '<p class="tip" style="color:var(--red)">同名不只一位，還沒加資格。請跟分會確認是哪一位，在名單上加分會後再上傳：' + x.amb.map(esc).join('、') + '</p>' : '');
 }
 function readOpts() { return [].map.call(document.querySelectorAll('#opts .opt'), function (r) { return { id: r.getAttribute('data-id'), name: r.querySelector('.nm').value.trim(), note: r.querySelector('.nt').value.trim() }; }); }
 function drawOpts(list) {

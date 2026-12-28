@@ -733,7 +733,7 @@ async function voteRun(db, b) {
       rows.forEach(x => {
         let m = cur.filter(y => vNm(y.name) === x.name && (!x.grp || vGrpEq(y.grp, x.grp)));
         if (m.length > 1 && !x.grp) m = m.filter(y => !y.guest);
-        if (m.length === 1) hit[m[0].pid] = 1; else (m.length ? amb : miss).push((x.grp ? x.grp + ' ' : '') + x.name);
+        if (m.length === 1) hit[m[0].pid] = 1; else if (m.length) amb.push(x.name + '（' + m.map(y => (y.grp || '') + (y.guest ? '來賓' : '')).join('／') + '）'); else miss.push((x.grp ? x.grp + ' ' : '') + x.name);   // 同名：帶出每位的分會，請分會確認
       });
       const st = [];
       cur.forEach(y => { const on = !!hit[y.pid]; if (on === !!y.info[k]) return; const info = Object.assign({}, y.info); if (on) info[k] = 'V'; else delete info[k]; st.push(db.prepare('INSERT INTO vote_info(poll,pid,data) VALUES(?,?,?) ON CONFLICT(poll,pid) DO UPDATE SET data=excluded.data').bind(P.id, y.pid, JSON.stringify(info))); });
