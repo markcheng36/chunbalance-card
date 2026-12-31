@@ -8,6 +8,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
+<script src="/want.js" data-what="天地會客室牌卡" defer></script>
 <meta name="claude:search" content="天地會客室的談話牌抽牌頁。打開就能隨機抽一張談話牌，想一想或跟身邊的人聊，再把這一張傳給朋友，朋友打開會看到同一張，也能自己抽。另有錄音用模式：抽過不重複、可重抽、看這一集抽過哪些、開新的一集重洗。">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -18,17 +19,38 @@ header{background:var(--br);color:var(--bg);padding:16px;text-align:center}
 h1{margin:0;font:600 28px/1.1 "Noto Serif TC",serif;letter-spacing:4px}
 header p{margin:4px 0 0;font-size:14px;color:#d8cfc2}
 main{max-width:560px;margin:0 auto;padding:16px 16px 8px}
-.stage{min-height:min(58vh,480px);display:flex}
-.card{flex:1;background:#fff;border-radius:20px;box-shadow:0 6px 18px rgba(93,85,80,.18);overflow:hidden;display:flex;flex-direction:column}
-.band{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;color:#fff}
-.band b{font:600 38px/1 "Noto Serif TC",serif}
-.band .tg{font-size:15px;padding:3px 12px;border-radius:20px;background:rgba(255,255,255,.24);margin-left:8px}
-.band .dp{font-size:18px;font-weight:700}
-.q{flex:1;display:flex;align-items:center;padding:22px;font:500 clamp(27px,7.2vw,36px)/1.45 "Noto Sans TC",sans-serif;color:#2f2a27}
-.hint{padding:0 22px 18px;font-size:16px;color:#7d746e}
+.stage{display:flex;flex-direction:column;align-items:center;perspective:1400px}
+.pc{position:relative;width:min(100%,380px,calc((100vh - 250px)*.716));min-width:min(100%,280px);aspect-ratio:63/88;container-type:inline-size;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pc .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.3,1)}
+.pc.up .in{transform:rotateY(180deg)}.pc.up{cursor:default}
+.pc.still .in{transition:none}
+.face{position:absolute;inset:0;border-radius:5.5cqw;overflow:hidden;-webkit-backface-visibility:hidden;backface-visibility:hidden;box-shadow:0 2cqw 6cqw rgba(93,85,80,.25)}
+.front{transform:rotateY(180deg);background:#FBF8F2;display:flex;flex-direction:column;color:#2f2a27}
+.fb{display:flex;align-items:baseline;justify-content:space-between;padding:4.5cqw 6cqw 4cqw;color:#fff}
+.fb .el{font:600 13cqw/1 "Noto Serif TC",serif}
+.fb .org{font:500 5cqw "Noto Sans TC",sans-serif;margin-left:2cqw;letter-spacing:.06em}
+.fb .dp{font:500 5cqw "Noto Sans TC",sans-serif;letter-spacing:.06em;white-space:nowrap}
+.fbody{flex:1;display:flex;flex-direction:column;padding:6cqw 7cqw 0}
+.ty{text-align:center;font:600 9cqw/1.2 "Noto Serif TC",serif;letter-spacing:.35em;text-indent:.35em}
+.sb{text-align:center;font-size:4.3cqw;color:#7d746e;margin-top:1.5cqw}
+.pos{border-top:1.5px dashed #d9d0c3;margin-top:4.5cqw;padding-top:3.5cqw;font-size:3.9cqw;line-height:1.6;color:#6d655f}
+.qq{flex:1;display:flex;align-items:center;font:500 7.4cqw/1.55 "Noto Sans TC",sans-serif;padding:2cqw 0}
+.qq.s{font-size:6.2cqw}
+.ft{text-align:center;font:500 3.6cqw "Noto Serif TC",serif;letter-spacing:.6em;text-indent:.6em;color:#9a918a;padding:0 0 5cqw}
+.back{background:#5D5550;color:#F7F3EC}
+.back::before,.back::after{content:"";position:absolute;border:1.5px solid rgba(247,243,236,.5);border-radius:3.5cqw}
+.back::before{inset:3.5cqw}.back::after{inset:5.2cqw;border-width:1px;border-color:rgba(247,243,236,.28)}
+.ring{position:absolute;left:50%;top:44%;width:56cqw;height:56cqw;transform:translate(-50%,-50%);border:1px solid rgba(247,243,236,.45);border-radius:50%}
+.ring i{position:absolute;width:5cqw;height:5cqw;margin:-2.5cqw;border-radius:50%;box-shadow:0 0 0 1.2cqw #5D5550}
+.ring .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Noto Serif TC",serif}
+.ring .t b{font-weight:600;font-size:14cqw;line-height:1.1;letter-spacing:.12em;text-indent:.12em}
+.ring .t span{font-size:7cqw;letter-spacing:.5em;text-indent:.5em;margin-top:1cqw}
+.bk2{position:absolute;left:0;right:0;bottom:13cqw;text-align:center;font-size:4.2cqw;letter-spacing:.3em;text-indent:.3em;color:rgba(247,243,236,.75)}
+.cap:empty{display:none}
+.cap{margin-top:10px;font-size:15px;color:#8a8079;text-align:center}
+.hint{margin-top:10px;font-size:16px;color:#7d746e;width:100%}
 .hint em{font-style:normal;color:var(--g);font-weight:700}
-.empty{flex:1;border:2px dashed #cfc6b8;border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;color:#8a8079}
-.empty .big{font:600 30px "Noto Serif TC",serif;color:var(--g);margin-bottom:8px}
+@media(prefers-reduced-motion:reduce){.pc .in{transition:none}}
 .from{font-size:15px;color:var(--g);font-weight:700;margin:0 0 8px}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 button{font:700 19px "Noto Sans TC";border:0;border-radius:14px;min-height:58px;cursor:pointer}
@@ -57,8 +79,6 @@ li.x{opacity:.55}li.x .q2::after{content:"（重抽掉）";font-size:13px;margin
 .dlg{position:fixed;inset:0;background:rgba(47,42,39,.5);display:none;align-items:center;justify-content:center;padding:20px}
 .dlg.on{display:flex}.dlg>div{background:var(--bg);border-radius:16px;padding:20px;max-width:340px;text-align:center}
 .dlg p{margin:0 0 14px;font-size:18px}
-.flip{animation:fl .35s ease}@keyframes fl{from{transform:rotateY(90deg);opacity:.3}to{transform:none;opacity:1}}
-@media(prefers-reduced-motion:reduce){.flip{animation:none}}
 [hidden]{display:none!important}
 </style></head><body>
 <header><h1>天地會客室</h1><p id="sub">抽一張牌，跟身邊的人聊聊</p></header>
@@ -66,7 +86,7 @@ li.x{opacity:.55}li.x .q2::after{content:"（重抽掉）";font-size:13px;margin
 <section id="share">
 <main>
 <p class="from" id="from" hidden>朋友傳給你這一張</p>
-<div class="stage" id="stage1"></div>
+<div class="stage" id="stage1"></div><div class="cap" id="cap1"></div>
 <div class="btns"><button class="pri" id="d1">抽一張</button><button class="sec" id="send" disabled>傳給朋友</button></div>
 <div class="copied" id="copied"></div>
 </main>
@@ -81,7 +101,7 @@ li.x{opacity:.55}li.x .q2::after{content:"（重抽掉）";font-size:13px;margin
 <main>
 <label class="ep">這一集<input id="epname" placeholder="例如 EP01" maxlength="20"></label>
 <div class="stat"><span>牌堆還有 <b id="left">54</b> 張</span><span>抽了 <b id="cnt">0</b> 張・重抽 <b id="re">0</b> 次</span></div>
-<div class="stage" id="stage2"></div>
+<div class="stage" id="stage2"></div><div class="cap" id="cap2"></div><div class="hint" id="hint2" hidden></div>
 <div class="btns" style="grid-template-columns:2fr 1fr"><button class="pri" id="d2">抽一張</button><button class="sec" id="redraw" disabled>重抽</button></div>
 <div class="btns"><button class="sec" id="undo" disabled style="min-height:48px;font-size:16px">放回剛剛那張</button><button class="sec" id="newep" style="min-height:48px;font-size:16px">開新的一集</button></div>
 <div class="bridge">接回主題：「那這跟今天聊的主題，有什麼關係？」</div>
@@ -115,20 +135,40 @@ const pub=SHOW==='all'?deck:deck.filter(c=>SHOW.includes(c.id));
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
-function cardHTML(c,host){
- const ty=c.t.split('・');
- const left=c.sp?`<span><b>${esc(c.k)}</b><span class="tg">${esc(c.t)}</span></span>`:`<span><b>${esc(c.k)} ${c.n}</b><span class="tg">${esc(ty[0])}</span>${ty[1]?'<span class="tg">'+esc(ty[1])+'</span>':''}</span>`;
- const h=host?(c.sp?SPH[c.k]:HINT[ty[0]]):'';
- return `<div class="card flip"><div class="band" style="background:${c.col}">${left}<span class="dp">${c.dp}</span></div><div class="q">${esc(c.q)}</div>${h?'<div class="hint"><em>提示</em>　'+esc(h)+'</div>':''}</div>`;
+const POS={木留:['入肝、脾兩經','當第三蹠骨與第四蹠骨結合部前緣陷中處取之。'],火主:['入心、肝兩經','當第一蹠骨與第二蹠骨叉口下緣處是穴。'],通胃:['入脾、腎二經','通腎穴直上二寸處是穴。'],靈骨:['入心、肺經','握拳取穴，在拇指與食指叉骨間，第一掌骨與第二掌骨接合處。'],通腎:['入脾、腎二經','當膝髕骨內側上緣之陷處。']};
+const SUB={迷思:'是真的嗎？',保養:'一起做做看',聊心:'說說你自己',聊人生:'慢慢聊'};
+const ORG={木:'肝・怒',火:'心・喜',土:'脾・思',金:'肺・悲',水:'腎・恐'};
+function frontHTML(c){
+ const ty=c.t.split('・');let title,sub,pos='';
+ if(c.sp){title=c.t;sub=''}
+ else if(ty[1]){title=ty[1];sub=POS[ty[1]]?POS[ty[1]][0]:'';pos=POS[ty[1]]?'<div class="pos">位置：'+esc(POS[ty[1]][1])+'</div>':''}
+ else{title=ty[0];sub=SUB[ty[0]]||''}
+ const band=c.sp?`<span><span class="el">${esc(c.k)}</span><span class="org">特殊牌</span></span><span class="dp"></span>`:`<span><span class="el">${esc(c.k)}</span><span class="org">${ORG[c.k]}</span></span><span class="dp">${c.n}・${c.dp}</span>`;
+ return `<div class="fb" style="background:${c.col}">${band}</div><div class="fbody"><div class="ty">${esc(title)}</div>${sub?'<div class="sb">'+esc(sub)+'</div>':''}${pos}<div class="qq${c.q.length>26?' s':''}">${esc(c.q)}</div></div><div class="ft">天地會客室</div>`;
+}
+const BACK=(()=>{const cs=['#3e9a5c','#c8443a','#c99a1e','#8c8a84','#2f5d8a'];
+ return '<div class="ring">'+cs.map((c,i)=>{const a=(-90+72*i)*Math.PI/180;return `<i style="background:${c};left:${50+50*Math.cos(a)}%;top:${50+50*Math.sin(a)}%"></i>`}).join('')+'<div class="t"><b>天地</b><span>會客室</span></div></div><div class="bk2">抽一張，聊聊</div>'})();
+function makeCard(stage,onTap){
+ stage.innerHTML='<div class="pc" role="button" tabindex="0" aria-label="牌"><div class="in"><div class="face back">'+BACK+'</div><div class="face front"></div></div></div>';
+ const pc=stage.firstChild,fr=pc.querySelector('.front');let t=null;
+ pc.addEventListener('click',()=>{if(!pc.classList.contains('up'))onTap()});
+ pc.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&!pc.classList.contains('up')){e.preventDefault();onTap()}});
+ const set=c=>{fr.innerHTML=frontHTML(c);pc.setAttribute('aria-label',c.k+c.n+' '+c.q)};
+ return {show(c,anim){clearTimeout(t);
+  if(!c){pc.classList.remove('up');pc.setAttribute('aria-label','牌背，點一下抽牌');return}
+  if(!anim){pc.classList.add('still');set(c);pc.classList.add('up');void pc.offsetWidth;pc.classList.remove('still');return}
+  if(pc.classList.contains('up')){pc.classList.remove('up');t=setTimeout(()=>{set(c);pc.classList.add('up')},380)}
+  else{set(c);void pc.offsetWidth;pc.classList.add('up')}}};
 }
 /* ---- 傳閱版 ---- */
 let cur=null,recent=[];
-function show1(c,fromFriend){
- cur=c;$('from').hidden=!fromFriend;
- $('stage1').innerHTML=c?cardHTML(c,false):'<div class="empty"><div class="big">抽一張吧</div>想一想，或跟身邊的人聊聊</div>';
+const C1=makeCard($('stage1'),()=>$('d1').click());
+function show1(c,fromFriend,anim){
+ cur=c;$('from').hidden=!fromFriend;C1.show(c,anim);
+ $('cap1').textContent=c?'':'點一下牌，或按「抽一張」';
  $('send').disabled=!c;$('d1').textContent=c?'再抽一張':'抽一張';$('copied').textContent='';
 }
-$('d1').addEventListener('click',()=>{let pool=pub.filter(c=>!recent.includes(c.id));if(!pool.length){recent=[];pool=pub}const c=pool[rnd(pool.length)];recent.push(c.id);if(recent.length>20)recent.shift();show1(c,false)});
+$('d1').addEventListener('click',()=>{let pool=pub.filter(c=>!recent.includes(c.id));if(!pool.length){recent=[];pool=pub}const c=pool[rnd(pool.length)];recent.push(c.id);if(recent.length>20)recent.shift();show1(c,false,true)});
 $('send').addEventListener('click',async()=>{
  if(!cur)return;const base=(SHARE_BASE||location.href.split('#')[0]);const url=base+'#'+cur.id;
  const text='我在《天地會客室》抽到這一張：「'+cur.q+'」\n你也來抽一張：'+url;
@@ -143,15 +183,18 @@ $('send').addEventListener('click',async()=>{
 let S={ep:'',used:[],log:[],cur:null,re:0};const KEY='tdkks-rec-v1';
 function load(o){if(o&&Array.isArray(o.used)&&Array.isArray(o.log))S={ep:o.ep||'',used:o.used.filter(i=>byId[i]),log:o.log.filter(e=>byId[e.id]),cur:byId[o.cur]?o.cur:null,re:o.re|0}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let anim2=false;const C2=makeCard($('stage2'),()=>{if(!$('d2').disabled)draw2()});
 function render2(){
  const left=deck.length-S.used.length;
  $('left').textContent=left;$('cnt').textContent=S.log.filter(e=>!e.x).length;$('re').textContent=S.re;$('epname').value=S.ep;
- $('stage2').innerHTML=S.cur?cardHTML(byId[S.cur],true):`<div class="empty"><div class="big">${left?'洗好了':'牌抽完了'}</div>${left?'按「抽一張」開始':'按「開新的一集」重新洗牌'}</div>`;
+ C2.show(S.cur?byId[S.cur]:null,anim2);anim2=false;
+ $('cap2').textContent=S.cur?'':(left?'洗好了，點一下牌或按「抽一張」':'牌抽完了，按「開新的一集」重新洗牌');
+ {const c=S.cur&&byId[S.cur],h=c?(c.sp?SPH[c.k]:HINT[c.t.split('・')[0]]):'';$('hint2').hidden=!h;$('hint2').innerHTML=h?'<em>提示</em>　'+esc(h):''}
  $('d2').disabled=!left;$('redraw').disabled=!S.cur||!left;$('undo').disabled=!S.cur;
  $('log').innerHTML=S.log.slice().reverse().map(e=>{const c=byId[e.id];return `<li class="${e.x?'x':''}"><span class="n" style="background:${c.col}">${esc(c.k)}${c.n}</span><span class="q2">${esc(c.q)}</span></li>`}).join('')||'<li>還沒抽</li>';
  save();
 }
-function draw2(){const pool=deck.filter(c=>!S.used.includes(c.id));if(!pool.length)return;const c=pool[rnd(pool.length)];S.used.push(c.id);S.log.push({id:c.id});S.cur=c.id;render2()}
+function draw2(){const pool=deck.filter(c=>!S.used.includes(c.id));if(!pool.length)return;const c=pool[rnd(pool.length)];S.used.push(c.id);S.log.push({id:c.id});S.cur=c.id;anim2=true;render2()}
 $('d2').addEventListener('click',draw2);
 $('redraw').addEventListener('click',()=>{const l=S.log[S.log.length-1];if(l&&l.id===S.cur)l.x=1;S.re++;draw2()});
 $('undo').addEventListener('click',()=>{const l=S.log[S.log.length-1];if(!l||l.id!==S.cur)return;S.log.pop();S.used=S.used.filter(i=>i!==S.cur);S.cur=null;if(l.x)S.re=Math.max(0,S.re-1);render2()});
@@ -165,7 +208,7 @@ function route(){
  $('share').hidden=rec;$('rec').hidden=!rec;
  $('sub').textContent=rec?'錄音用：抽過的不會再出現':'抽一張牌，跟身邊的人聊聊';
  $('sw').textContent=rec?'回到抽牌':'錄音用模式';$('sw').href=rec?'#':'#rec';
- if(!rec)show1(byId[h]&&pub.includes(byId[h])?byId[h]:cur,!!byId[h]);
+ if(!rec)show1(byId[h]&&pub.includes(byId[h])?byId[h]:cur,!!byId[h],false);
 }
 addEventListener('hashchange',route);
 const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
