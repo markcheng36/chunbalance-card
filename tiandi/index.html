@@ -29,7 +29,9 @@ main{max-width:560px;margin:0 auto;padding:16px 16px 8px}
 .fb{display:flex;align-items:baseline;justify-content:space-between;padding:4.5cqw 6cqw 4cqw;color:#fff}
 .fb .el{font:600 13cqw/1 "Noto Serif TC",serif}
 .fb .org{font:500 5cqw "Noto Sans TC",sans-serif;margin-left:2cqw;letter-spacing:.06em}
-.fb .dp{font:500 5cqw "Noto Sans TC",sans-serif;letter-spacing:.06em;white-space:nowrap}
+.fb{align-items:center}
+.fb .dp{font:700 4.6cqw "Noto Sans TC",sans-serif;letter-spacing:.1em;text-indent:.1em;white-space:nowrap;border:1.5px solid rgba(255,255,255,.85);border-radius:9cqw;padding:.6cqw 3.6cqw}
+.fb .dp:empty{display:none}
 .fbody{flex:1;display:flex;flex-direction:column;padding:6cqw 7cqw 0}
 .ty{text-align:center;font:600 9cqw/1.2 "Noto Serif TC",serif;letter-spacing:.35em;text-indent:.35em}
 .sb{text-align:center;font-size:4.3cqw;color:#7d746e;margin-top:1.5cqw}
@@ -137,13 +139,14 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const POS={木留:['入肝、脾兩經','當第三蹠骨與第四蹠骨結合部前緣陷中處取之。'],火主:['入心、肝兩經','當第一蹠骨與第二蹠骨叉口下緣處是穴。'],通胃:['入脾、腎二經','通腎穴直上二寸處是穴。'],靈骨:['入心、肺經','握拳取穴，在拇指與食指叉骨間，第一掌骨與第二掌骨接合處。'],通腎:['入脾、腎二經','當膝髕骨內側上緣之陷處。']};
 const SUB={迷思:'是真的嗎？',保養:'一起做做看',聊心:'說說你自己',聊人生:'慢慢聊'};
+const DPN={淺:'淺聊',中:'走心',深:'深談'};
 const ORG={木:'肝・怒',火:'心・喜',土:'脾・思',金:'肺・悲',水:'腎・恐'};
 function frontHTML(c){
  const ty=c.t.split('・');let title,sub,pos='';
  if(c.sp){title=c.t;sub=''}
  else if(ty[1]){title=ty[1];sub=POS[ty[1]]?POS[ty[1]][0]:'';pos=POS[ty[1]]?'<div class="pos">位置：'+esc(POS[ty[1]][1])+'</div>':''}
  else{title=ty[0];sub=SUB[ty[0]]||''}
- const band=c.sp?`<span><span class="el">${esc(c.k)}</span><span class="org">特殊牌</span></span><span class="dp"></span>`:`<span><span class="el">${esc(c.k)}</span><span class="org">${ORG[c.k]}</span></span><span class="dp">${c.n}・${c.dp}</span>`;
+ const band=c.sp?`<span><span class="el">${esc(c.k)}</span><span class="org">特殊牌</span></span><span class="dp"></span>`:`<span><span class="el">${esc(c.k)}</span><span class="org">${ORG[c.k]}</span></span><span class="dp">${DPN[c.dp]}</span>`;
  return `<div class="fb" style="background:${c.col}">${band}</div><div class="fbody"><div class="ty">${esc(title)}</div>${sub?'<div class="sb">'+esc(sub)+'</div>':''}${pos}<div class="qq${c.q.length>26?' s':''}">${esc(c.q)}</div></div><div class="ft">天地會客室</div>`;
 }
 const BACK=(()=>{const cs=['#3e9a5c','#c8443a','#c99a1e','#8c8a84','#2f5d8a'];
