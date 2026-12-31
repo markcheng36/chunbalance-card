@@ -129,7 +129,27 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
     <h2>打開你的珠寶盒</h2>
     <label for="gCodeIn">盒子代號</label>
     <input id="gCodeIn" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="例如 mark">
-    <div class="row"><button class="gold" type="submit">下一步</button></div>
+    <div class="row"><button class="gold" type="submit">打開我的盒子</button></div>
+    <p class="hint" style="margin-top:14px">還沒有盒子嗎？</p>
+    <div class="row" style="margin-top:6px"><button type="button" id="gToReg">建立我的願望珠寶盒</button></div>
+  </form>
+  <form class="panel hide" id="gReg" autocomplete="off">
+    <span class="lock">🔒 只有你看得到</span>
+    <h2>建立我的願望珠寶盒</h2>
+    <p class="hint">自己取一個盒子代號、設一組密碼就好。願望會用你的密碼加密，連鈞衡舍也看不到內容。</p>
+    <label for="rCode">盒子代號（英文字母和數字，3～20 個字）</label>
+    <input id="rCode" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="例如 amy2027" required pattern="[A-Za-z0-9]{3,20}" maxlength="20">
+    <p class="hint" id="rCodeHint">以後打開盒子要用這個代號，請記下來。</p>
+    <input type="text" name="username" autocomplete="username" class="hide" id="gUser3">
+    <label for="rPw1">密碼（至少 8 個字）</label>
+    <input type="password" id="rPw1" autocomplete="new-password" minlength="8" required>
+    <label for="rPw2">密碼再輸入一次</label>
+    <input type="password" id="rPw2" autocomplete="new-password" minlength="8" required>
+    <label class="chk"><input type="checkbox" id="rReiki"> 我有學過靈氣（把「顯化冥想」換成「送出靈氣」）</label>
+    <label class="chk"><input type="checkbox" id="rRem" checked> 這是我自己的手機，記住我</label>
+    <div class="row"><button class="gold" type="submit">建立盒子</button></div>
+    <p class="err" id="gRegErr"></p>
+    <button type="button" class="linkbtn" id="gRegBack">我已經有盒子了</button>
   </form>
   <form class="panel hide" id="gLogin">
     <span class="lock">🔒 願望在這台手機上加密，只有你的密碼打得開</span>
@@ -673,7 +693,7 @@ function drawHabit(){
 function render(){drawHabit();drawYears();drawCount();drawBox();drawRitual();drawDetail();drawRecords()}
 
 /* ---------- boot：登入 ---------- */
-const G=["gCode","gLogin","gFirst","gRecover","gRcShow"];
+const G=["gCode","gReg","gLogin","gFirst","gRecover","gRcShow"];
 function show(id){G.forEach(x=>$(x).classList.toggle("hide",x!==id));$("gWait").classList.add("hide")}
 function wait(t){G.forEach(x=>$(x).classList.add("hide"));$("gWait").textContent=t||"讀取中…";$("gWait").classList.remove("hide")}
 function busy(f,on){f.querySelectorAll("button,input").forEach(e=>e.disabled=on)}
@@ -682,7 +702,7 @@ let code=(qs.get("u")||"").toLowerCase().trim();
 if(!code)try{code=localStorage.getItem("wish-last")||""}catch(e){}
 function setCode(c){code=c;S.code=c;try{localStorage.setItem("wish-last",c)}catch(e){}
   if((qs.get("u")||"")!==c)history.replaceState(null,"","?u="+encodeURIComponent(c));
-  ["gUser","gUser2","aUser"].forEach(i=>$(i).value=c)}
+  ["gUser","gUser2","gUser3","aUser"].forEach(i=>$(i).value=c)}
 async function enter(r){                 // 解開鑰匙後進入盒子
   S.ver=r.ver||0;useState(r.blob?await decryptBlob(r.blob):{});loaded=true;
   $("gate").classList.add("hide");$("app").classList.remove("hide");$("ywrap").classList.remove("hide");
@@ -690,6 +710,7 @@ async function enter(r){                 // 解開鑰匙後進入盒子
   setStatus("已打開 ✓");render();
 }
 async function boot(){
+  if(qs.has("new")&&!qs.get("u")){show("gReg");return}
   if(!code){show("gCode");return}
   setCode(code);wait("打開盒子中…");
   let rem=null;try{rem=JSON.parse(localStorage.getItem(remKey(code))||"null")}catch(e){}
@@ -699,7 +720,7 @@ async function boot(){
     if(!r.net)forget();
   }
   const i=await api({a:"info",code});
-  if(!i.ok){if(i.net){$("gWait").textContent=i.msg;setTimeout(boot,5000);return}$("gCodeIn").value=code;show("gCode");pwAlert(i.none?"找不到這個盒子代號，請確認後再輸入一次。":i.msg);return}
+  if(!i.ok){if(i.net){$("gWait").textContent=i.msg;setTimeout(boot,5000);return}if(i.none){$("rCode").value=code;show("gReg");$("rCodeHint").textContent="還沒有「"+code+"」這個盒子。要用它建立一個新的嗎？已經有盒子的話，按下面「我已經有盒子了」。";return}$("gCodeIn").value=code;show("gCode");pwAlert(i.msg);return}
   S.name=i.name||"";$("gHello").textContent=(S.name?S.name+"，":"")+"歡迎回來";
   show(i.state==="pending"?"gFirst":"gLogin");
 }
@@ -752,6 +773,29 @@ $("gRecover").addEventListener("submit",async e=>{e.preventDefault();const f=e.t
     const r3=await api({a:"load",code,auth:L.auth});if(!r3.ok){$("gRecErr").textContent=r3.msg;return}
     remember(true);await enter(r3);setStatus("找回來了 ✓ 新密碼已經生效");
   }catch(x){$("gRecErr").textContent="打不開，請確認救援碼"}finally{busy(f,false)}
+});
+
+$("rCode").addEventListener("input",()=>$("gRegErr").textContent="");
+$("gToReg").addEventListener("click",()=>{$("rCode").value=$("gCodeIn").value.trim();show("gReg");$("rCode").focus()});
+$("gRegBack").addEventListener("click",()=>{$("gCodeIn").value="";show("gCode")});
+$("gReg").addEventListener("submit",async e=>{e.preventDefault();const f=e.target;$("gRegErr").textContent="";
+  const c=$("rCode").value.trim().toLowerCase();
+  if(!/^[a-z0-9]{3,20}$/.test(c)){$("gRegErr").textContent="代號只能用英文字母和數字，3～20 個字";return}
+  const pw=pwPair("rPw1","rPw2","gRegErr");if(!pw)return;
+  busy(f,true);$("gRegErr").textContent="建立中…（要幾秒鐘）";
+  try{
+    const chk=await api({a:"register",code:c});
+    if(!chk.ok){$("gRegErr").textContent=chk.msg;return}
+    setCode(c);
+    const rawK=rnd(32),K=await impK(rawK),L=await lockWith(pw,rawK);
+    const rc=newRc(),R=await lockWith(normRc(rc),rawK);
+    S.K=K;S.rawK=rawK;S.auth=L.auth;useState({prefs:{reiki:$("rReiki").checked}});
+    const blob=await encryptState();
+    const r=await api({a:"register",code:c,salt:L.salt,verifier:L.verifier,wrap:L.wrap,rsalt:R.salt,rverifier:R.verifier,rwrap:R.wrap,blob});
+    if(!r.ok){$("gRegErr").textContent=r.msg||"沒建立成功，請再試一次";return}
+    remember($("rRem").checked);f.reset();$("gRegErr").textContent="";
+    showRc(rc,()=>enter({ver:r.ver,blob,hasR:true}));
+  }catch(x){$("gRegErr").textContent="沒建立成功，請再試一次"}finally{busy(f,false)}
 });
 /* 我的盒子：換密碼、救援碼、登出 */
 $("aPass").addEventListener("click",()=>{const h=$("aPassForm").classList.toggle("hide");$("aRcBox").classList.add("hide");if(!h)$("aOld").focus()});
