@@ -761,7 +761,7 @@ async function boot(){
     if(!r.net)forget();
   }
   const i=await api({a:"info",code});
-  if(!i.ok){if(i.net){$("gWait").textContent=i.msg;setTimeout(boot,5000);return}if(i.none){$("rCode").value=code;show("gReg");$("rCodeHint").textContent="還沒有「"+code+"」這個盒子。要用它建立一個新的嗎？已經有盒子的話，按下面「我已經有盒子了」。";return}$("gCodeIn").value=code;show("gCode");pwAlert(i.msg);return}
+  if(!i.ok){if(i.net){$("gWait").textContent=i.msg;setTimeout(boot,5000);return}if(i.none){$("rCode").value=code;show("gReg");$("rCodeHint").textContent="還沒有「"+code+"」這個盒子。要用它建立一個新的嗎？已經有盒子的話，按下面「登入我的盒子」。";return}$("gCodeIn").value=code;show("gCode");pwAlert(i.msg);return}
   S.name=i.name||"";$("gHello").textContent=(S.name?S.name+"，":"")+"歡迎回來";
   show(i.state==="pending"?"gFirst":"gLogin");
 }
