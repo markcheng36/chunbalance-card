@@ -821,6 +821,157 @@ async function voteRun(db, b) {
   return { ok: false, msg: '不支援的動作' };
 }
 
+// ===== 訓練與調整記錄（chunbalance.com/train/）=====
+// 學生：專屬連結 k（猜不到的亂碼）＋ 自己設的 4 位數密碼；只拿得到自己的資料。
+// 調身體的記錄，學生只拿得到「回家練習」（日期、項目、注意事項）；部位、手法、呼吸、備註只有馬克的後台拿得到。
+// 後台：用 chunbalance 的密碼。
+const T_COPY = {
+  adj: '身體歪了會代償，久了就這裡緊、那裡痠。\n我們從腳開始，用純徒手、輕柔的方式，找到身體卡住的地方，從結構把身體慢慢調回平衡，再教你回家怎麼維持。',
+  lift: '國家級健美教練一對一，帶你把身體練起來，在雙北健身房上課。\n從你現在的狀態開始，把動作做穩，再慢慢加重量。上課的記錄都會放在這裡。'
+};
+const T_BODY = ['w', 'f', 'm', 'v', 'b'];
+const T_ME = 'mark';   // 老師代號：現在只有馬克；之後開放其他老師時，每位老師一個代號、資料彼此隔開
+const tCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', u = new Uint8Array(18); crypto.getRandomValues(u); return [...u].map(x => A[x % A.length]).join(''); };
+const tDate = v => /^\d{4}-\d{2}-\d{2}$/.test(s_(v)) ? s_(v) : now_().slice(0, 10);
+const tArr = (a, n, len) => (Array.isArray(a) ? a : []).map(x => s_(x).slice(0, len || 40)).filter(x => x).slice(0, n || 30);
+const tNum = (v, max) => { const n = Math.round((parseFloat(v) || 0) * 10) / 10; return Math.max(0, Math.min(max, n)); };
+function tItems(a) {
+  return (Array.isArray(a) ? a : []).slice(0, 30).map(x => {
+    const s = Math.round(tNum(x && x.s, 30));
+    return { m: s_(x && x.m).slice(0, 40), kg: tNum(x && x.kg, 999), r: Math.round(tNum(x && x.r, 999)), s, rpe: (Array.isArray(x && x.rpe) ? x.rpe : []).slice(0, s).map(v => Math.round(Math.max(0, Math.min(10, +v || 0)))) };
+  }).filter(x => x.m && (x.r || x.s));
+}
+function tBodyData(d) { const o = {}; T_BODY.forEach(k => { const v = d && d[k]; if (v !== '' && v != null && !isNaN(parseFloat(v))) o[k] = tNum(v, 9999); }); return o; }
+function tHwn(o, hw) { const r = {}; hw.forEach(h => { const v = s_(o && o[h]).slice(0, 300); if (v) r[h] = v; }); return r; }
+async function tGet(db, k, d, tid) { const r = await db.prepare('SELECT data FROM train_set WHERE k=?').bind((tid || T_ME) + ':' + k).first(); return r ? J(r.data, d) : d; }
+async function tPut(db, k, v, tid) { await db.prepare('INSERT INTO train_set(k,data) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET data=excluded.data').bind((tid || T_ME) + ':' + k, JSON.stringify(v)).run(); }
+async function tCopy(db) { const c = await tGet(db, 'copy', {}); return { adj: c.adj != null ? c.adj : T_COPY.adj, lift: c.lift != null ? c.lift : T_COPY.lift }; }
+const tLiftRow = x => ({ id: x.id, date: x.date, by: x.by, items: J(x.items, []), note: x.note || '', cnote: x.cnote || '' });
+const tBodyRow = x => Object.assign({ id: x.id, date: x.date }, J(x.data, {}));
+async function tLifts(db, sid) { return (await db.prepare('SELECT * FROM train_lift WHERE sid=? ORDER BY date DESC, id DESC').bind(sid).all()).results.map(tLiftRow); }
+async function tBodies(db, sid) { return (await db.prepare('SELECT * FROM train_body WHERE sid=? ORDER BY date DESC, id DESC').bind(sid).all()).results.map(tBodyRow); }
+async function tMoves(db, sid) {
+  const r = (await (sid ? db.prepare('SELECT items FROM train_lift WHERE sid=?').bind(sid) : db.prepare('SELECT items FROM train_lift WHERE sid IN (SELECT id FROM train_stu WHERE tid=?)').bind(T_ME)).all()).results;
+  const s = new Set(); r.forEach(x => J(x.items, []).forEach(i => i.m && s.add(i.m))); return [...s].slice(0, 300);
+}
+async function tSelfStu(db) {
+  let me = await db.prepare('SELECT * FROM train_stu WHERE self=1 AND tid=?').bind(T_ME).first();
+  if (!me) { await db.prepare('INSERT OR IGNORE INTO train_stu(id,tid,name,code,self,at) VALUES(?,?,?,?,1,?)').bind('me', T_ME, '馬克', tCode(), now_()).run(); me = await db.prepare('SELECT * FROM train_stu WHERE id=?').bind('me').first(); }
+  return me;
+}
+async function tStudent(db, b) {   // 學生登入：連結代號＋4 位數密碼；錯 5 次鎖 15 分鐘
+  const k = s_(b.k); if (k.length < 12) return { err: '連結不完整，請用馬克給你的專屬連結打開' };
+  const s = await db.prepare('SELECT * FROM train_stu WHERE code=? AND self=0').bind(k).first();
+  if (!s) return { err: '找不到這個連結，請跟馬克要一條新的' };
+  if (!s.pin) return { err: '還沒設定密碼', needPin: true, s };
+  if (s.lock && s.lock > now_()) return { err: '密碼錯太多次，先休息 15 分鐘再試', locked: true };
+  const pin = s_(b.pin);
+  if (!/^\d{4}$/.test(pin) || (await sha256hex(k + ':' + pin)) !== s.pin) {
+    const f = (s.fail || 0) + 1, lock = f >= 5 ? new Date(Date.now() + 8 * 3600e3 + 15 * 60e3).toISOString().replace('T', ' ').slice(0, 19) : '';
+    await db.prepare('UPDATE train_stu SET fail=?, lock=? WHERE id=?').bind(f >= 5 ? 0 : f, lock, s.id).run();
+    return { err: f >= 5 ? '密碼錯太多次，先休息 15 分鐘再試' : '密碼不對', wrong: true };
+  }
+  if (s.fail) await db.prepare('UPDATE train_stu SET fail=0 WHERE id=?').bind(s.id).run();
+  return { s };
+}
+async function tMine(db, s) {   // 學生看得到的全部：自己的重訓、身體數據、回家練習（只有回家練習）
+  const def = await tGet(db, 'hwNote', {});
+  const adj = (await db.prepare('SELECT id, date, hw, hwn FROM train_adj WHERE sid=? ORDER BY date DESC, id DESC').bind(s.id).all()).results;
+  const hw = adj.map(x => { const list = J(x.hw, []), n = J(x.hwn, {}); return { date: x.date, hw: list.map(h => ({ h, n: n[h] || def[h] || '' })) }; }).filter(x => x.hw.length);
+  return { ok: true, name: s.name, hasAdj: adj.length > 0, hw, lift: await tLifts(db, s.id), body: await tBodies(db, s.id), copy: await tCopy(db), moves: await tMoves(db, s.id) };
+}
+async function trainRun(db, b) {
+  const a = s_(b.a);
+  // ---------- 學生 ----------
+  if (a === 'who') {
+    const s = await db.prepare('SELECT name, pin FROM train_stu WHERE code=? AND self=0').bind(s_(b.k)).first();
+    return s ? { ok: true, name: s.name, hasPin: !!s.pin } : { ok: false, msg: '找不到這個連結，請跟馬克要一條新的' };
+  }
+  if (a === 'setPin') {
+    const k = s_(b.k), pin = s_(b.pin);
+    if (!/^\d{4}$/.test(pin)) return { ok: false, msg: '密碼要 4 個數字' };
+    const s = await db.prepare('SELECT * FROM train_stu WHERE code=? AND self=0').bind(k).first();
+    if (!s) return { ok: false, msg: '找不到這個連結，請跟馬克要一條新的' };
+    if (s.pin) return { ok: false, msg: '這個連結已經設過密碼了；忘記的話請馬克幫你重設' };
+    await db.prepare('UPDATE train_stu SET pin=?, fail=0, lock=? WHERE id=? AND (pin IS NULL OR pin=?)').bind(await sha256hex(k + ':' + pin), '', s.id, '').run();
+    return await tMine(db, Object.assign({}, s, { pin: 'x' }));
+  }
+  if (['mine', 'myLift', 'myBody', 'myDel'].includes(a)) {
+    const r = await tStudent(db, b); if (r.err) return { ok: false, msg: r.err, wrong: !!r.wrong, locked: !!r.locked, needPin: !!r.needPin };
+    const s = r.s;
+    if (a === 'myLift') {
+      const items = tItems(b.items); if (!items.length) return { ok: false, msg: '至少填一個動作' };
+      await db.prepare('INSERT INTO train_lift(sid,date,by,items,note,cnote,at) VALUES(?,?,?,?,?,?,?)').bind(s.id, tDate(b.date), 'stu', JSON.stringify(items), s_(b.note).slice(0, 500), '', now_()).run();
+    }
+    if (a === 'myBody') {
+      const d = tBodyData(b.d); if (!Object.keys(d).length) return { ok: false, msg: '至少填一個數字' };
+      await db.prepare('INSERT INTO train_body(sid,date,data,at) VALUES(?,?,?,?)').bind(s.id, tDate(b.date), JSON.stringify(d), now_()).run();
+    }
+    if (a === 'myDel') {   // 學生只能刪自己填的（自己練的記錄、身體數據）
+      if (b.t === 'lift') await db.prepare("DELETE FROM train_lift WHERE id=? AND sid=? AND by='stu'").bind(+b.id || 0, s.id).run();
+      if (b.t === 'body') await db.prepare('DELETE FROM train_body WHERE id=? AND sid=?').bind(+b.id || 0, s.id).run();
+    }
+    return await tMine(db, s);
+  }
+  // ---------- 馬克的後台 ----------
+  if (!(await vMaster(db, b.pw))) return { ok: false, msg: '密碼不對（用 chunbalance 的密碼）', wrong: true };
+  if (a === 'all') {
+    const me = await tSelfStu(db);
+    const r = (await db.prepare("SELECT s.id, s.name, s.code, s.pin, s.self, s.remind, s.at, (SELECT MAX(date) FROM train_lift l WHERE l.sid=s.id AND l.by='stu') lastSelf, (SELECT MAX(date) FROM train_lift l WHERE l.sid=s.id AND l.by='coach') lastClass, (SELECT COUNT(*) FROM train_lift l WHERE l.sid=s.id) nLift, (SELECT MAX(date) FROM train_adj j WHERE j.sid=s.id) lastAdj FROM train_stu s WHERE s.tid=? ORDER BY s.self DESC, s.at").bind(T_ME).all()).results;
+    return { ok: true, me: me.id, students: r.map(x => ({ id: x.id, name: x.name, code: x.self ? '' : x.code, hasPin: !!x.pin, self: !!x.self, remind: x.remind || '', lastSelf: x.lastSelf || '', lastClass: x.lastClass || '', nLift: x.nLift, lastAdj: x.lastAdj || '' })),
+      copy: await tCopy(db), hw: await tGet(db, 'hw', []), hwNote: await tGet(db, 'hwNote', {}), moves: await tMoves(db, ''), today: now_().slice(0, 10) };
+  }
+  if (a === 'addStu') {
+    const name = s_(b.name).slice(0, 20); if (!name) return { ok: false, msg: '請打學生的名字' };
+    const id = 's' + tCode().slice(0, 10), code = tCode();
+    await db.prepare('INSERT INTO train_stu(id,tid,name,code,self,at) VALUES(?,?,?,?,0,?)').bind(id, T_ME, name, code, now_()).run();
+    return { ok: true, id, code };
+  }
+  const sid = s_(b.sid);
+  const S = sid ? await db.prepare('SELECT * FROM train_stu WHERE id=? AND tid=?').bind(sid, T_ME).first() : null;
+  if (['stu', 'rename', 'resetPin', 'newLink', 'delStu', 'adj', 'lift', 'body', 'del'].includes(a) && !S) return { ok: false, msg: '找不到這位學生' };
+  if (a === 'stu') {
+    const adj = (await db.prepare('SELECT * FROM train_adj WHERE sid=? ORDER BY date DESC, id DESC').bind(sid).all()).results.map(x => ({ id: x.id, date: x.date, area: J(x.area, []), did: J(x.did, []), tech: J(x.tech, []), breath: x.breath || '', hw: J(x.hw, []), hwn: J(x.hwn, {}), note: x.note || '' }));
+    return { ok: true, id: S.id, name: S.name, code: S.self ? '' : S.code, hasPin: !!S.pin, self: !!S.self, adj, lift: await tLifts(db, sid), body: await tBodies(db, sid) };
+  }
+  if (a === 'rename') { const n = s_(b.name).slice(0, 20); if (!n) return { ok: false, msg: '名字不能空白' }; await db.prepare('UPDATE train_stu SET name=? WHERE id=?').bind(n, sid).run(); return { ok: true }; }
+  if (a === 'resetPin') { await db.prepare("UPDATE train_stu SET pin=NULL, fail=0, lock='' WHERE id=?").bind(sid).run(); return { ok: true }; }
+  if (a === 'newLink') { const code = tCode(); await db.prepare("UPDATE train_stu SET code=?, pin=NULL, fail=0, lock='' WHERE id=?").bind(code, sid).run(); return { ok: true, code }; }
+  if (a === 'delStu') {
+    if (S.self) return { ok: false, msg: '你自己的記錄不能刪' };
+    await db.batch(['train_lift', 'train_adj', 'train_body'].map(t => db.prepare('DELETE FROM ' + t + ' WHERE sid=?').bind(sid)).concat([db.prepare('DELETE FROM train_stu WHERE id=?').bind(sid)]));
+    return { ok: true };
+  }
+  if (a === 'adj') {
+    const x = b.d || {}, hw = tArr(x.hw, 20, 40), hwn = tHwn(x.hwn, hw);
+    const rec = [tArr(x.area), tArr(x.did), tArr(x.tech)];
+    if (!rec[0].length && !rec[1].length && !hw.length && !s_(x.note)) return { ok: false, msg: '至少點一個，或講一句' };
+    await db.prepare('INSERT INTO train_adj(sid,date,area,did,tech,breath,hw,hwn,note,at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(sid, tDate(x.date), JSON.stringify(rec[0]), JSON.stringify(rec[1]), JSON.stringify(rec[2]), s_(x.breath).slice(0, 20), JSON.stringify(hw), JSON.stringify(hwn), s_(x.note).slice(0, 1000), now_()).run();
+    const list = await tGet(db, 'hw', []); hw.forEach(h => { if (!list.includes(h)) list.push(h); }); await tPut(db, 'hw', list.slice(-80));
+    const def = await tGet(db, 'hwNote', {}); tArr(x.saveDef, 20, 40).forEach(h => { if (hwn[h]) def[h] = hwn[h]; }); await tPut(db, 'hwNote', def);
+    return { ok: true };
+  }
+  if (a === 'lift') {
+    const items = tItems(b.items); if (!items.length) return { ok: false, msg: '至少一個動作' };
+    const by = S.self || b.by === 'stu' ? 'stu' : 'coach';
+    await db.prepare('INSERT INTO train_lift(sid,date,by,items,note,cnote,at) VALUES(?,?,?,?,?,?,?)').bind(sid, tDate(b.date), by, JSON.stringify(items), by === 'stu' ? s_(b.note).slice(0, 500) : '', by === 'coach' ? s_(b.cnote).slice(0, 500) : '', now_()).run();
+    return { ok: true };
+  }
+  if (a === 'body') {
+    const d = tBodyData(b.d); if (!Object.keys(d).length) return { ok: false, msg: '至少填一個數字' };
+    await db.prepare('INSERT INTO train_body(sid,date,data,at) VALUES(?,?,?,?)').bind(sid, tDate(b.date), JSON.stringify(d), now_()).run();
+    return { ok: true };
+  }
+  if (a === 'del') {
+    const t = { lift: 'train_lift', adj: 'train_adj', body: 'train_body' }[b.t]; if (!t) return { ok: false, msg: '不支援' };
+    await db.prepare('DELETE FROM ' + t + ' WHERE id=? AND sid=?').bind(+b.id || 0, sid).run(); return { ok: true };
+  }
+  if (a === 'copy') { await tPut(db, 'copy', { adj: s_(b.adj).slice(0, 1000), lift: s_(b.lift).slice(0, 1000) }); return { ok: true }; }
+  if (a === 'hwList') { await tPut(db, 'hw', tArr(b.hw, 80, 40)); return { ok: true }; }
+  if (a === 'remind') { const ids = tArr(b.ids, 200, 20), d = now_().slice(0, 10); if (ids.length) await db.batch(ids.map(i => db.prepare('UPDATE train_stu SET remind=? WHERE id=?').bind(d, i))); return { ok: true }; }
+  return { ok: false, msg: '不支援的動作' };
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -836,6 +987,11 @@ export default {
         return out(await kpiRun(env.DB, b));
       }
       if (path === '/book') return await bookFetch(env.DB, req);
+      if (path === '/train') {
+        if (req.method !== 'POST') return out({ ok: true, msg: '訓練與調整記錄後台運作中' });
+        const b = J(await req.text(), null);
+        return out(b ? await trainRun(env.DB, b) : { ok: false, msg: '資料格式不對' });
+      }
       if (path === '/vote') {
         if (req.method === 'GET') { const q = Object.fromEntries(new URL(req.url).searchParams); return out(q.a === 'poll' || q.a === 'find' || q.a === 'img' ? await voteRun(env.DB, q) : { ok: true, msg: '活動投票後台運作中' }); }
         const b = J(await req.text(), null);
