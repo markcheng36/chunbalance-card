@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>願望珠寶盒｜鈞衡舍</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#F7F3EC">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<script src="/pw-alert.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#F7F3EC;--bg2:#fff;--card:#E9E2D5;--ink:#2E2A27;--mute:#6E665D;--char:#4A4441;--olive:#7E9150;--olive2:#5E6E3A;--coral:#D4554B;--line:#DCD2C1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.serif{font-family:"Noto Serif TC",serif}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+header{padding:20px 0 4px;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+h1{font-size:clamp(30px,6vw,42px);line-height:1.1;margin:0;color:var(--char);font-weight:900;letter-spacing:2px}
+.brand{display:flex;align-items:center;gap:12px}.brand img{height:56px;width:auto}
+.brand small{display:block;font-size:11px;letter-spacing:3px;color:var(--coral);font-weight:700;font-family:"Noto Sans TC",sans-serif;margin-top:4px}
+.ywrap{display:flex;flex-direction:column;gap:4px}
+.ywrap .hint{font-size:13px}
+.years{display:flex;gap:6px}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--char);cursor:pointer;font-weight:700}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+button.on,.gold{background:var(--coral);color:#fff;border-color:var(--coral);font-weight:900}
+.gold.main{box-shadow:0 8px 20px rgba(212,85,75,.25)}
+.lens button.on{background:var(--olive);border-color:var(--olive)}
+button.ghost{background:transparent}
+button.danger{border-color:#e0a49e;color:#b5433a}
+button.danger.arm{background:#b5433a;color:#fff}
+/* countdown */
+.count{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;padding:10px 0 4px}
+.big{font-family:"Noto Serif TC",serif;font-weight:900;font-size:clamp(56px,14vw,96px);line-height:.95;color:var(--coral)}
+.big small{font-size:.3em;color:var(--char);margin-left:4px}
+.cline{font-weight:700}
+.cnext{color:var(--mute);font-size:15px}
+/* stage */
+.stage{position:relative;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;margin:12px 0 0;border-radius:24px;background:radial-gradient(120% 90% at 50% 25%,#fff 0%,#EFE8DB 75%);border:1px solid var(--line);overflow:hidden;box-shadow:0 18px 40px rgba(60,50,30,.10)}
+.stage::after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(120deg,#5E6E3A 0%,#D4554B 100%)}
+#box{width:100%;height:auto;display:block}
+#box .gem{cursor:pointer}
+#box .gem:focus{outline:none}
+#box .gem:focus-visible ellipse{stroke:var(--coral);stroke-width:3}
+.ritual{text-align:center;padding:0 16px 20px;min-height:84px}
+.ritual .say{font-family:"Noto Serif TC",serif;font-size:22px;color:var(--char);margin:0 0 4px;min-height:1.6em}
+.ritual .timer{font-size:15px;color:var(--mute)}
+.demo{color:var(--mute);font-size:13px;text-align:center;margin:0;padding:0 0 12px}
+@keyframes breathe{0%,100%{transform:scale(.9);opacity:.5}50%{transform:scale(1.1);opacity:1}}
+@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}
+.sending .halo{animation:breathe 8s ease-in-out infinite;transform-origin:center;transform-box:fill-box}
+.spark{animation:tw 2.6s ease-in-out infinite}
+@keyframes rise{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-160px);opacity:0}}
+.mote{animation:rise 5s linear infinite;transform-box:fill-box}
+/* controls under stage */
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:14px 0}
+.controls .main{min-width:12em;font-size:18px;min-height:52px}
+.lens{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;margin-bottom:8px}
+.lens button{min-width:4.2em;padding:0 10px}
+.feel{display:flex;gap:8px}
+.feel input{flex:1}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-family:"Noto Serif TC",serif;font-size:28px;line-height:1.1;color:var(--olive2)}
+.stat span{color:var(--mute);font-size:14px}
+/* panels */
+.panel{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px;margin:14px 0}
+.panel h2{margin:0 0 6px;font-size:22px;line-height:1.25}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.intent{font-family:"Noto Serif TC",serif;font-size:19px;color:var(--char);margin:12px 0;border-left:3px solid var(--coral);padding-left:12px}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+textarea{min-height:70px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 12px}
+.colors{display:flex;flex-wrap:wrap;gap:8px}
+.colors button{width:44px;padding:0;border-radius:50%;border:2px solid transparent}
+.colors button.on{border-color:var(--char);box-shadow:0 0 0 2px #fff inset}
+ul.log{list-style:none;margin:10px 0 0;padding:0}
+ul.log li{display:grid;grid-template-columns:6.4em minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+ul.log li time{color:var(--mute)}
+ul.log li b{color:var(--olive2);font-weight:700}
+.hint{color:var(--mute);font-size:14px}
+.status{font-size:13px;color:var(--mute);text-align:center;padding:10px 0 26px}
+footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-align:center;padding:18px 0 40px}
+.hide{display:none!important}
+.gate{max-width:440px;margin:22px auto 10px}
+.gate .panel{padding:22px}
+.gate h2{font-size:22px}
+.gate .row{margin-top:16px}
+.gate button[type=submit]{width:100%}
+.gate .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:var(--mute)}
+.gate .chk input{width:22px;min-height:22px;height:22px}
+.gate .err{color:#b5433a;font-size:14px;min-height:1.4em;margin:8px 0 0}
+.lock{display:inline-block;background:var(--card);color:var(--olive2);border-radius:999px;padding:2px 12px;font-size:13px;font-weight:700;margin-bottom:8px}
+.rcode{font:700 24px/1.4 ui-monospace,Menlo,monospace;letter-spacing:2px;text-align:center;background:var(--bg);border:2px dashed var(--olive);border-radius:14px;padding:14px 8px;margin:12px 0;color:var(--char);-webkit-user-select:all;user-select:all}
+.linkbtn{background:none;border:0;color:var(--olive2);text-decoration:underline;min-height:36px;padding:0 4px;font-weight:500;font-size:14px}
+.acct .row{gap:8px}
+
+.habit{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px;margin-top:8px}
+.habit i{aspect-ratio:1;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
+.habit i.on{background:var(--coral);border-color:var(--coral);box-shadow:0 0 6px rgba(212,85,75,.45)}
+.habit i.today{outline:2px solid var(--olive);outline-offset:1px}
+.setup{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:0 0 10px}
+.setup .hint{display:block;margin:4px 0 6px;text-align:center}
+.custom{display:flex;align-items:center;gap:6px}
+.custom input{width:5em;text-align:center}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><img src="/images/logo.png" alt="鈞衡舍 logo"><div><h1>願望珠寶盒</h1><small>鈞衡舍・CB STUDIO</small></div></div>
+  <div class="ywrap hide" id="ywrap"><span class="hint">每一年一個盒子，點選要看哪一年</span><div class="years" id="years"></div></div>
+</header>
+
+<section class="gate" id="gate">
+  <form class="panel" id="gCode" autocomplete="off">
+    <span class="lock">🔒 只有你看得到</span>
+    <h2>打開你的珠寶盒</h2>
+    <label for="gCodeIn">盒子代號</label>
+    <input id="gCodeIn" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="例如 mark">
+    <div class="row"><button class="gold" type="submit">下一步</button></div>
+  </form>
+  <form class="panel hide" id="gLogin">
+    <span class="lock">🔒 願望在這台手機上加密，只有你的密碼打得開</span>
+    <h2 id="gHello">歡迎回來</h2>
+    <input type="text" name="username" autocomplete="username" class="hide" id="gUser">
+    <label for="gPw">你的密碼</label>
+    <input type="password" id="gPw" autocomplete="current-password" required>
+    <label class="chk"><input type="checkbox" id="gRem" checked> 這是我自己的手機，記住我</label>
+    <div class="row"><button class="gold" type="submit">打開盒子</button></div>
+    <p class="err" id="gLoginErr"></p>
+    <button type="button" class="linkbtn" id="gForgot">忘記密碼？</button>
+    <button type="button" class="linkbtn" id="gOther">換一個盒子</button>
+  </form>
+  <form class="panel hide" id="gFirst">
+    <span class="lock">🔒 第一次使用</span>
+    <h2>先換成你自己的密碼</h2>
+    <p class="hint">請輸入拿到的預設密碼，再設一個只有你知道的新密碼。之後願望只用新密碼加密，給你預設密碼的人也看不到內容。</p>
+    <input type="text" name="username" autocomplete="username" class="hide" id="gUser2">
+    <label for="gTemp">預設密碼</label>
+    <input type="password" id="gTemp" autocomplete="off" required>
+    <label for="gNew1">新密碼（至少 8 個字）</label>
+    <input type="password" id="gNew1" autocomplete="new-password" minlength="8" required>
+    <label for="gNew2">新密碼再輸入一次</label>
+    <input type="password" id="gNew2" autocomplete="new-password" minlength="8" required>
+    <label class="chk"><input type="checkbox" id="gRem2" checked> 這是我自己的手機，記住我</label>
+    <div class="row"><button class="gold" type="submit">設定好，打開盒子</button></div>
+    <p class="err" id="gFirstErr"></p>
+  </form>
+  <form class="panel hide" id="gRecover">
+    <span class="lock">🔒 用救援碼找回</span>
+    <h2>忘記密碼</h2>
+    <p class="hint">輸入當初收好的救援碼，再設一個新密碼，願望都會留著。沒有救援碼的話，只能請馬克把盒子重設（舊的願望會清空，因為沒有人解得開）。</p>
+    <label for="gRc">救援碼</label>
+    <input id="gRc" autocapitalize="characters" autocorrect="off" spellcheck="false" autocomplete="off" required>
+    <label for="gRn1">新密碼（至少 8 個字）</label>
+    <input type="password" id="gRn1" autocomplete="new-password" minlength="8" required>
+    <label for="gRn2">新密碼再輸入一次</label>
+    <input type="password" id="gRn2" autocomplete="new-password" minlength="8" required>
+    <div class="row"><button class="gold" type="submit">找回盒子</button></div>
+    <p class="err" id="gRecErr"></p>
+    <button type="button" class="linkbtn" id="gBack">回到登入</button>
+  </form>
+  <section class="panel hide" id="gRcShow">
+    <span class="lock">🔑 救援碼</span>
+    <h2>請把這組救援碼收好</h2>
+    <p class="hint">忘記密碼時，只有它能把願望找回來。請截圖或抄在只有你看得到的地方，這組碼只會顯示這一次。</p>
+    <div class="rcode" id="gRcCode"></div>
+    <div class="row"><button class="gold" type="button" id="gRcOk">我收好了</button></div>
+  </section>
+  <p class="hint" id="gWait" style="text-align:center">讀取中…</p>
+</section>
+<div id="app" class="hide">
+
+<section class="count" aria-live="polite">
+  <div class="big" id="bigNum">–</div>
+  <div><div class="cline" id="cLine"></div><div class="cnext" id="cNext"></div></div>
+</section>
+
+<div class="stage" id="stage">
+  <svg id="box" viewBox="0 0 800 440" role="img" aria-label="願望珠寶盒"></svg>
+  <p class="demo hide" id="demoNote">示範寶石，放進第一個願望後就會換成你自己的。</p>
+  <div class="ritual">
+    <p class="say" id="say"></p>
+    <div class="timer" id="timer"></div>
+  </div>
+</div>
+
+<div class="controls" id="ctlMain"></div>
+<div class="setup hide" id="setup">
+  <span class="hint">這次想送多久</span>
+  <div class="lens" id="lens"></div>
+  <span class="hint">配樂（按「送出靈氣」才會開始出聲）</span>
+  <div class="lens" id="music"></div>
+</div>
+<form class="panel hide" id="feelBox">
+  <label for="feelIn">想記的話，留一句現在的感受（可以不寫）</label>
+  <div class="feel"><input id="feelIn" maxlength="80" placeholder="例如：手很熱，心很安定"><button class="gold" type="submit">收好</button></div>
+</form>
+
+<div class="stats">
+  <div class="stat"><b id="sN">0</b><span>顆願望</span></div>
+  <div class="stat"><b id="sDays">0</b><span>天送過靈氣</span></div>
+  <div class="stat"><b id="sDone">0</b><span>顆已點亮</span></div>
+</div>
+
+<section class="panel">
+  <div class="row" style="justify-content:space-between"><h2>最近 30 天</h2><span class="hint" id="streakTxt"></span></div>
+  <div class="habit" id="habit" aria-label="最近 30 天送靈氣的日子"></div>
+</section>
+
+<section class="panel hide" id="detail"></section>
+
+<form class="panel hide" id="form">
+  <h2 id="fTitle">放進一個新願望</h2>
+  <p class="hint">想到一個放一個就好，隨時都能再加。</p>
+  <label for="fName">願望（用肯定句、現在式寫）</label>
+  <input id="fName" required maxlength="60" placeholder="例如：身體每天都輕鬆有力">
+  <label for="fIntent">許願句（送靈氣時默念）</label>
+  <textarea id="fIntent" maxlength="200" placeholder="例如：我感謝身體，每天都充滿力氣"></textarea>
+  <div class="grid2">
+    <div><label for="fWhen">什麼時候</label><select id="fWhen">
+      <option value="year">這一整年</option><option value="3m">三個月內</option><option value="date">某一天之前</option><option value="event">一場活動</option></select></div>
+    <div id="yearBox"><label for="fYear">放進哪一年的盒子</label><select id="fYear"></select></div>
+    <div id="eventBox" class="hide"><label for="fEvent">活動名稱</label><input id="fEvent" maxlength="30" placeholder="例如：春酒"></div>
+    <div id="dateBox" class="hide"><label for="fDate" id="fDateL">日期</label><input id="fDate" type="date"></div>
+    <div><label for="fCat">類別</label><select id="fCat"></select></div>
+  </div>
+  <p class="hint" id="whenHint"></p>
+  <label>寶石顏色</label>
+  <div class="colors" id="fColors"></div>
+  <div class="row" style="margin-top:16px">
+    <button class="gold" type="submit" id="fSave">放進盒子</button>
+    <button type="button" class="ghost" id="fCancel">取消</button>
+  </div>
+</form>
+
+<section class="panel">
+  <h2 id="recTitle">送靈氣的紀錄</h2>
+  <p class="hint" id="recEmpty">還沒有紀錄。打開盒子、送一次靈氣，就會留在這裡。</p>
+  <ul class="log" id="recList"></ul>
+</section>
+
+
+<section class="panel acct" id="acct">
+  <h2>我的盒子</h2>
+  <p class="hint" id="acctInfo"></p>
+  <div class="row">
+    <button type="button" id="aPass">換密碼</button>
+    <button type="button" id="aRc">產生新的救援碼</button>
+    <button type="button" class="ghost" id="aOut">登出這台手機</button>
+  </div>
+  <form class="hide" id="aPassForm" autocomplete="off">
+    <input type="text" name="username" autocomplete="username" class="hide" id="aUser">
+    <label for="aOld">現在的密碼</label><input type="password" id="aOld" autocomplete="current-password" required>
+    <label for="aN1">新密碼（至少 8 個字）</label><input type="password" id="aN1" autocomplete="new-password" minlength="8" required>
+    <label for="aN2">新密碼再輸入一次</label><input type="password" id="aN2" autocomplete="new-password" minlength="8" required>
+    <div class="row"><button class="gold" type="submit">換好了</button><button type="button" class="ghost" id="aPassX">取消</button></div>
+  </form>
+  <div class="hide" id="aRcBox">
+    <p class="hint">新的救援碼（舊的那組就不能用了）。請截圖或抄下來，只會顯示這一次：</p>
+    <div class="rcode" id="aRcCode"></div>
+    <div class="row"><button type="button" class="gold" id="aRcOk">我收好了</button></div>
+  </div>
+</section>
+</div>
+<div class="status" id="status"></div>
+</div>
+<footer>鈞衡舍・讓平衡，成為身體最自在的歸屬。</footer>
+
+<script>
+{
+const GEMS=[["紅寶石","#d9485b"],["祖母綠","#3fae7c"],["藍寶石","#3c6fd8"],["黃水晶","#e8b93a"],["紫水晶","#9b6bd1"],["粉晶","#ee9bb5"],["海藍寶","#5cc4d6"],["琥珀","#d98a3a"]];
+const CATS=["本業","辛亥光復樓","自媒體","BNI","工具銷售","學習","身體","生活","家人","其他"];
+const LENS=[[3,"3 分"],[5,"5 分"],[10,"10 分"],[15,"15 分"],[0,"不計時"]];
+const MUSIC=[["bowl","頌缽"],["pad","溫暖長音"],["padbowl","長音＋頌缽"],["rain","雨聲"],["ocean","海浪"],["none","不要音樂"]];
+const TZ="Asia/Taipei";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const todayStr=()=>new Intl.DateTimeFormat("en-CA",{timeZone:TZ,year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+const nowHM=()=>new Intl.DateTimeFormat("en-GB",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date());
+const dnum=s=>{const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5};
+const md=s=>{const [,m,d]=s.split("-");return (+m)+"/"+(+d)};
+const addDays=(s,n)=>{const d=new Date(dnum(s)*864e5+n*864e5);return d.toISOString().slice(0,10)};
+const daysTo=s=>dnum(s)-dnum(todayStr());
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+
+let wishes=[];   // {id,year,name,intent,cat,color,done,doneAt,created, ...older fields kept}
+let reiki={};    // "reiki-YYYY-MM-DD": {id,kind:"reiki",d,year,s:[{t,min,feel,to}]}
+let oldBless={}; // first version's "bless-YYYY" docs: {days:[...]} still counted
+let loaded=false,year=+todayStr().slice(0,4);
+let selected=null,editing=null,color=0,armed=null;
+let music=lsGet("wishbox-music")||"padbowl";
+let phase="closed",lenMin=lsGet("wishbox-len")===null?5:(+lsGet("wishbox-len")||0),target="all",t0=0,tick=null,mins=1,narrow=false;
+
+/* ---------- storage：手機上先加密，伺服器只收到亂碼 ---------- */
+const API="https://chun-hub.a89524005-e3c.workers.dev/wish";
+const ITER=310000,te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>{let s="";const a=new Uint8Array(u);for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(s)};
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const hex=u=>[...new Uint8Array(u)].map(x=>x.toString(16).padStart(2,"0")).join("");
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+async function sha(t){return hex(await crypto.subtle.digest("SHA-256",te.encode(t)))}
+async function derive(pw,salt){       // 密碼 → 包鑰匙用的金鑰 + 登入用的驗證碼
+  const base=await crypto.subtle.importKey("raw",te.encode(pw),"PBKDF2",false,["deriveBits"]);
+  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:unb64(salt),iterations:ITER},base,512));
+  const kek=await crypto.subtle.importKey("raw",bits.slice(0,32),"AES-GCM",false,["encrypt","decrypt"]);
+  return {kek,auth:hex(bits.slice(32))};
+}
+async function seal(key,bytes){const iv=rnd(12);const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,bytes);const o=new Uint8Array(12+ct.byteLength);o.set(iv);o.set(new Uint8Array(ct),12);return b64(o)}
+async function open_(key,s){const u=unb64(s);return new Uint8Array(await crypto.subtle.decrypt({name:"AES-GCM",iv:u.slice(0,12)},key,u.slice(12)))}
+const impK=raw=>crypto.subtle.importKey("raw",raw,"AES-GCM",true,["encrypt","decrypt"]);
+async function lockWith(pw,rawK){const salt=b64(rnd(16));const d=await derive(pw,salt);return {salt,verifier:await sha(d.auth),wrap:await seal(d.kek,rawK),auth:d.auth}}
+const RC="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const newRc=()=>{const r=rnd(16);let s="";for(let i=0;i<16;i++){s+=RC[r[i]%32];if(i%4===3&&i<15)s+="-"}return s};
+const normRc=s=>String(s||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
+async function api(o){
+  let r;try{r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(o)})}catch(e){return {ok:false,net:1,msg:"連不上網路，請稍後再試"}}
+  try{return await r.json()}catch(e){return {ok:false,net:1,msg:"伺服器沒有回應，請稍後再試"}}
+}
+let S={code:"",auth:"",K:null,rawK:null,ver:0,name:""},gone={},saving=false,dirty=false,saveT=null;
+const remKey=c=>"wish-rem-"+c;
+function stateObj(){return {v:1,wishes,reiki,bless:oldBless,gone}}
+function useState(o){wishes=(o.wishes||[]).sort((a,b)=>(a.created||"")<(b.created||"")?-1:1);reiki=o.reiki||{};oldBless=o.bless||{};gone=o.gone||{}}
+function merge(a,b){                   // 兩台手機同時改：願望看最後更新時間，送靈氣紀錄合在一起
+  const g={...(a.gone||{}),...(b.gone||{})},m={};
+  [...(b.wishes||[]),...(a.wishes||[])].forEach(w=>{if(g[w.id])return;const o=m[w.id];if(!o||(w.u||0)>=(o.u||0))m[w.id]=w});
+  const rk=JSON.parse(JSON.stringify(b.reiki||{}));
+  Object.values(a.reiki||{}).forEach(r=>{const o=rk[r.id];if(!o){rk[r.id]=r;return}const k=new Set(o.s.map(x=>x.t+"|"+x.min+"|"+x.to));r.s.forEach(x=>{if(!k.has(x.t+"|"+x.min+"|"+x.to))o.s.push(x)});o.s.sort((x,y)=>x.t<y.t?-1:1)});
+  return {v:1,wishes:Object.values(m),reiki:rk,bless:{...(b.bless||{}),...(a.bless||{})},gone:g};
+}
+async function decryptBlob(blob){return JSON.parse(td.decode(await open_(S.K,blob)))}
+async function encryptState(){return seal(S.K,te.encode(JSON.stringify(stateObj())))}
+function scheduleSave(){dirty=true;setStatus("儲存中…");clearTimeout(saveT);saveT=setTimeout(flush,600)}
+async function flush(){
+  if(saving||!dirty||!S.K)return;saving=true;dirty=false;
+  try{
+    for(let tries=0;tries<3;tries++){
+      const r=await api({a:"save",code:S.code,auth:S.auth,ver:S.ver,blob:await encryptState()});
+      if(r.ok){S.ver=r.ver;setStatus("已加密存好 ✓（只有你的密碼打得開）");break}
+      if(r.conflict){S.ver=r.ver;useState(merge(stateObj(),await decryptBlob(r.blob)));if(phase!=="sending")render();continue}
+      if(r.bad){setStatus("密碼已經在別的手機換過了，請重新登入");forget();setTimeout(()=>location.reload(),1500);break}
+      dirty=true;setStatus((r.msg||"沒存到")+"，連上網路後會自動再存");break;
+    }
+  }catch(e){dirty=true;setStatus("沒存到，等一下會自動再試")}
+  saving=false;if(dirty)setTimeout(flush,8000);
+}
+async function put(doc){doc.u=Date.now();scheduleSave()}
+async function del(id){gone[id]=Date.now();scheduleSave()}
+function setStatus(t){$("status").textContent=t}
+function remember(on){try{if(on)localStorage.setItem(remKey(S.code),JSON.stringify({auth:S.auth,k:b64(S.rawK)}));else localStorage.removeItem(remKey(S.code))}catch(e){}}
+function forget(){try{localStorage.removeItem(remKey(S.code))}catch(e){}}
+
+/* ---------- days sent ---------- */
+function sentDays(y){const s=new Set();Object.values(reiki).forEach(r=>{if(r.year===y&&r.s&&r.s.length)s.add(r.d)});
+  Object.values(oldBless).forEach(b=>{if(b.year===y)(b.days||[]).forEach(d=>s.add(d))});return s}
+function streak(){const s=new Set([...sentDays(year)].map(dnum));let d=dnum(todayStr()),n=0;if(!s.has(d))d--;while(s.has(d)){n++;d--}return n}
+const inYear=()=>+todayStr().slice(0,4)===year;
+
+/* ---------- countdown ---------- */
+function drawCount(){
+  const t=todayStr(),tn=dnum(t),s=dnum(year+"-01-01"),e=dnum(year+"-12-31");
+  let big,line,next;
+  if(tn<s){big=s-tn;line=year+" 年還沒開始，再 "+big+" 天";next="可以先把願望放進 "+year+" 年的盒子。"}
+  else if(tn>e){big=0;line=year+" 年已經結束";next="盒子和紀錄都還在。"}
+  else{big=e-tn+1;line=big===1?year+" 年的最後一天（含今天）":year+" 年還剩 "+big+" 天（含今天）";
+    const nl=dnum((year+1)+"-12-31")-dnum((year+1)+"-01-01")+1;
+    next=big===1?"明天開始 "+(year+1)+" 年，倒數 "+nl+" 天。":"今天是第 "+(tn-s+1)+" 天。"}
+  $("bigNum").innerHTML=big+"<small>天</small>";$("cLine").textContent=line;$("cNext").textContent=next;
+}
+function drawYears(){
+  const ty=+todayStr().slice(0,4);
+  const ys=[...new Set([ty,ty+1,...wishes.map(w=>w.year)])].sort();
+  $("years").innerHTML=ys.map(y=>`<button type="button" data-y="${y}" class="${y===year?"on":""}">${y}</button>`).join("");
+  $("fYear").innerHTML=ys.map(y=>`<option value="${y}">${y} 年</option>`).join("");
+  $("recTitle").textContent=year+" 年送靈氣的紀錄";
+}
+
+/* ---------- the box ---------- */
+function gemSVG(x,y,r,col,lit,w,demo,sel,glow){
+  const k=r*.55,fs=narrow?24:20;
+  const outer=`${x-r},${y-k*.4} ${x-k},${y-r} ${x+k},${y-r} ${x+r},${y-k*.4} ${x},${y+r}`;
+  const table=`${x-k*.6},${y-k*.4} ${x-k*.35},${y-r*.78} ${x+k*.35},${y-r*.78} ${x+k*.6},${y-k*.4}`;
+  const name=w.name.length>9?w.name.slice(0,9)+"…":w.name;
+  const sp=lit?`<g class="spark" fill="#E8B93A"><path d="M${x+r*.85} ${y-r*1.15}l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/><path d="M${x-r*.95} ${y+r*.15}l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z"/></g>`:"";
+  return `<g class="gem" ${demo?"":`tabindex="0" role="button" data-id="${esc(w.id)}"`} aria-label="${esc(w.name)}${lit?"，已實現":""}">
+    <ellipse cx="${x}" cy="${y+r*.15}" rx="${r*1.4}" ry="${r*1.3}" fill="#E6DECF" stroke="${sel?"#D4554B":"#D5CAB6"}" stroke-width="${sel?3:1.5}"/>
+    ${glow||lit?`<circle class="halo" cx="${x}" cy="${y}" r="${r*1.3}" fill="${lit?col:"#D4554B"}" opacity="${lit?.35:.18}" filter="url(#glow)"/>`:""}
+    <polygon points="${outer}" fill="${col}" opacity="${lit?1:.5}" stroke="#fff" stroke-opacity="${lit?.6:.3}" stroke-width="1.2"/>
+    <polygon points="${table}" fill="#fff" opacity="${lit?.35:.1}"/>
+    <path d="M${x-r},${y-k*.4} L${x},${y+r} L${x+r},${y-k*.4} M${x-k*.6},${y-k*.4} L${x},${y+r} L${x+k*.6},${y-k*.4}" fill="none" stroke="#fff" stroke-opacity=".25"/>
+    ${sp}
+    <text x="${x}" y="${y+r*1.3+28}" text-anchor="middle" fill="#2E2A27" font-size="${fs}" font-family="Noto Sans TC,sans-serif">${esc(name)}</text>
+    ${(()=>{const sub=lit?"已實現":dueTxt(w);return sub?`<text x="${x}" y="${y+r*1.3+28+fs*1.15}" text-anchor="middle" fill="${lit?"#D4554B":"#6E665D"}" font-size="${fs*.82}" font-family="Noto Sans TC,sans-serif">${esc(sub)}</text>`:""})()}
+  </g>`;
+}
+function dueTxt(w){if(!w.due)return "";const n=daysTo(w.due),ev=w.event?w.event+" ":"";
+  return n>0?ev+"還有 "+n+" 天":n===0?ev+"就是今天":ev+"已過 "+(-n)+" 天"}
+function drawBox(){
+  narrow=$("box").clientWidth<560;
+  const W=narrow?520:800,open=phase!=="closed";
+  let list=wishes.filter(w=>w.year===year),demo=false;
+  if(!list.length&&loaded){demo=true;list=[{id:"d1",name:"身體輕鬆有力",color:1},{id:"d2",name:"遇見對的夥伴",color:2},{id:"d3",name:"家人平安健康",color:0,done:true},{id:"d4",name:"學會一個新技能",color:3}]}
+  $("demoNote").classList.toggle("hide",!(demo&&open));
+  let H,body;
+  if(!open){
+    H=narrow?380:330;const cx=W/2,bw=W*.62;
+    body=`<ellipse cx="${cx}" cy="${H-38}" rx="${bw*.58}" ry="20" fill="#4A4441" opacity=".15"/>
+      <rect x="${cx-bw/2}" y="${H-200}" width="${bw}" height="150" rx="18" fill="url(#wood)" stroke="#C9BBA3" stroke-width="2"/>
+      <path d="M${cx-bw/2-10} ${H-196} Q${cx} ${H-290} ${cx+bw/2+10} ${H-196} Z" fill="url(#lid)" stroke="#C9BBA3" stroke-width="2"/>
+      <rect x="${cx-bw/2-12}" y="${H-208}" width="${bw+24}" height="16" rx="6" fill="#5E6E3A"/>
+      <rect x="${cx-24}" y="${H-202}" width="48" height="40" rx="8" fill="#D4554B"/><circle cx="${cx}" cy="${H-184}" r="6" fill="#fff"/>
+      <text x="${cx}" y="${H-100}" text-anchor="middle" fill="#F7F3EC" font-size="${narrow?34:28}" font-family="Noto Serif TC,serif" font-weight="700">${year} 年的盒子</text>
+      ${[[.14,.28],[.86,.22],[.08,.62],[.92,.6],[.5,.1]].map(([px,py],i)=>`<circle class="spark" style="animation-delay:${i*.5}s" cx="${W*px}" cy="${H*py}" r="3" fill="#D4554B"/>`).join("")}`;
+  }else{
+    const max=narrow?2:4,cols=Math.max(1,Math.min(max,list.length)),rows=Math.ceil(list.length/cols);
+    const cw=(W-80)/max,r=Math.min(46,cw*.24),cellH=narrow?190:170,top=140;H=top+rows*cellH+30;
+    const sending=phase==="sending";
+    let g="";
+    list.forEach((w,i)=>{const c=i%cols,rw=Math.floor(i/cols),inRow=Math.min(cols,list.length-rw*cols);
+      const x=W/2+(c-(inRow-1)/2)*cw,y=top+rw*cellH+60;
+      g+=gemSVG(x,y,r,(GEMS[w.color]||GEMS[0])[1],!!w.done,w,demo,w.id===selected,sending&&(target==="all"||target===w.id))});
+    const motes=sending?Array.from({length:14},(_,i)=>`<circle class="mote" style="animation-delay:${((i*.37)%5).toFixed(2)}s" cx="${60+((i*97)%(W-120))}" cy="${H-24}" r="${2+i%3}" fill="#D4554B"/>`).join(""):"";
+    body=`<path d="M60 22 H${W-60} L${W-30} 104 H30 Z" fill="url(#lid)" stroke="#C9BBA3" stroke-width="2"/>
+      <path d="M100 36 H${W-100} L${W-70} 92 H70 Z" fill="#F3EEE4" stroke="#C9BBA3" stroke-opacity=".5"/>
+      <text x="${W/2}" y="74" text-anchor="middle" fill="#4A4441" font-size="${narrow?28:24}" font-family="Noto Serif TC,serif" font-weight="700">${year} 年的盒子</text>
+      <rect x="20" y="104" width="${W-40}" height="${H-118}" rx="18" fill="url(#wood)" stroke="#C9BBA3" stroke-width="2"/>
+      <rect x="34" y="116" width="${W-68}" height="${H-144}" rx="12" fill="#F3EEE4"/>
+      <g class="${sending?"sending":""}">${g}</g>${motes}`;
+  }
+  const svg=$("box");svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  svg.innerHTML=`<defs><filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="12"/></filter>
+    <linearGradient id="lid" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#93A766"/><stop offset="1" stop-color="#5E6E3A"/></linearGradient>
+    <linearGradient id="wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#5A5350"/><stop offset="1" stop-color="#3F3A37"/></linearGradient></defs>${body}`;
+  const real=wishes.filter(w=>w.year===year);
+  $("sN").textContent=real.length;$("sDone").textContent=real.filter(w=>w.done).length;$("sDays").textContent=sentDays(year).size;
+}
+
+/* ---------- ritual ---------- */
+function drawRitual(){
+  const n=wishes.filter(w=>w.year===year).length,tw=wishes.find(w=>w.id===target);
+  let say="",tm="",ctl="";
+  if(phase==="closed"){
+    tm=sentDays(year).has(todayStr())?"今天已經送過靈氣了"+(streak()>1?`，連續 ${streak()} 天`:""):"";
+    ctl=`<button class="gold main" id="bOpen">打開盒子</button>`;
+  }else if(phase==="open"){
+    say=n?(tw?`準備只送給「${esc(tw.name)}」`:"看一看每一個願望"):"盒子還是空的";
+    tm=n?(inYear()?"按「送出靈氣」會送給整個盒子；點一顆寶石可以看許願句，或只送給它":year+" 年還沒開始，先把願望放進來，到時候再送"):"先放進一個願望吧";
+    ctl=(n&&inYear()?`<button class="gold main" id="bSend">送出靈氣</button>`:"")+
+      (tw?`<button id="bAll">改回送給整個盒子</button>`:"")+
+      `<button id="bAdd">放進新願望</button><button class="ghost" id="bClose">蓋上盒子</button>`;
+  }else if(phase==="sending"){
+    say="吸氣……";ctl=`<button class="gold main" id="bDone">完成</button>`;
+  }else if(phase==="feel"){
+    say="靈氣送出去了";tm="謝謝你，也謝謝這些願望";ctl=`<button class="ghost" id="bSkip">不寫，直接收好</button>`;
+  }
+  $("say").innerHTML=say;if(phase!=="sending")$("timer").textContent=tm;
+  $("ctlMain").innerHTML=ctl;
+  const showLen=phase==="open"&&n&&inYear();
+  $("setup").classList.toggle("hide",!showLen);
+  const preset=LENS.some(([m])=>m===lenMin);
+  $("lens").innerHTML=LENS.map(([m,l])=>`<button type="button" data-m="${m}" class="${m===lenMin?"on":""}">${l}</button>`).join("")+
+    `<span class="custom"><input id="lenIn" type="number" min="1" max="120" inputmode="numeric" aria-label="自訂分鐘" value="${preset?"":lenMin}" placeholder="自訂"><span class="hint" style="margin:0">分</span></span>`;
+  $("music").innerHTML=MUSIC.map(([k,l])=>`<button type="button" data-k="${k}" class="${k===music?"on":""}">${l}</button>`).join("")+
+    (music!=="none"?`<button type="button" class="ghost" id="bTry">${audio.on&&!audio.ritual?"停止試聽":"試聽"}</button>`:"");
+  $("feelBox").classList.toggle("hide",phase!=="feel");
+}
+function runTick(){
+  const s=Math.floor((Date.now()-t0)/1000);
+  if(lenMin){const left=lenMin*60-s;if(left<=0){finish();return}
+    $("timer").textContent=`還有 ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`}
+  else $("timer").textContent=`已經 ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+  $("say").textContent=(Math.floor(s/4)%2)?"吐氣……":"吸氣……";
+}
+let wl=null;
+async function keepAwake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request("screen");else if(wl){await wl.release();wl=null}}catch(e){wl=null}}
+function startSend(){const li=$("lenIn");if(li&&li.value){const m=Math.max(1,Math.min(120,Math.round(+li.value)));if(m)setLen(m)}
+  phase="sending";t0=Date.now();selected=null;
+  if(music!=="none")startMusic(music,true);else ensureCtx();
+  keepAwake(true);render();runTick();tick=setInterval(runTick,1000)}
+function finish(){clearInterval(tick);tick=null;keepAwake(false);if(audio.on)stopMusic(3);if(music!=="none"||audio.ctx)setTimeout(()=>chime(),audio.on?200:0);mins=Math.max(1,Math.round((Date.now()-t0)/60000));phase="feel";render();$("feelIn").focus({preventScroll:true})}
+async function save(feel){
+  const d=todayStr(),id="reiki-"+d;
+  const r=reiki[id]||(reiki[id]={id,kind:"reiki",d,year:+d.slice(0,4),s:[]});
+  r.s.push({t:nowHM(),min:mins,feel:feel||"",to:target});
+  $("feelIn").value="";phase="open";target="all";await put(r);render();
+}
+$("ctlMain").addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id==="bOpen"){phase="open";render()}
+  else if(b.id==="bClose"){if(audio.on)stopMusic(.6);phase="closed";selected=null;target="all";$("form").classList.add("hide");render()}
+  else if(b.id==="bSend"){if(audio.on)stopMusic(.2);startSend()}
+  else if(b.id==="bAll"){target="all";render()}
+  else if(b.id==="bDone")finish();
+  else if(b.id==="bSkip")save("");
+  else if(b.id==="bAdd")openForm(null);
+});
+function setLen(m){lenMin=m;try{localStorage.setItem("wishbox-len",m)}catch(x){}}
+$("lens").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;setLen(+b.dataset.m);drawRitual()});
+$("lens").addEventListener("input",e=>{if(e.target.id!=="lenIn")return;const m=Math.max(1,Math.min(120,Math.round(+e.target.value||0)));if(!m)return;setLen(m);
+  $("lens").querySelectorAll("button").forEach(x=>x.classList.toggle("on",+x.dataset.m===m))});
+$("music").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  if(b.id==="bTry"){if(audio.on)stopMusic(.6);else startMusic(music,false);drawRitual();return}
+  music=b.dataset.k;try{localStorage.setItem("wishbox-music",music)}catch(x){}
+  if(audio.on){stopMusic(.4);if(music!=="none")setTimeout(()=>{startMusic(music,false);drawRitual()},450)}
+  drawRitual()});
+$("feelBox").addEventListener("submit",e=>{e.preventDefault();save($("feelIn").value.trim())});
+
+/* ---------- wish detail ---------- */
+function drawDetail(){
+  const w=wishes.find(x=>x.id===selected),el=$("detail");
+  if(!w||phase!=="open"){el.classList.add("hide");return}
+  el.classList.remove("hide");
+  const col=GEMS[w.color]||GEMS[0];
+  const cnt=Object.values(reiki).reduce((a,r)=>a+(r.s||[]).filter(s=>s.to===w.id).length,0);
+  el.innerHTML=`<div class="row" style="justify-content:space-between"><h2>${esc(w.name)}</h2><button type="button" class="ghost" id="dClose">收起</button></div>
+   <div class="row"><span class="tag">${esc(w.cat)}</span><span class="tag" style="color:${col[1]};border-color:${col[1]}">${col[0]}</span>
+   ${w.done?`<span class="tag" style="color:#D4554B;border-color:#C9BBA3">${md(w.doneAt)} 實現</span>`:""}
+   ${cnt?`<span class="tag">單獨送過 ${cnt} 次</span>`:""}
+   ${w.due?`<span class="tag" style="color:#2E2A27">${w.event?esc(w.event)+" ":""}${md(w.due)}${w.done?"":"・"+esc(dueTxt(w).replace(w.event?w.event+" ":"",""))}</span>`:""}</div>
+   ${w.intent?`<p class="intent">${esc(w.intent)}</p>`:`<p class="hint">還沒寫許願句，按「修改」可以補上。</p>`}
+   <div class="row" style="margin-top:12px">
+     ${inYear()&&!w.done?`<button type="button" class="gold" id="dOnly">只送給這個願望</button>`:""}
+     ${w.done?`<button type="button" id="dUndone">改回還沒實現</button>`:`<button type="button" id="dDone">願望實現了，點亮它</button>`}
+     <button type="button" id="dEdit">修改</button>
+     <button type="button" class="danger ${armed===w.id?"arm":""}" id="dDel">${armed===w.id?"再按一次確定刪除":"刪除"}</button>
+   </div>`;
+}
+$("detail").addEventListener("click",async e=>{
+  const w=wishes.find(x=>x.id===selected);if(!w)return;
+  const b=e.target.closest("button");if(!b)return;
+  if(b.id!=="dDel")armed=null;
+  if(b.id==="dClose"){selected=null}
+  else if(b.id==="dOnly"){target=w.id;selected=null;render();$("stage").scrollIntoView({behavior:"smooth",block:"start"});return}
+  else if(b.id==="dDone"){w.done=true;w.doneAt=todayStr();await put(w)}
+  else if(b.id==="dUndone"){w.done=false;w.doneAt="";await put(w)}
+  else if(b.id==="dEdit"){openForm(w);return}
+  else if(b.id==="dDel"){if(armed!==w.id){armed=w.id;drawDetail();return}armed=null;selected=null;if(target===w.id)target="all";wishes=wishes.filter(x=>x.id!==w.id);await del(w.id)}
+  render();
+});
+
+/* ---------- form ---------- */
+function drawColors(){$("fColors").innerHTML=GEMS.map((g,i)=>`<button type="button" data-c="${i}" class="${i===color?"on":""}" style="background:${g[1]}" aria-label="${g[0]}" title="${g[0]}"></button>`).join("")}
+$("fColors").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;color=+b.dataset.c;drawColors()});
+$("fCat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+function openForm(w){
+  const f=$("form");
+  if(!f.classList.contains("hide")&&editing===(w?w.id:null)){f.classList.add("hide");return}
+  editing=w?w.id:null;
+  $("fTitle").textContent=w?"修改願望":"放進一個新願望";$("fSave").textContent=w?"儲存":"放進盒子";
+  $("fName").value=w?w.name:"";$("fIntent").value=w?w.intent||"":"";
+  $("fCat").value=w?w.cat:CATS[0];$("fYear").value=String(w?w.year:year);
+  $("fWhen").value=w&&w.when?w.when:"year";$("fDate").value=w&&w.due?w.due:"";$("fEvent").value=w&&w.event?w.event:"";whenUI();
+  color=w?w.color:(wishes.length%GEMS.length);drawColors();
+  f.classList.remove("hide");f.scrollIntoView({behavior:"smooth",block:"start"});$("fName").focus({preventScroll:true});
+}
+function whenUI(){const v=$("fWhen").value;
+  $("yearBox").classList.toggle("hide",v!=="year");$("dateBox").classList.toggle("hide",v==="year"||v==="3m");
+  $("eventBox").classList.toggle("hide",v!=="event");$("fDateL").textContent=v==="event"?"活動日期":"希望在哪一天之前";
+  $("fDate").required=v==="date"||v==="event";
+  $("whenHint").textContent=v==="3m"?"從今天起算三個月，到 "+md(addDays(todayStr(),90))+"，會自動放進那一年的盒子。":v==="year"?"":"會依日期放進那一年的盒子，寶石下面會倒數。";
+  if(v==="event")$("fIntent").placeholder="這場活動你希望它怎麼樣？例如：大家都玩得很開心，一切順利";
+  else $("fIntent").placeholder="例如：我感謝身體，每天都充滿力氣"}
+$("fWhen").addEventListener("change",whenUI);
+$("fCancel").addEventListener("click",()=>{$("form").classList.add("hide");editing=null});
+$("form").addEventListener("submit",async e=>{
+  e.preventDefault();const name=$("fName").value.trim();if(!name)return;
+  let w=editing&&wishes.find(x=>x.id===editing);
+  if(!w){w={id:uid(),created:todayStr(),done:false,doneAt:""};wishes.push(w)}
+  const when=$("fWhen").value;let due="",yr=+$("fYear").value,ev="";
+  if(when==="3m")due=w.when==="3m"&&w.due?w.due:addDays(todayStr(),90);
+  else if(when==="date"||when==="event"){due=$("fDate").value;if(!due){$("fDate").focus();return}}
+  if(when==="event")ev=$("fEvent").value.trim();
+  if(due)yr=+due.slice(0,4);
+  Object.assign(w,{name,intent:$("fIntent").value.trim(),cat:$("fCat").value,year:yr,color,when,due,event:ev});
+  year=w.year;editing=null;phase="open";selected=null;
+  $("form").reset();$("form").classList.add("hide");await put(w);render();
+  $("stage").scrollIntoView({behavior:"smooth",block:"start"});
+});
+
+/* ---------- gem taps, years ---------- */
+function pick(id){if(phase!=="open")return;selected=selected===id?null:id;armed=null;render();if(selected)$("detail").scrollIntoView({behavior:"smooth",block:"nearest"})}
+$("box").addEventListener("click",e=>{const g=e.target.closest(".gem[data-id]");if(g)pick(g.dataset.id);else if(phase==="closed"){phase="open";render()}});
+$("box").addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const g=e.target.closest(".gem[data-id]");if(g){e.preventDefault();pick(g.dataset.id)}});
+$("years").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||phase==="sending")return;year=+b.dataset.y;selected=null;target="all";if(phase==="feel")phase="open";render()});
+
+/* ---------- records ---------- */
+function drawRecords(){
+  const rows=[];
+  Object.values(reiki).forEach(r=>{if(r.year===year)(r.s||[]).forEach(s=>rows.push({d:r.d,...s}))});
+  Object.values(oldBless).forEach(b=>{if(b.year===year)(b.days||[]).forEach(d=>{if(!reiki["reiki-"+d])rows.push({d,t:"",min:0,feel:"",to:"all"})})});
+  rows.sort((a,b)=>(a.d+a.t)<(b.d+b.t)?1:-1);
+  $("recEmpty").classList.toggle("hide",rows.length>0);
+  $("recList").innerHTML=rows.slice(0,100).map(r=>{const w=r.to!=="all"&&wishes.find(x=>x.id===r.to);
+    return `<li><time>${md(r.d)} ${esc(r.t)}</time><span><b>${w?"送給「"+esc(w.name)+"」":"送給整個盒子"}</b>${r.min?`　${esc(r.min)} 分`:""}${r.feel?`<br>${esc(r.feel)}`:""}</span></li>`}).join("");
+}
+
+/* ---------- sound (made in the page, no files) ---------- */
+const audio={ctx:null,bus:null,on:false,ritual:false,nodes:[],timers:[]};
+function ensureCtx(){
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch(e){}
+  if(!audio.ctx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;audio.ctx=new C();audio.bus=audio.ctx.createGain();audio.bus.connect(audio.ctx.destination)}
+  if(audio.ctx.state!=="running")audio.ctx.resume().catch(()=>{});return audio.ctx}
+function noiseBuf(c,brown){const n=c.sampleRate*4,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let l=0;
+  for(let i=0;i<n;i++){const w=Math.random()*2-1;if(brown){l=(l+.02*w)/1.02;d[i]=l*3.5}else d[i]=w}return b}
+function bowl(f,when,vol){const c=audio.ctx;if(!c)return;const t=when||c.currentTime;
+  [[1,1],[2.76,.45],[5.4,.22],[8.93,.1]].forEach(([m,a],i)=>{const o=c.createOscillator(),g=c.createGain();o.type="sine";o.frequency.value=f*m;
+    if(i===0){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=4.5;lg.gain.value=1.2;l.connect(lg).connect(o.frequency);l.start(t);l.stop(t+12)}
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*(vol||.22),t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+(i?5:11));
+    o.connect(g).connect(audio.bus);o.start(t);o.stop(t+12)})}
+function chime(){const c=ensureCtx();if(!c)return;audio.bus.gain.cancelScheduledValues(c.currentTime);audio.bus.gain.setValueAtTime(1,c.currentTime);
+  bowl(261.6,c.currentTime+.05,.3);bowl(392,c.currentTime+1.6,.2)}
+function startMusic(kind,ritual){const c=ensureCtx();if(!c||kind==="none")return;stopMusic(0);
+  audio.on=true;audio.ritual=ritual;const t=c.currentTime,bus=audio.bus;
+  bus.gain.cancelScheduledValues(t);bus.gain.setValueAtTime(0,t);bus.gain.linearRampToValueAtTime(1,t+3);
+  const keep=n=>{audio.nodes.push(n);return n};
+  if(kind==="pad"||kind==="padbowl"){const f=keep(c.createBiquadFilter());f.type="lowpass";f.frequency.value=900;const g=keep(c.createGain());g.gain.value=.07;f.connect(g).connect(bus);
+    [110,164.8,220,277.2,329.6].forEach((hz,i)=>{[-3,3].forEach(dt=>{const o=keep(c.createOscillator());o.type=i%2?"triangle":"sine";o.frequency.value=hz;o.detune.value=dt;const og=keep(c.createGain());og.gain.value=i<3?.5:.22;o.connect(og).connect(f);o.start()})});
+    const l=keep(c.createOscillator()),lg=keep(c.createGain());l.frequency.value=.07;lg.gain.value=.03;l.connect(lg).connect(g.gain);l.start()}
+  if(kind==="rain"||kind==="ocean"){const s=keep(c.createBufferSource());s.buffer=noiseBuf(c,kind==="ocean");s.loop=true;const f=keep(c.createBiquadFilter()),g=keep(c.createGain());
+    if(kind==="rain"){f.type="bandpass";f.frequency.value=2500;f.Q.value=.5;g.gain.value=.25}
+    else{f.type="lowpass";f.frequency.value=700;g.gain.value=.35;const l=keep(c.createOscillator()),lg=keep(c.createGain());l.frequency.value=1/9;lg.gain.value=.25;l.connect(lg).connect(g.gain);l.start()}
+    s.connect(f).connect(g).connect(bus);s.start()}
+  if(kind==="bowl"||kind==="padbowl"){const notes=[196,220,261.6,293.7,329.6];let i=0;
+    const hit=()=>{if(c.state==="running")bowl(notes[i++%notes.length],0,kind==="bowl"?.24:.16)};hit();audio.timers.push(setInterval(hit,kind==="bowl"?9000:14000))}
+}
+function stopMusic(fade){const c=audio.ctx;audio.timers.forEach(clearInterval);audio.timers=[];const old=audio.nodes;audio.nodes=[];audio.on=false;audio.ritual=false;
+  if(!c)return;const t=c.currentTime;
+  if(fade){audio.bus.gain.cancelScheduledValues(t);audio.bus.gain.setValueAtTime(audio.bus.gain.value,t);audio.bus.gain.linearRampToValueAtTime(0,t+fade)}
+  setTimeout(()=>old.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}),(fade||0)*1000+50)}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&phase==="sending"){if(audio.ctx)audio.ctx.resume().catch(()=>{});runTick();if(!wl)keepAwake(true)}});
+
+function drawHabit(){
+  const t=todayStr(),set=new Set();Object.values(reiki).forEach(r=>{if(r.s&&r.s.length)set.add(r.d)});
+  Object.values(oldBless).forEach(b=>(b.days||[]).forEach(d=>set.add(d)));
+  let h="";for(let i=29;i>=0;i--){const d=addDays(t,-i);h+=`<i class="${set.has(d)?"on":""} ${i===0?"today":""}" title="${md(d)}"></i>`}
+  $("habit").innerHTML=h;
+  let n=0,d=t;if(!set.has(d))d=addDays(d,-1);while(set.has(d)){n++;d=addDays(d,-1)}
+  const c=[...set].filter(x=>dnum(x)>dnum(t)-30).length;
+  $("streakTxt").textContent=(n?`連續 ${n} 天・`:"")+`30 天裡送了 ${c} 天`;
+}
+function render(){drawHabit();drawYears();drawCount();drawBox();drawRitual();drawDetail();drawRecords()}
+
+/* ---------- boot：登入 ---------- */
+const G=["gCode","gLogin","gFirst","gRecover","gRcShow"];
+function show(id){G.forEach(x=>$(x).classList.toggle("hide",x!==id));$("gWait").classList.add("hide")}
+function wait(t){G.forEach(x=>$(x).classList.add("hide"));$("gWait").textContent=t||"讀取中…";$("gWait").classList.remove("hide")}
+function busy(f,on){f.querySelectorAll("button,input").forEach(e=>e.disabled=on)}
+const qs=new URLSearchParams(location.search);
+let code=(qs.get("u")||"").toLowerCase().trim();
+if(!code)try{code=localStorage.getItem("wish-last")||""}catch(e){}
+function setCode(c){code=c;S.code=c;try{localStorage.setItem("wish-last",c)}catch(e){}
+  if((qs.get("u")||"")!==c)history.replaceState(null,"","?u="+encodeURIComponent(c));
+  ["gUser","gUser2","aUser"].forEach(i=>$(i).value=c)}
+async function enter(r){                 // 解開鑰匙後進入盒子
+  S.ver=r.ver||0;useState(r.blob?await decryptBlob(r.blob):{});loaded=true;
+  $("gate").classList.add("hide");$("app").classList.remove("hide");$("ywrap").classList.remove("hide");
+  $("acctInfo").textContent="盒子代號："+S.code+(r.hasR===false?"。還沒有救援碼，建議按「產生新的救援碼」收一組。":"。願望在這台手機上加密後才送出，伺服器和馬克都只看到亂碼。");
+  setStatus("已打開 ✓");render();
+}
+async function boot(){
+  if(!code){show("gCode");return}
+  setCode(code);wait("打開盒子中…");
+  let rem=null;try{rem=JSON.parse(localStorage.getItem(remKey(code))||"null")}catch(e){}
+  if(rem&&rem.auth&&rem.k){
+    const r=await api({a:"load",code,auth:rem.auth});
+    if(r.ok){S.auth=rem.auth;S.rawK=unb64(rem.k);S.K=await impK(S.rawK);try{await enter(r);return}catch(e){}}
+    if(!r.net)forget();
+  }
+  const i=await api({a:"info",code});
+  if(!i.ok){if(i.net){$("gWait").textContent=i.msg;setTimeout(boot,5000);return}$("gCodeIn").value=code;show("gCode");pwAlert(i.none?"找不到這個盒子代號，請確認後再輸入一次。":i.msg);return}
+  S.name=i.name||"";$("gHello").textContent=(S.name?S.name+"，":"")+"歡迎回來";
+  show(i.state==="pending"?"gFirst":"gLogin");
+}
+$("gCode").addEventListener("submit",e=>{e.preventDefault();const c=$("gCodeIn").value.toLowerCase().trim();if(!c)return;code=c;boot()});
+$("gOther").addEventListener("click",()=>{$("gCodeIn").value="";show("gCode")});
+$("gForgot").addEventListener("click",()=>show("gRecover"));
+$("gBack").addEventListener("click",()=>show("gLogin"));
+$("gLogin").addEventListener("submit",async e=>{e.preventDefault();const f=e.target,pw=$("gPw").value;$("gLoginErr").textContent="";
+  busy(f,true);$("gLoginErr").textContent="解鎖中…（要幾秒鐘）";
+  try{
+    const i=await api({a:"info",code});if(!i.ok){$("gLoginErr").textContent=i.msg;return}
+    const d=await derive(pw,i.salt);const r=await api({a:"load",code,auth:d.auth});
+    if(!r.ok){$("gLoginErr").textContent="";if(r.bad)pwAlert("密碼不對，請確認後再輸入一次。");else $("gLoginErr").textContent=r.msg;return}
+    S.auth=d.auth;S.rawK=await open_(d.kek,r.wrap);S.K=await impK(S.rawK);remember($("gRem").checked);$("gPw").value="";await enter(r);
+  }catch(x){$("gLoginErr").textContent="打不開，請再試一次"}finally{busy(f,false)}
+});
+function pwPair(a,b,err){const p=$(a).value;if(p.length<8){$(err).textContent="新密碼至少 8 個字";return null}if(p!==$(b).value){$(err).textContent="兩次輸入的新密碼不一樣";return null}return p}
+let afterRc=null;
+function showRc(rc,then){$("gRcCode").textContent=rc;afterRc=then;show("gRcShow")}
+$("gRcOk").addEventListener("click",()=>{const f=afterRc;afterRc=null;if(f)f()});
+$("gFirst").addEventListener("submit",async e=>{e.preventDefault();const f=e.target;$("gFirstErr").textContent="";
+  const temp=$("gTemp").value,pw=pwPair("gNew1","gNew2","gFirstErr");if(!pw)return;
+  if(pw===temp){$("gFirstErr").textContent="新密碼不能跟預設密碼一樣";return}
+  busy(f,true);$("gFirstErr").textContent="設定中…（要幾秒鐘）";
+  try{
+    const chk=await api({a:"first",code,temp});
+    if(!chk.ok){$("gFirstErr").textContent="";if(chk.bad)pwAlert("預設密碼不對，請確認後再輸入一次。");else $("gFirstErr").textContent=chk.msg;return}
+    const rawK=rnd(32),K=await impK(rawK),L=await lockWith(pw,rawK);
+    const rc=newRc(),R=await lockWith(normRc(rc),rawK);
+    S.K=K;S.rawK=rawK;S.auth=L.auth;useState({});
+    const blob=await encryptState();
+    const r=await api({a:"first",code,temp,salt:L.salt,verifier:L.verifier,wrap:L.wrap,rsalt:R.salt,rverifier:R.verifier,rwrap:R.wrap,blob});
+    if(!r.ok){$("gFirstErr").textContent=r.msg||"沒設定成功，請再試一次";return}
+    remember($("gRem2").checked);f.reset();$("gFirstErr").textContent="";
+    showRc(rc,()=>enter({ver:r.ver,blob,hasR:true}));
+  }catch(x){$("gFirstErr").textContent="沒設定成功，請再試一次"}finally{busy(f,false)}
+});
+$("gRecover").addEventListener("submit",async e=>{e.preventDefault();const f=e.target;$("gRecErr").textContent="";
+  const pw=pwPair("gRn1","gRn2","gRecErr");if(!pw)return;
+  busy(f,true);$("gRecErr").textContent="找回中…（要幾秒鐘）";
+  try{
+    const i=await api({a:"rinfo",code});if(!i.ok){$("gRecErr").textContent=i.msg;return}
+    const d=await derive(normRc($("gRc").value),i.rsalt);
+    const r=await api({a:"recover",code,rauth:d.auth});
+    if(!r.ok){$("gRecErr").textContent="";if(r.bad)pwAlert("救援碼不對，請確認後再輸入一次。");else $("gRecErr").textContent=r.msg;return}
+    const rawK=await open_(d.kek,r.rwrap),L=await lockWith(pw,rawK);
+    const r2=await api({a:"rreset",code,rauth:d.auth,salt:L.salt,verifier:L.verifier,wrap:L.wrap});
+    if(!r2.ok){$("gRecErr").textContent=r2.msg;return}
+    S.rawK=rawK;S.K=await impK(rawK);S.auth=L.auth;f.reset();
+    const r3=await api({a:"load",code,auth:L.auth});if(!r3.ok){$("gRecErr").textContent=r3.msg;return}
+    remember(true);await enter(r3);setStatus("找回來了 ✓ 新密碼已經生效");
+  }catch(x){$("gRecErr").textContent="打不開，請確認救援碼"}finally{busy(f,false)}
+});
+/* 我的盒子：換密碼、救援碼、登出 */
+$("aPass").addEventListener("click",()=>{const h=$("aPassForm").classList.toggle("hide");$("aRcBox").classList.add("hide");if(!h)$("aOld").focus()});
+$("aPassX").addEventListener("click",()=>{$("aPassForm").reset();$("aPassForm").classList.add("hide")});
+$("aPassForm").addEventListener("submit",async e=>{e.preventDefault();const f=e.target;
+  const p=$("aN1").value;if(p.length<8){setStatus("新密碼至少 8 個字");return}if(p!==$("aN2").value){setStatus("兩次輸入的新密碼不一樣");return}
+  busy(f,true);setStatus("換密碼中…");
+  try{
+    const i=await api({a:"info",code});const d=await derive($("aOld").value,i.salt);
+    if(d.auth!==S.auth){pwAlert("現在的密碼不對，請確認後再輸入一次。");setStatus("");return}
+    const L=await lockWith(p,S.rawK);const r=await api({a:"repass",code,auth:S.auth,salt:L.salt,verifier:L.verifier,wrap:L.wrap});
+    if(!r.ok){setStatus(r.msg);return}
+    S.auth=L.auth;if(localStorage.getItem(remKey(code)))remember(true);f.reset();f.classList.add("hide");setStatus("密碼換好了 ✓ 下次用新密碼");
+  }catch(x){setStatus("沒換成功，請再試一次")}finally{busy(f,false)}
+});
+let rcArm=false;
+$("aRc").addEventListener("click",async()=>{
+  if(!$("aRcBox").classList.contains("hide")){$("aRcBox").classList.add("hide");return}
+  if(!rcArm){rcArm=true;$("aRc").textContent="再按一次確定（舊救援碼會失效）";$("aRc").classList.add("danger","arm");setTimeout(()=>{rcArm=false;$("aRc").textContent="產生新的救援碼";$("aRc").classList.remove("danger","arm")},4000);return}
+  rcArm=false;$("aRc").textContent="產生新的救援碼";$("aRc").classList.remove("danger","arm");$("aPassForm").classList.add("hide");
+  const rc=newRc(),R=await lockWith(normRc(rc),S.rawK);
+  const r=await api({a:"setr",code,auth:S.auth,rsalt:R.salt,rverifier:R.verifier,rwrap:R.wrap});
+  if(!r.ok){setStatus(r.msg);return}
+  $("aRcCode").textContent=rc;$("aRcBox").classList.remove("hide");$("acctInfo").textContent="盒子代號："+S.code+"。願望在這台手機上加密後才送出，伺服器和馬克都只看到亂碼。";
+});
+$("aRcOk").addEventListener("click",()=>{$("aRcCode").textContent="";$("aRcBox").classList.add("hide")});
+let outArm=false;
+$("aOut").addEventListener("click",()=>{if(!outArm){outArm=true;$("aOut").textContent="再按一次登出";setTimeout(()=>{outArm=false;$("aOut").textContent="登出這台手機"},4000);return}
+  clearTimeout(saveT);const go=()=>{forget();location.reload()};if(dirty)flush().then(go);else go()});
+/* 從別的手機改過：回到畫面時重新讀 */
+document.addEventListener("visibilitychange",async()=>{
+  if(document.visibilityState!=="visible"||!S.K||phase==="sending"||dirty||saving)return;
+  const r=await api({a:"load",code,auth:S.auth});
+  if(r.ok&&r.ver!==S.ver){S.ver=r.ver;useState(await decryptBlob(r.blob));render()}
+});
+addEventListener("online",()=>{if(dirty)flush()});
+addEventListener("pagehide",()=>{if(dirty)flush()});
+addEventListener("resize",()=>{clearTimeout(window._rz);window._rz=setTimeout(drawBox,150)});
+boot();
+
+setInterval(()=>{if(phase!=="sending")drawCount()},60000);
+}
+</script>
+</body>
+</html>

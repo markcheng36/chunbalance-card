@@ -972,6 +972,90 @@ async function trainRun(db, b) {
   return { ok: false, msg: '不支援的動作' };
 }
 
+// ===== 願望珠寶盒（/wish）=====
+// 願望內容在使用者手機上先用他「自己設的密碼」加密（AES-GCM），這裡只存亂碼、鹽和驗證用的雜湊，看不到內容。
+// 流程：馬克在 /wish/admin.html 開一個盒子並給一組預設密碼 → 對方第一次用預設密碼登入，一定要先換成自己的密碼才能放願望。
+// 預設密碼只用來「開門換密碼」，不參與加密，所以知道預設密碼的人（包括馬克）也解不開內容。不開放自己註冊。
+const WCODE = /^[a-z0-9][a-z0-9-]{1,30}$/;
+const WMAX = 900000;
+const wTmp = (code, pw) => sha256hex('wish-tmp:' + code + ':' + s_(pw));
+async function wBox(db, code) { return await db.prepare('SELECT * FROM wish_box WHERE code=?').bind(code).first(); }
+async function wFail(db, code, n) { await db.prepare('UPDATE wish_box SET fail=?, failat=? WHERE code=?').bind(n, Date.now(), code).run(); }
+async function wCheck(db, box, hash) {                // 錯 8 次鎖 15 分鐘
+  if ((box.fail || 0) >= 8 && Date.now() - (box.failat || 0) < 15 * 60e3) return { ok: false, msg: '密碼錯太多次，請 15 分鐘後再試' };
+  if (!hash) { await wFail(db, box.code, (box.fail || 0) + 1); return { ok: false, msg: '密碼不對', bad: 1 }; }
+  if (box.fail) await wFail(db, box.code, 0);
+  return { ok: true };
+}
+async function wAuth(db, box, auth, field) { return wCheck(db, box, !!(auth && box[field] && (await sha256hex(s_(auth))) === box[field])); }
+const wPub = b => ({ salt: b.salt, wrap: b.wrap, blob: b.blob, ver: b.ver, at: b.at, hasR: !!b.rverifier });
+const wNeed = (b, ks) => ks.every(k => s_(b[k]));
+async function wishRun(db, b) {
+  const a = s_(b.a), code = s_(b.code).toLowerCase().trim(), t = now_();
+  if (a === 'adm') {                                   // 馬克：開盒子、重設、刪除、看清單（看不到內容）
+    const adm = await member(db, ADMIN);
+    if (!adm || !b.pw || s_(b.pw) !== adm.pass) return { ok: false, msg: '密碼不對', bad: 1 };
+    const op = s_(b.op);
+    if (op === 'add' || op === 'reset') {
+      if (!WCODE.test(code)) return { ok: false, msg: '代號只能用英文小寫、數字、-（2～31 字）' };
+      if (s_(b.temp).length < 6) return { ok: false, msg: '預設密碼至少 6 個字' };
+      const bx = await wBox(db, code);
+      if (op === 'add' && bx) return { ok: false, msg: '這個代號已經有盒子了' };
+      if (op === 'reset' && !bx) return { ok: false, msg: '找不到這個盒子' };
+      const tmp = await wTmp(code, b.temp);
+      if (op === 'add') await db.prepare('INSERT INTO wish_box(code,name,tmp,ver,created,at,fail,failat) VALUES(?,?,?,0,?,?,0,0)').bind(code, s_(b.name).slice(0, 40), tmp, t, t).run();
+      else await db.prepare('UPDATE wish_box SET tmp=?, salt=NULL, verifier=NULL, wrap=NULL, rsalt=NULL, rverifier=NULL, rwrap=NULL, blob=NULL, ver=0, at=?, fail=0, failat=0 WHERE code=?').bind(tmp, t, code).run();
+    }
+    if (op === 'del') await db.prepare('DELETE FROM wish_box WHERE code=?').bind(code).run();
+    const rows = (await db.prepare('SELECT code, name, created, at, verifier, rverifier FROM wish_box ORDER BY created').all()).results || [];
+    return { ok: true, list: rows.map(x => ({ code: x.code, name: x.name || '', created: x.created, last: x.at, state: x.verifier ? 'active' : 'pending', hasR: !!x.rverifier })) };
+  }
+  if (!WCODE.test(code)) return { ok: false, msg: '找不到這個盒子' };
+  const box = await wBox(db, code);
+  if (!box) return { ok: false, msg: '找不到這個盒子', none: 1 };
+  const active = !!box.verifier;
+  if (a === 'info') return { ok: true, state: active ? 'active' : 'pending', salt: active ? box.salt : '', name: box.name || '' };
+  if (a === 'first') {                                 // 第一次：預設密碼 → 換成自己的密碼
+    if (active) return { ok: false, msg: '這個盒子已經設好密碼了，請用你自己的密碼登入' };
+    const r = await wCheck(db, box, !!(b.temp && (await wTmp(code, b.temp)) === box.tmp)); if (!r.ok) return r;
+    if (!b.salt && !b.verifier) return { ok: true };   // 只驗證預設密碼
+    if (!wNeed(b, ['salt', 'verifier', 'wrap', 'blob'])) return { ok: false, msg: '資料不完整' };
+    if (s_(b.blob).length > WMAX) return { ok: false, msg: '內容太大' };
+    const hr = wNeed(b, ['rsalt', 'rverifier', 'rwrap']);
+    await db.prepare('UPDATE wish_box SET tmp=NULL, salt=?, verifier=?, wrap=?, rsalt=?, rverifier=?, rwrap=?, blob=?, ver=1, at=? WHERE code=?')
+      .bind(s_(b.salt), s_(b.verifier), s_(b.wrap), hr ? s_(b.rsalt) : null, hr ? s_(b.rverifier) : null, hr ? s_(b.rwrap) : null, s_(b.blob), t, code).run();
+    return { ok: true, ver: 1 };
+  }
+  if (!active) return { ok: false, msg: '這個盒子還沒設定，請先用預設密碼登入', pending: 1 };
+  if (a === 'rinfo') return box.rverifier ? { ok: true, rsalt: box.rsalt } : { ok: false, msg: '這個盒子沒有救援碼，請找馬克重設' };
+  if (a === 'recover' || a === 'rreset') {             // 用救援碼：拿回鑰匙 → 設新密碼
+    const r = await wAuth(db, box, b.rauth, 'rverifier'); if (!r.ok) return r;
+    if (a === 'recover') return { ok: true, rwrap: box.rwrap };
+    if (!wNeed(b, ['salt', 'verifier', 'wrap'])) return { ok: false, msg: '資料不完整' };
+    await db.prepare('UPDATE wish_box SET salt=?, verifier=?, wrap=?, at=? WHERE code=?').bind(s_(b.salt), s_(b.verifier), s_(b.wrap), t, code).run();
+    return { ok: true };
+  }
+  const r = await wAuth(db, box, b.auth, 'verifier'); if (!r.ok) return r;
+  if (a === 'load') return { ok: true, ...wPub(box) };
+  if (a === 'save') {
+    if (!s_(b.blob) || s_(b.blob).length > WMAX) return { ok: false, msg: '內容太大' };
+    const res = await db.prepare('UPDATE wish_box SET blob=?, ver=ver+1, at=? WHERE code=? AND ver=?').bind(s_(b.blob), t, code, +b.ver || 0).run();
+    if (!res.meta || !res.meta.changes) { const cur = await wBox(db, code); return { ok: false, conflict: true, ...wPub(cur) }; }
+    return { ok: true, ver: (+b.ver || 0) + 1, at: t };
+  }
+  if (a === 'repass') {
+    if (!wNeed(b, ['salt', 'verifier', 'wrap'])) return { ok: false, msg: '資料不完整' };
+    await db.prepare('UPDATE wish_box SET salt=?, verifier=?, wrap=?, at=? WHERE code=?').bind(s_(b.salt), s_(b.verifier), s_(b.wrap), t, code).run();
+    return { ok: true };
+  }
+  if (a === 'setr') {                                  // 補發／換一組救援碼
+    if (!wNeed(b, ['rsalt', 'rverifier', 'rwrap'])) return { ok: false, msg: '資料不完整' };
+    await db.prepare('UPDATE wish_box SET rsalt=?, rverifier=?, rwrap=?, at=? WHERE code=?').bind(s_(b.rsalt), s_(b.rverifier), s_(b.rwrap), t, code).run();
+    return { ok: true };
+  }
+  return { ok: false, msg: '不支援的動作' };
+}
+
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
@@ -992,6 +1076,7 @@ export default {
         const b = J(await req.text(), null);
         return out(b ? await trainRun(env.DB, b) : { ok: false, msg: '資料格式不對' });
       }
+      if (path === '/wish') { if (req.method !== 'POST') return out({ ok: true, msg: '願望珠寶盒後台運作中' }); const b = J(await req.text(), null); return out(b ? await wishRun(env.DB, b) : { ok: false, msg: '資料格式不對' }); }
       if (path === '/vote') {
         if (req.method === 'GET') { const q = Object.fromEntries(new URL(req.url).searchParams); return out(q.a === 'poll' || q.a === 'find' || q.a === 'img' ? await voteRun(env.DB, q) : { ok: true, msg: '活動投票後台運作中' }); }
         const b = J(await req.text(), null);
