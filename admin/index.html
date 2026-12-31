@@ -93,7 +93,8 @@ var GROUPS = [
       ["🙋", "客人預約頁", "傳給客人自己選時段", "/book.html", []],
       ["🔄", "行事曆同步確認", "iPhone 捷徑送來的行事曆變動，在這裡確認", "/book-admin.html#sync", ["密碼"]],
       ["📊", "預約試算表（備份資料）", "", "https://docs.google.com/spreadsheets/d/1UjkJo-Rpv-0elWM8GnCdkIG67Owb5p4hzWX5BLlOK_Q/edit", ["Google 試算表"]],
-      ["📅", "預約後台（舊預覽版）", "當初的示意畫面，不會存資料", "/book-admin-preview.html", ["舊版"]]
+      ["📅", "預約後台（舊預覽版）", "當初的示意畫面，不會存資料", "/book-admin-preview.html", ["舊版"]],
+      ["🙋", "客人預約頁（舊預覽版）", "當初的示意畫面，不會存資料", "/book-preview.html", ["舊版"]]
     ]],
     ["🏋️", "訓練與調整記錄", "後台：學生名單、誰還沒填、記上課重量和調身體、複製提醒和專屬連結、你自己的記錄", "/train/admin.html", ["密碼"], [
       ["📒", "學生的記錄頁", "每位學生有自己的連結 ?k=…，從後台複製", "/train/", ["要專屬連結"]],
@@ -114,7 +115,8 @@ var GROUPS = [
     ]],
     ["🤝", "LINE 滿版名片（BNI 版）", "分享連結：在 LINE 裡打開，傳給 BNI 夥伴", "https://liff.line.me/2013001793-35YXoAR5?c=chunbalance-bni", ["LINE"], [
       ["🖼", "滿版名片頁（BNI 版）", "", "/share-bni-full.html", []],
-      ["🗂", "舊版多頁名片（BNI 版）", "", "/share-bni.html", []]
+      ["🗂", "舊版多頁名片（BNI 版）", "", "/share-bni.html", []],
+      ["🌐", "網頁名片（BNI 版）", "網頁版電子名片的 BNI 版，舊的，目前沒有地方連過來", "/bni.html", ["舊版"]]
     ]],
     ["📄", "GAINS 個人網頁", "BNI 專用，官網不連過來；內容在「個人版 → 我的個人版首頁」修改", "/gains.html", [], [
       ["❓", "你有多認識馬克？", "BNI 專用小測驗（GAINS 頁有連過去）", "/quiz.html", []]
@@ -141,7 +143,9 @@ var GROUPS = [
       ["📣", "個人版 介紹頁", "給 BNI 會員看的名片＋GAINS＋AI 代邀介紹＋價格", "/helper/me/", []],
       ["📖", "說明：個人版工具網站", "給開通個人版的會員", "/guide/personal.html", []],
       ["📖", "說明：GAINS 網頁", "給開通 GAINS 的會員", "/guide/gains.html", []],
-      ["📖", "說明：AI 代邀", "給開通 AI 代邀的會員", "/guide/aiinvite.html", []]
+      ["📖", "說明：AI 代邀", "給開通 AI 代邀的會員", "/guide/aiinvite.html", []],
+      ["📄", "會員的 GAINS 網頁", "每位會員網址換 ?u=代號（這裡用馬克的當例子）", "/g/?u=chunbalance", []],
+      ["💬", "會員的 AI 代邀頁", "每位會員網址換 ?u=代號（這裡用馬克的當例子）", "/ai-invite/p.html?u=chunbalance", []]
     ]],
     ["🏠", "我的個人版首頁", "馬克自己的名片、GAINS、AI 代邀入口", "/me/?u=chunbalance", [], [
       ["📝", "修改我的 GAINS", "改完 chunbalance.com/gains.html 就會更新", "/me/gains-edit.html?u=chunbalance", ["密碼"]],
@@ -174,8 +178,8 @@ var GROUPS = [
       ["✉", "說明：週會邀請函", "給負責宣傳的領導人", "/guide/invite.html", []]
     ]]
   ]},
-  {"id":"vote","short":"活動投票","name":"活動投票","icon":"🗳","note":"春酒表演票選等・代號空白＋密碼看全部場次", "items": [
-    ["⚙️", "活動投票設定（chunbalance.com/vote）", "開新場次、表演組、報名表、報到名單、投影片連結、投票紀錄下載；每場的所有網址都在這裡複製", "/vote/", ["密碼"], [
+  {"id":"vote","short":"活動投票","name":"活動投票","icon":"🗳","note":"春酒表演票選等・設定頁代號空白＋密碼看全部場次", "items": [
+    ["⚙️", "活動投票設定", "開新場次、表演組、報名表、報到名單、投影片連結、投票紀錄下載；每場的所有網址都在這裡複製", "/vote/setting.html", ["密碼"], [
       ["🗳", "投票頁", "網址要加場次代號 ?p=…，從設定頁複製最方便", "/vote/", ["要場次代號"]],
       ["📝", "報名表", "網址要加場次代號 ?p=…，從設定頁複製最方便", "/vote/signup.html", ["要場次代號"]],
       ["📺", "大螢幕／主持人", "網址要加場次代號 ?p=…，從設定頁複製最方便", "/vote/screen.html", ["要場次代號"]],
