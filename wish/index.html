@@ -337,7 +337,7 @@ async function api(o){
 }
 let S={code:"",auth:"",K:null,rawK:null,ver:0,name:""},gone={},prefs={},saving=false,dirty=false,saveT=null;
 const remKey=c=>"wish-rem-"+c;
-const REIKI_URL="";              // 靈氣介紹頁做好後填 "/reiki/"
+const REIKI_URL="/reiki/";        // 靈氣介紹頁
 const TX={reiki:{send:"送出靈氣",did:"天送過靈氣",intent:"送靈氣時默念",rec:"送靈氣的紀錄",today:"今天已經送過靈氣了",done:"靈氣送出去了",once:"送一次靈氣",doing:"送",only:"準備只送給",hintAll:"會送給整個盒子；點一顆寶石可以看許願句，或只送給它",back:"改回送給整個盒子",onlyBtn:"只送給這個願望"},
   med:{send:"開始顯化冥想",did:"天做過冥想",intent:"冥想時默念",rec:"顯化冥想紀錄",today:"今天已經冥想過了",done:"冥想完成了",once:"做一次顯化冥想",doing:"冥想",only:"這次只想著",hintAll:"會看著整個盒子一起冥想；點一顆寶石可以看許願句，或只想著它",back:"改回看整個盒子",onlyBtn:"這次只想著這個願望"}};
 const T=k=>TX[prefs.reiki?"reiki":"med"][k];
