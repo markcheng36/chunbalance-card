@@ -154,6 +154,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
     <input type="password" id="gNew1" autocomplete="new-password" minlength="8" required>
     <label for="gNew2">新密碼再輸入一次</label>
     <input type="password" id="gNew2" autocomplete="new-password" minlength="8" required>
+    <label class="chk"><input type="checkbox" id="gReiki"> 我有學過靈氣（把「顯化冥想」換成「送出靈氣」）</label>
     <label class="chk"><input type="checkbox" id="gRem2" checked> 這是我自己的手機，記住我</label>
     <div class="row"><button class="gold" type="submit">設定好，打開盒子</button></div>
     <p class="err" id="gFirstErr"></p>
@@ -199,10 +200,11 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
 </div>
 
 <div class="controls" id="ctlMain"></div>
+<p class="hint hide" id="reikiLink" style="text-align:center;margin:6px 0 0"><a id="reikiA" style="color:var(--olive2)">想讓願望多一份能量？認識靈氣 →</a></p>
 <div class="setup hide" id="setup">
   <span class="hint">這次想送多久</span>
   <div class="lens" id="lens"></div>
-  <span class="hint">配樂（按「送出靈氣」才會開始出聲）</span>
+  <span class="hint">配樂（按「<span data-t="send">開始顯化冥想</span>」才會開始出聲）</span>
   <div class="lens" id="music"></div>
 </div>
 <form class="panel hide" id="feelBox">
@@ -212,13 +214,13 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
 
 <div class="stats">
   <div class="stat"><b id="sN">0</b><span>顆願望</span></div>
-  <div class="stat"><b id="sDays">0</b><span>天送過靈氣</span></div>
+  <div class="stat"><b id="sDays">0</b><span data-t="did">天做過冥想</span></div>
   <div class="stat"><b id="sDone">0</b><span>顆已點亮</span></div>
 </div>
 
 <section class="panel">
   <div class="row" style="justify-content:space-between"><h2>最近 30 天</h2><span class="hint" id="streakTxt"></span></div>
-  <div class="habit" id="habit" aria-label="最近 30 天送靈氣的日子"></div>
+  <div class="habit" id="habit" aria-label="最近 30 天的紀錄"></div>
 </section>
 
 <section class="panel hide" id="detail"></section>
@@ -228,7 +230,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
   <p class="hint">想到一個放一個就好，隨時都能再加。</p>
   <label for="fName">願望（用肯定句、現在式寫）</label>
   <input id="fName" required maxlength="60" placeholder="例如：身體每天都輕鬆有力">
-  <label for="fIntent">許願句（送靈氣時默念）</label>
+  <label for="fIntent">許願句（<span data-t="intent">冥想時默念</span>）</label>
   <textarea id="fIntent" maxlength="200" placeholder="例如：我感謝身體，每天都充滿力氣"></textarea>
   <div class="grid2">
     <div><label for="fWhen">什麼時候</label><select id="fWhen">
@@ -248,8 +250,8 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
 </form>
 
 <section class="panel">
-  <h2 id="recTitle">送靈氣的紀錄</h2>
-  <p class="hint" id="recEmpty">還沒有紀錄。打開盒子、送一次靈氣，就會留在這裡。</p>
+  <h2 id="recTitle">紀錄</h2>
+  <p class="hint" id="recEmpty">還沒有紀錄。打開盒子、<span data-t="once">做一次顯化冥想</span>，就會留在這裡。</p>
   <ul class="log" id="recList"></ul>
 </section>
 
@@ -257,8 +259,10 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
 <section class="panel acct" id="acct">
   <h2>我的盒子</h2>
   <p class="hint" id="acctInfo"></p>
+  <p class="hint">有學過靈氣的話，打開「我會靈氣」，「開始顯化冥想」就會變成「送出靈氣」。</p>
   <div class="row">
     <button type="button" id="aPass">換密碼</button>
+    <button type="button" id="aReiki"></button>
     <button type="button" id="aRc">產生新的救援碼</button>
     <button type="button" class="ghost" id="aOut">登出這台手機</button>
   </div>
@@ -331,16 +335,25 @@ async function api(o){
   let r;try{r=await fetch(API,{method:"POST",headers:{"Content-Type":"text/plain"},body:JSON.stringify(o)})}catch(e){return {ok:false,net:1,msg:"連不上網路，請稍後再試"}}
   try{return await r.json()}catch(e){return {ok:false,net:1,msg:"伺服器沒有回應，請稍後再試"}}
 }
-let S={code:"",auth:"",K:null,rawK:null,ver:0,name:""},gone={},saving=false,dirty=false,saveT=null;
+let S={code:"",auth:"",K:null,rawK:null,ver:0,name:""},gone={},prefs={},saving=false,dirty=false,saveT=null;
 const remKey=c=>"wish-rem-"+c;
-function stateObj(){return {v:1,wishes,reiki,bless:oldBless,gone}}
-function useState(o){wishes=(o.wishes||[]).sort((a,b)=>(a.created||"")<(b.created||"")?-1:1);reiki=o.reiki||{};oldBless=o.bless||{};gone=o.gone||{}}
+const REIKI_URL="";              // 靈氣介紹頁做好後填 "/reiki/"
+const TX={reiki:{send:"送出靈氣",did:"天送過靈氣",intent:"送靈氣時默念",rec:"送靈氣的紀錄",today:"今天已經送過靈氣了",done:"靈氣送出去了",once:"送一次靈氣",doing:"送",only:"準備只送給",hintAll:"會送給整個盒子；點一顆寶石可以看許願句，或只送給它",back:"改回送給整個盒子",onlyBtn:"只送給這個願望"},
+  med:{send:"開始顯化冥想",did:"天做過冥想",intent:"冥想時默念",rec:"顯化冥想紀錄",today:"今天已經冥想過了",done:"冥想完成了",once:"做一次顯化冥想",doing:"冥想",only:"這次只想著",hintAll:"會看著整個盒子一起冥想；點一顆寶石可以看許願句，或只想著它",back:"改回看整個盒子",onlyBtn:"這次只想著這個願望"}};
+const T=k=>TX[prefs.reiki?"reiki":"med"][k];
+const W=()=>prefs.reiki?"靈氣":"冥想";
+const GUIDE=["看著你的願望，慢慢吸氣、吐氣","想像它已經實現了：你在哪裡？身邊有誰？","感受那一刻的心情，讓它多停留一下","把這份感覺留在身體裡","說聲謝謝，謝謝這個願望"];
+function applyWords(){document.querySelectorAll("[data-t]").forEach(e=>e.textContent=T(e.dataset.t));
+  const b=$("aReiki");if(b){b.textContent=prefs.reiki?"我會靈氣：開（按一下關掉）":"我會靈氣：關（按一下打開）";b.classList.toggle("on",!!prefs.reiki)}
+  const l=$("reikiLink");if(l){l.classList.toggle("hide",!!prefs.reiki||!REIKI_URL||!(phase==="open"||phase==="feel"));$("reikiA").href=REIKI_URL||"#"}}
+function stateObj(){return {v:1,wishes,reiki,bless:oldBless,gone,prefs}}
+function useState(o){wishes=(o.wishes||[]).sort((a,b)=>(a.created||"")<(b.created||"")?-1:1);reiki=o.reiki||{};oldBless=o.bless||{};gone=o.gone||{};prefs=o.prefs||{};applyWords()}
 function merge(a,b){                   // 兩台手機同時改：願望看最後更新時間，送靈氣紀錄合在一起
   const g={...(a.gone||{}),...(b.gone||{})},m={};
   [...(b.wishes||[]),...(a.wishes||[])].forEach(w=>{if(g[w.id])return;const o=m[w.id];if(!o||(w.u||0)>=(o.u||0))m[w.id]=w});
   const rk=JSON.parse(JSON.stringify(b.reiki||{}));
   Object.values(a.reiki||{}).forEach(r=>{const o=rk[r.id];if(!o){rk[r.id]=r;return}const k=new Set(o.s.map(x=>x.t+"|"+x.min+"|"+x.to));r.s.forEach(x=>{if(!k.has(x.t+"|"+x.min+"|"+x.to))o.s.push(x)});o.s.sort((x,y)=>x.t<y.t?-1:1)});
-  return {v:1,wishes:Object.values(m),reiki:rk,bless:{...(b.bless||{}),...(a.bless||{})},gone:g};
+  return {v:1,wishes:Object.values(m),reiki:rk,bless:{...(b.bless||{}),...(a.bless||{})},gone:g,prefs:{...(b.prefs||{}),...(a.prefs||{})}};
 }
 async function decryptBlob(blob){return JSON.parse(td.decode(await open_(S.K,blob)))}
 async function encryptState(){return seal(S.K,te.encode(JSON.stringify(stateObj())))}
@@ -386,7 +399,7 @@ function drawYears(){
   const ys=[...new Set([ty,ty+1,...wishes.map(w=>w.year)])].sort();
   $("years").innerHTML=ys.map(y=>`<button type="button" data-y="${y}" class="${y===year?"on":""}">${y}</button>`).join("");
   $("fYear").innerHTML=ys.map(y=>`<option value="${y}">${y} 年</option>`).join("");
-  $("recTitle").textContent=year+" 年送靈氣的紀錄";
+  $("recTitle").textContent=year+" 年"+T("rec");
 }
 
 /* ---------- the box ---------- */
@@ -454,21 +467,21 @@ function drawRitual(){
   const n=wishes.filter(w=>w.year===year).length,tw=wishes.find(w=>w.id===target);
   let say="",tm="",ctl="";
   if(phase==="closed"){
-    tm=sentDays(year).has(todayStr())?"今天已經送過靈氣了"+(streak()>1?`，連續 ${streak()} 天`:""):"";
+    tm=sentDays(year).has(todayStr())?T("today")+(streak()>1?`，連續 ${streak()} 天`:""):"";
     ctl=`<button class="gold main" id="bOpen">打開盒子</button>`;
   }else if(phase==="open"){
-    say=n?(tw?`準備只送給「${esc(tw.name)}」`:"看一看每一個願望"):"盒子還是空的";
-    tm=n?(inYear()?"按「送出靈氣」會送給整個盒子；點一顆寶石可以看許願句，或只送給它":year+" 年還沒開始，先把願望放進來，到時候再送"):"先放進一個願望吧";
-    ctl=(n&&inYear()?`<button class="gold main" id="bSend">送出靈氣</button>`:"")+
-      (tw?`<button id="bAll">改回送給整個盒子</button>`:"")+
+    say=n?(tw?`${T("only")}「${esc(tw.name)}」`:"看一看每一個願望"):"盒子還是空的";
+    tm=n?(inYear()?"按「"+T("send")+"」"+T("hintAll"):year+" 年還沒開始，先把願望放進來，到時候再送"):"先放進一個願望吧";
+    ctl=(n&&inYear()?`<button class="gold main" id="bSend">${T("send")}</button>`:"")+
+      (tw?`<button id="bAll">${T("back")}</button>`:"")+
       `<button id="bAdd">放進新願望</button><button class="ghost" id="bClose">蓋上盒子</button>`;
   }else if(phase==="sending"){
     say="吸氣……";ctl=`<button class="gold main" id="bDone">完成</button>`;
   }else if(phase==="feel"){
-    say="靈氣送出去了";tm="謝謝你，也謝謝這些願望";ctl=`<button class="ghost" id="bSkip">不寫，直接收好</button>`;
+    say=T("done");tm="謝謝你，也謝謝這些願望";ctl=`<button class="ghost" id="bSkip">不寫，直接收好</button>`;
   }
   $("say").innerHTML=say;if(phase!=="sending")$("timer").textContent=tm;
-  $("ctlMain").innerHTML=ctl;
+  $("ctlMain").innerHTML=ctl;applyWords();
   const showLen=phase==="open"&&n&&inYear();
   $("setup").classList.toggle("hide",!showLen);
   const preset=LENS.some(([m])=>m===lenMin);
@@ -483,7 +496,12 @@ function runTick(){
   if(lenMin){const left=lenMin*60-s;if(left<=0){finish();return}
     $("timer").textContent=`還有 ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`}
   else $("timer").textContent=`已經 ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
-  $("say").textContent=(Math.floor(s/4)%2)?"吐氣……":"吸氣……";
+  const br=(Math.floor(s/4)%2)?"吐氣……":"吸氣……";
+  if(prefs.reiki){$("say").textContent=br;return}
+  const tw=target!=="all"&&wishes.find(w=>w.id===target),tot=lenMin?lenMin*60:GUIDE.length*60;
+  let g=GUIDE[Math.min(GUIDE.length-1,Math.floor((s%tot)/tot*GUIDE.length))];
+  if(tw&&g===GUIDE[0])g="看著「"+tw.name+"」，慢慢吸氣、吐氣";
+  $("say").textContent=g;$("timer").textContent+="・"+br.replace("……","");
 }
 let wl=null;
 async function keepAwake(on){try{if(on&&navigator.wakeLock)wl=await navigator.wakeLock.request("screen");else if(wl){await wl.release();wl=null}}catch(e){wl=null}}
@@ -533,7 +551,7 @@ function drawDetail(){
    ${w.due?`<span class="tag" style="color:#2E2A27">${w.event?esc(w.event)+" ":""}${md(w.due)}${w.done?"":"・"+esc(dueTxt(w).replace(w.event?w.event+" ":"",""))}</span>`:""}</div>
    ${w.intent?`<p class="intent">${esc(w.intent)}</p>`:`<p class="hint">還沒寫許願句，按「修改」可以補上。</p>`}
    <div class="row" style="margin-top:12px">
-     ${inYear()&&!w.done?`<button type="button" class="gold" id="dOnly">只送給這個願望</button>`:""}
+     ${inYear()&&!w.done?`<button type="button" class="gold" id="dOnly">${T("onlyBtn")}</button>`:""}
      ${w.done?`<button type="button" id="dUndone">改回還沒實現</button>`:`<button type="button" id="dDone">願望實現了，點亮它</button>`}
      <button type="button" id="dEdit">修改</button>
      <button type="button" class="danger ${armed===w.id?"arm":""}" id="dDel">${armed===w.id?"再按一次確定刪除":"刪除"}</button>
@@ -650,7 +668,7 @@ function drawHabit(){
   $("habit").innerHTML=h;
   let n=0,d=t;if(!set.has(d))d=addDays(d,-1);while(set.has(d)){n++;d=addDays(d,-1)}
   const c=[...set].filter(x=>dnum(x)>dnum(t)-30).length;
-  $("streakTxt").textContent=(n?`連續 ${n} 天・`:"")+`30 天裡送了 ${c} 天`;
+  $("streakTxt").textContent=(n?`連續 ${n} 天・`:"")+`30 天裡${T("doing")}了 ${c} 天`;
 }
 function render(){drawHabit();drawYears();drawCount();drawBox();drawRitual();drawDetail();drawRecords()}
 
@@ -711,7 +729,7 @@ $("gFirst").addEventListener("submit",async e=>{e.preventDefault();const f=e.tar
     if(!chk.ok){$("gFirstErr").textContent="";if(chk.bad)pwAlert("預設密碼不對，請確認後再輸入一次。");else $("gFirstErr").textContent=chk.msg;return}
     const rawK=rnd(32),K=await impK(rawK),L=await lockWith(pw,rawK);
     const rc=newRc(),R=await lockWith(normRc(rc),rawK);
-    S.K=K;S.rawK=rawK;S.auth=L.auth;useState({});
+    S.K=K;S.rawK=rawK;S.auth=L.auth;useState({prefs:{reiki:$("gReiki").checked}});
     const blob=await encryptState();
     const r=await api({a:"first",code,temp,salt:L.salt,verifier:L.verifier,wrap:L.wrap,rsalt:R.salt,rverifier:R.verifier,rwrap:R.wrap,blob});
     if(!r.ok){$("gFirstErr").textContent=r.msg||"沒設定成功，請再試一次";return}
@@ -772,6 +790,7 @@ document.addEventListener("visibilitychange",async()=>{
 addEventListener("online",()=>{if(dirty)flush()});
 addEventListener("pagehide",()=>{if(dirty)flush()});
 addEventListener("resize",()=>{clearTimeout(window._rz);window._rz=setTimeout(drawBox,150)});
+$("aReiki").addEventListener("click",()=>{prefs.reiki=!prefs.reiki;prefs.u=Date.now();applyWords();render();scheduleSave()});
 boot();
 
 setInterval(()=>{if(phase!=="sending")drawCount()},60000);
