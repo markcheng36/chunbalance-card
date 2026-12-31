@@ -107,6 +107,10 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
 .rcode{font:700 clamp(17px,5.2vw,24px)/1.4 ui-monospace,Menlo,monospace;letter-spacing:1px;white-space:nowrap;text-align:center;background:var(--bg);border:2px dashed var(--olive);border-radius:14px;padding:14px 8px;margin:12px 0;color:var(--char);-webkit-user-select:all;user-select:all}
 .linkbtn{background:none;border:0;color:var(--olive2);text-decoration:underline;min-height:36px;padding:0 4px;font-weight:500;font-size:14px}
 .acct .row{gap:8px}
+.catlist{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.catlist span{display:inline-flex;align-items:center;gap:4px;padding:4px 6px 4px 12px;border:1px solid var(--line);border-radius:99px;background:#fff;font-size:15px}
+.catlist span button{border:0;background:none;padding:2px 6px;font-size:16px;color:var(--mute);min-height:0;box-shadow:none}
+.linkbtn{border:0;background:none;padding:4px 0;margin-top:4px;font-size:13px;color:var(--olive2);text-decoration:underline;box-shadow:none;min-height:0}
 
 .habit{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:5px;margin-top:8px}
 .habit i{aspect-ratio:1;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
@@ -264,7 +268,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
     <div id="yearBox"><label for="fYear">放進哪一年的盒子</label><select id="fYear"></select></div>
     <div id="eventBox" class="hide"><label for="fEvent">活動名稱</label><input id="fEvent" maxlength="30" placeholder="例如：春酒"></div>
     <div id="dateBox" class="hide"><label for="fDate" id="fDateL">日期</label><input id="fDate" type="date"></div>
-    <div><label for="fCat">類別</label><select id="fCat"></select></div>
+    <div><label for="fCat">類別</label><select id="fCat"></select><button type="button" class="linkbtn" id="fCatEdit">編輯類別</button></div>
   </div>
   <p class="hint" id="whenHint"></p>
   <label>寶石顏色</label>
@@ -290,6 +294,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
   <div class="row">
     <button type="button" id="aPass">換密碼</button>
     <button type="button" id="aReiki"></button>
+    <button type="button" id="aCats">編輯類別</button>
     <button type="button" id="aRc">產生新的救援碼</button>
     <button type="button" class="ghost" id="aOut">登出這台手機</button>
   </div>
@@ -300,6 +305,12 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
     <label for="aN2">新密碼再輸入一次</label><input type="password" id="aN2" autocomplete="new-password" minlength="8" required>
     <div class="row"><button class="gold" type="submit">換好了</button><button type="button" class="ghost" id="aPassX">取消</button></div>
   </form>
+  <div class="hide" id="aCatBox">
+    <p class="hint">願望的類別可以自己決定。按「×」拿掉，在下面輸入新的類別按「加入」，最後按「存好了」。拿掉的類別，原本放在裡面的願望不會不見。</p>
+    <div class="catlist" id="aCatList"></div>
+    <div class="row"><input type="text" id="aCatNew" maxlength="12" placeholder="例如：旅行"><button type="button" id="aCatAdd">加入</button></div>
+    <div class="row"><button type="button" class="gold" id="aCatOk">存好了</button><button type="button" class="ghost" id="aCatDef">恢復預設</button><button type="button" class="ghost" id="aCatX">取消</button></div>
+  </div>
   <div class="hide" id="aRcBox">
     <p class="hint">新的救援碼（舊的那組就不能用了）。請截圖或抄下來，只會顯示這一次：</p>
     <div class="rcode" id="aRcCode"></div>
@@ -314,7 +325,8 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
 <script>
 {
 const GEMS=[["紅寶石","#d9485b"],["祖母綠","#3fae7c"],["藍寶石","#3c6fd8"],["黃水晶","#e8b93a"],["紫水晶","#9b6bd1"],["粉晶","#ee9bb5"],["海藍寶","#5cc4d6"],["琥珀","#d98a3a"]];
-const CATS=["本業","辛亥光復樓","自媒體","BNI","工具銷售","學習","身體","生活","家人","其他"];
+const DEF_CATS=["工作","財富","健康","感情","家人","學習","生活","其他"];
+const MARK_CATS=["本業","辛亥光復樓","自媒體","BNI","工具銷售","學習","身體","生活","家人","其他"];
 const LENS=[[3,"3 分"],[5,"5 分"],[10,"10 分"],[15,"15 分"],[0,"不計時"]];
 const MUSIC=[["bowl","頌缽"],["pad","溫暖長音"],["padbowl","長音＋頌缽"],["rain","雨聲"],["ocean","海浪"],["none","不要音樂"]];
 const TZ="Asia/Taipei";
@@ -600,14 +612,15 @@ $("detail").addEventListener("click",async e=>{
 /* ---------- form ---------- */
 function drawColors(){$("fColors").innerHTML=GEMS.map((g,i)=>`<button type="button" data-c="${i}" class="${i===color?"on":""}" style="background:${g[1]}" aria-label="${g[0]}" title="${g[0]}"></button>`).join("")}
 $("fColors").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;color=+b.dataset.c;drawColors()});
-$("fCat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+function cats(){return Array.isArray(prefs.cats)&&prefs.cats.length?prefs.cats:(S.code==="mark"?MARK_CATS:DEF_CATS)}
+function fillCats(cur){const l=cats().slice();if(cur&&!l.includes(cur))l.push(cur);$("fCat").innerHTML=l.map(c=>`<option>${esc(c)}</option>`).join("")}
 function openForm(w){
   const f=$("form");
   if(!f.classList.contains("hide")&&editing===(w?w.id:null)){f.classList.add("hide");return}
   editing=w?w.id:null;
   $("fTitle").textContent=w?"修改願望":"放進一個新願望";$("fSave").textContent=w?"儲存":"放進盒子";
   $("fName").value=w?w.name:"";$("fIntent").value=w?w.intent||"":"";
-  $("fCat").value=w?w.cat:CATS[0];$("fYear").value=String(w?w.year:year);
+  fillCats(w?w.cat:"");$("fCat").value=w?w.cat:cats()[0];$("fYear").value=String(w?w.year:year);
   $("fWhen").value=w&&w.when?w.when:"year";$("fDate").value=w&&w.due?w.due:"";$("fEvent").value=w&&w.event?w.event:"";whenUI();
   color=w?w.color:(wishes.length%GEMS.length);drawColors();
   f.classList.remove("hide");f.scrollIntoView({behavior:"smooth",block:"start"});$("fName").focus({preventScroll:true});
@@ -843,6 +856,21 @@ document.addEventListener("visibilitychange",async()=>{
 addEventListener("online",()=>{if(dirty)flush()});
 addEventListener("pagehide",()=>{if(dirty)flush()});
 addEventListener("resize",()=>{clearTimeout(window._rz);window._rz=setTimeout(drawBox,150)});
+let catDraft=[];
+function drawCatDraft(){$("aCatList").innerHTML=catDraft.map((c,i)=>`<span>${esc(c)}<button type="button" data-i="${i}" aria-label="拿掉 ${esc(c)}">×</button></span>`).join("")||'<p class="hint">還沒有類別，請加一個。</p>'}
+function openCats(){catDraft=cats().slice();drawCatDraft();$("aCatBox").classList.remove("hide");$("aCatBox").scrollIntoView({behavior:"smooth",block:"center"})}
+$("aCats").addEventListener("click",()=>{if($("aCatBox").classList.contains("hide"))openCats();else $("aCatBox").classList.add("hide")});
+$("fCatEdit").addEventListener("click",openCats);
+$("aCatList").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b)return;catDraft.splice(+b.dataset.i,1);drawCatDraft()});
+function addCat(){const v=$("aCatNew").value.trim().slice(0,12);if(!v)return;if(!catDraft.includes(v))catDraft.push(v);$("aCatNew").value="";drawCatDraft();$("aCatNew").focus()}
+$("aCatAdd").addEventListener("click",addCat);
+$("aCatNew").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addCat()}});
+$("aCatDef").addEventListener("click",()=>{catDraft=DEF_CATS.slice();drawCatDraft()});
+$("aCatX").addEventListener("click",()=>$("aCatBox").classList.add("hide"));
+$("aCatOk").addEventListener("click",()=>{if(!catDraft.length){$("aCatNew").focus();return}
+  prefs.cats=catDraft.slice();prefs.u=Date.now();$("aCatBox").classList.add("hide");
+  if(!$("form").classList.contains("hide")){const cur=$("fCat").value;fillCats(cur);$("fCat").value=catDraft.includes(cur)?cur:catDraft[0]}
+  render();scheduleSave();setStatus("類別存好了")});
 $("aReiki").addEventListener("click",()=>{prefs.reiki=!prefs.reiki;prefs.u=Date.now();applyWords();render();scheduleSave()});
 boot();
 
