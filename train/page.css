@@ -1,0 +1,35 @@
+:root{--bg:#F7F3EC;--card:#fff;--ink:#2E2A27;--soft:#6E665D;--line:#E4DCCD;--green:#8E9962;--brown:#5D5550;--red:#DC5751;--serif:"Noto Serif TC","Songti TC",serif}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"PingFang TC","Microsoft JhengHei",sans-serif;line-height:1.7;-webkit-tap-highlight-color:transparent}
+a,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;background:#fffdf9;border-bottom:3px solid var(--green);position:sticky;top:0;z-index:5}
+.top a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:800;min-height:44px;display:flex;align-items:center}
+.top .r{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--brown)}
+.top img{height:30px}
+.wrap{max-width:620px;margin:0 auto;padding:22px 16px 40px}
+.who{display:inline-block;font-size:13px;font-weight:800;color:#fff;background:var(--green);border-radius:20px;padding:3px 12px}
+h1{font-family:var(--serif);font-size:30px;line-height:1.3;margin:12px 0 8px;font-weight:900}
+h2{font-family:var(--serif);font-size:22px;margin:34px 0 12px;padding-bottom:6px;border-bottom:3px solid;border-image:linear-gradient(90deg,var(--green),var(--red)) 1;display:inline-block}
+.lead{color:var(--brown);margin-bottom:8px}
+.open{display:flex;align-items:center;justify-content:center;min-height:48px;text-align:center;background:var(--green);color:#fff;text-decoration:none;font-weight:800;border-radius:26px;padding:12px;margin:16px 0 8px}
+.tip{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0;color:var(--brown)}
+.hero,.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.hero img,.pair img{width:100%;border-radius:16px;border:1px solid var(--line);display:block;background:#fff}
+.two{display:grid;gap:12px}
+@media(min-width:560px){.two{grid-template-columns:1fr 1fr}}
+.box{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}
+.box .ic{font-size:30px}.box b{font-size:18px;display:block;margin:2px 0 4px}.box p{font-size:15px;color:var(--brown)}
+.pts{list-style:none}.pts li{position:relative;padding:6px 0 6px 22px;font-size:15.5px}
+.pts li:before{content:"";position:absolute;left:4px;top:15px;width:8px;height:8px;border-radius:50%;background:var(--green)}
+.safe{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px}.safe p{margin:6px 0;font-size:15px}.safe .small{font-size:13px;color:var(--soft)}
+.flow{display:grid;gap:10px}.flow div{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-weight:700}
+.flow b,.step .n b{flex:0 0 32px;height:32px;border-radius:50%;background:var(--green);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:16px}
+.step{background:#fff;border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:16px}
+.step .n{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:900;line-height:1.4}
+.step p{margin:8px 0 12px;font-size:15px;color:var(--brown)}
+.step img{display:block;width:100%;max-width:330px;margin:0 auto;border-radius:16px;border:1px solid var(--line)}
+.qa{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:10px}.qa b{display:block}.qa p{font-size:15px;color:var(--brown)}
+.nav2{display:flex;gap:10px;margin-top:24px}
+.nav2 a{flex:1;display:flex;align-items:center;justify-content:center;min-height:44px;text-align:center;border:2px solid var(--ink);border-radius:24px;padding:8px;color:var(--ink);text-decoration:none;font-weight:800;font-size:14px;background:#fff}
+.share{display:flex;align-items:center;justify-content:center;min-height:48px;background:#06c755;color:#fff;text-decoration:none;font-weight:800;border-radius:24px;padding:12px;margin-top:12px}
+footer{text-align:center;font-size:13px;color:var(--soft);padding:10px 16px 30px}
