@@ -7,6 +7,13 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#F7F3EC">
+<meta property="og:type" content="website">
+<meta property="og:title" content="願望珠寶盒｜一起把新年願望放進盒子">
+<meta property="og:description" content="放進願望、隨時看看它，花幾分鐘做一次顯化冥想。願望會加密，只有自己看得到。">
+<meta property="og:image" content="https://chunbalance.com/images/og-wish.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
@@ -164,6 +171,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <label class="chk"><input type="checkbox" id="rRem" checked> 這是我自己的手機，記住我</label>
     <div class="row"><button class="gold" type="submit">建立盒子</button></div>
     <p class="err" id="gRegErr"></p>
+    <p class="hint" style="margin-top:14px">第一次聽到願望珠寶盒？<a href="/wish/intro/" style="color:var(--olive2)">看看它是什麼 →</a></p>
     <button type="button" class="linkbtn" id="gRegBack">我已經有盒子了</button>
     <div class="row" style="margin-top:10px"><button type="button" class="shareBtn">💌 邀請好友一起許願</button></div>
   </form>
@@ -868,7 +876,7 @@ document.addEventListener("visibilitychange",async()=>{
 addEventListener("online",()=>{if(dirty)flush()});
 addEventListener("pagehide",()=>{if(dirty)flush()});
 addEventListener("resize",()=>{clearTimeout(window._rz);window._rz=setTimeout(drawBox,150)});
-const SHARE_URL="https://chunbalance.com/wish/intro/";
+const SHARE_URL="https://chunbalance.com/wish/?new=1";
 const SHARE_TXT="新的一年，一起來許願吧！\n我在用「願望珠寶盒」，把今年的願望放進盒子，每天打開看一看，花幾分鐘做個顯化冥想。\n願望會加密，只有自己看得到，幾分鐘就能建立自己的盒子👇\n"+SHARE_URL;
 $("shareTxt").value=SHARE_TXT;$("shareLine").href="https://line.me/R/share?text="+encodeURIComponent(SHARE_TXT);
 if(!navigator.share)$("shareGo").classList.add("hide");
