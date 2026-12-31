@@ -107,6 +107,10 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
 .rcode{font:700 clamp(17px,5.2vw,24px)/1.4 ui-monospace,Menlo,monospace;letter-spacing:1px;white-space:nowrap;text-align:center;background:var(--bg);border:2px dashed var(--olive);border-radius:14px;padding:14px 8px;margin:12px 0;color:var(--char);-webkit-user-select:all;user-select:all}
 .linkbtn{background:none;border:0;color:var(--olive2);text-decoration:underline;min-height:36px;padding:0 4px;font-weight:500;font-size:14px}
 .acct .row{gap:8px}
+.sharebox{margin-top:12px;padding:14px;border:1px dashed var(--line);border-radius:16px;background:#fffdf9}
+.sharebox textarea{width:100%;font:inherit;font-size:15px;line-height:1.6;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--char);resize:none}
+.sharebox .row{gap:8px;margin-top:10px}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-size:16px;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid #06c755;background:#06c755;color:#fff;font-weight:700}
 .catlist{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .catlist span{display:inline-flex;align-items:center;gap:4px;padding:4px 6px 4px 12px;border:1px solid var(--line);border-radius:99px;background:#fff;font-size:15px}
 .catlist span button{border:0;background:none;padding:2px 6px;font-size:16px;color:var(--mute);min-height:0;box-shadow:none}
@@ -139,6 +143,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
     <div class="row"><button class="gold" type="submit">打開我的盒子</button></div>
     <p class="hint" style="margin-top:14px">還沒有盒子嗎？</p>
     <div class="row" style="margin-top:6px"><button type="button" id="gToReg">建立我的願望珠寶盒</button></div>
+    <div class="row" style="margin-top:6px"><button type="button" class="shareBtn">💌 邀請好友一起許願</button></div>
   </form>
   <form class="panel hide" id="gReg" autocomplete="off">
     <span class="lock">🔒 只有你看得到</span>
@@ -160,6 +165,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
     <div class="row"><button class="gold" type="submit">建立盒子</button></div>
     <p class="err" id="gRegErr"></p>
     <button type="button" class="linkbtn" id="gRegBack">我已經有盒子了</button>
+    <div class="row" style="margin-top:10px"><button type="button" class="shareBtn">💌 邀請好友一起許願</button></div>
   </form>
   <form class="panel hide" id="gLogin">
     <span class="lock">🔒 願望在這台手機上加密，只有你的密碼打得開</span>
@@ -294,6 +300,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
   <div class="row">
     <button type="button" id="aPass">換密碼</button>
     <button type="button" id="aReiki"></button>
+    <button type="button" class="shareBtn">💌 邀請好友一起許願</button>
     <button type="button" id="aCats">編輯類別</button>
     <button type="button" id="aRc">產生新的救援碼</button>
     <button type="button" class="ghost" id="aOut">登出這台手機</button>
@@ -319,6 +326,11 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
 </section>
 </div>
 <div class="status" id="status"></div>
+<div class="hide sharebox" id="shareBox">
+  <p class="hint">把下面這段傳給朋友，邀他一起把新年願望放進盒子：</p>
+  <textarea id="shareTxt" rows="7" readonly></textarea>
+  <div class="row"><button type="button" class="gold" id="shareGo">分享</button><a class="btn" id="shareLine" target="_blank" rel="noopener">用 LINE 傳</a><button type="button" id="shareCopy">複製文字</button></div>
+</div>
 </div>
 <footer>鈞衡舍・讓平衡，成為身體最自在的歸屬。</footer>
 
@@ -856,6 +868,18 @@ document.addEventListener("visibilitychange",async()=>{
 addEventListener("online",()=>{if(dirty)flush()});
 addEventListener("pagehide",()=>{if(dirty)flush()});
 addEventListener("resize",()=>{clearTimeout(window._rz);window._rz=setTimeout(drawBox,150)});
+const SHARE_URL="https://chunbalance.com/wish/intro/";
+const SHARE_TXT="新的一年，一起來許願吧！\n我在用「願望珠寶盒」，把今年的願望放進盒子，每天打開看一看，花幾分鐘做個顯化冥想。\n願望會加密，只有自己看得到，免費就能建立自己的盒子👇\n"+SHARE_URL;
+$("shareTxt").value=SHARE_TXT;$("shareLine").href="https://line.me/R/share?text="+encodeURIComponent(SHARE_TXT);
+if(!navigator.share)$("shareGo").classList.add("hide");
+let shareFrom=null;
+document.addEventListener("click",e=>{const b=e.target.closest(".shareBtn");if(!b)return;const box=$("shareBox");
+  if(shareFrom===b&&!box.classList.contains("hide")){box.classList.add("hide");shareFrom=null;return}
+  shareFrom=b;b.closest(".row").insertAdjacentElement("afterend",box);box.classList.remove("hide");box.scrollIntoView({behavior:"smooth",block:"nearest"})});
+$("shareGo").addEventListener("click",async()=>{try{await navigator.share({text:SHARE_TXT})}catch(e){}});
+$("shareCopy").addEventListener("click",async()=>{const t=$("shareTxt");let ok=false;
+  try{await navigator.clipboard.writeText(SHARE_TXT);ok=true}catch(e){t.focus();t.select();try{ok=document.execCommand("copy")}catch(_){}}
+  $("shareCopy").textContent=ok?"複製好了 ✓":"請長按上面的文字複製";setTimeout(()=>$("shareCopy").textContent="複製文字",2000)});
 let catDraft=[];
 function drawCatDraft(){$("aCatList").innerHTML=catDraft.map((c,i)=>`<span>${esc(c)}<button type="button" data-i="${i}" aria-label="拿掉 ${esc(c)}">×</button></span>`).join("")||'<p class="hint">還沒有類別，請加一個。</p>'}
 function openCats(){catDraft=cats().slice();drawCatDraft();$("aCatBox").classList.remove("hide");$("aCatBox").scrollIntoView({behavior:"smooth",block:"center"})}
