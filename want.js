@@ -13,7 +13,16 @@
     if (document.getElementById('cbWant')) return;
     var p = document.createElement('p'); p.id = 'cbWant';
     p.style.cssText = 'margin:28px auto 18px;padding:0 16px;text-align:center;font-size:13px;line-height:1.6;opacity:.72;' + (color ? 'color:' + color + ';' : '') + '-webkit-user-select:none;user-select:none;-webkit-touch-callout:none';
-    if (prefix) p.appendChild(document.createTextNode(prefix + '・'));
+    if (prefix) {
+      // 「鈞衡舍提供」裡的鈞衡舍連到官網（馬克 2027-01-01：天地會客室、武醫以外都要能到官網）
+      var k = prefix.indexOf('鈞衡舍');
+      if (k >= 0) {
+        if (k) p.appendChild(document.createTextNode(prefix.slice(0, k)));
+        var h = document.createElement('a'); h.href = 'https://chunbalance.com/'; h.target = '_blank'; h.rel = 'noopener'; h.textContent = '鈞衡舍';
+        h.style.cssText = 'color:inherit;text-decoration:underline;text-underline-offset:3px;touch-action:manipulation';
+        p.appendChild(h); p.appendChild(document.createTextNode(prefix.slice(k + 3) + '・'));
+      } else p.appendChild(document.createTextNode(prefix + '・'));
+    }
     var a = document.createElement('a'); a.href = LINE; a.target = '_blank'; a.rel = 'noopener';
     a.textContent = text || '我也想要一個' + (what ? '「' + what + '」' : '') + ' → 加鈞衡舍 LINE';
     a.style.cssText = 'color:inherit;text-decoration:underline;text-underline-offset:3px;display:inline-block;min-height:36px;line-height:36px;touch-action:manipulation';

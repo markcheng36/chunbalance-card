@@ -159,6 +159,8 @@ var TR = (function () {
   function credit(what, prefix) {
     if (document.getElementById('cbWant')) return;
     var s = document.createElement('script'); s.src = '/want.js'; if (prefix) s.setAttribute('data-prefix', prefix); s.setAttribute('data-what', what || '訓練與調整記錄'); document.body.appendChild(s);
+    // 馬克自己的學生（沒有「鈞衡舍提供」）：多一行連到官網；其他老師的頁面只有小字「鈞衡舍提供」（鈞衡舍連到官網）
+    if (!prefix && !document.getElementById('cbSite')) { var t = document.createElement('script'); t.src = '/site-link.js'; document.body.appendChild(t); }
   }
 
   return { cr: cr, applyBrand: applyBrand, credit: credit, api: api, $: $, esc: esc, ymd: ymd, md: md, days: days, toast: toast, initTheme: initTheme, initRpe: initRpe, openRpe: openRpe, rpeHelp: rpeHelp, paintAll: paintAll, rpHtml: rpHtml, readRp: readRp,
