@@ -751,7 +751,7 @@ async function enter(r){                 // 解開鑰匙後進入盒子
   setStatus("已打開 ✓");render();
 }
 async function boot(){
-  if(qs.has("new")&&!qs.get("u")){show("gReg");return}
+  if(qs.has("new")&&!qs.get("u")){qs.delete("new");try{history.replaceState(null,"",location.pathname+(qs.toString()?"?"+qs:""))}catch(e){}show("gReg");return}   // 只在第一次進來時開註冊頁，之後輸入代號要正常打開盒子
   if(!code){show("gCode");return}
   setCode(code);wait("打開盒子中…");
   let rem=null;try{rem=JSON.parse(localStorage.getItem(remKey(code))||"null")}catch(e){}
