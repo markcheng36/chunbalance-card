@@ -1149,9 +1149,10 @@ async function wishRun(db, b) {
     const ex = await wBox(db, code);
     if (ex && !(own && !ex.verifier)) return { ok: false, msg: '這個代號已經有人用了，換一個試試', taken: 1 };
     const nick = s_(b.name).slice(0, 20);
-    const ip = await sha256hex('wish-ip:' + (s_(b._ip) || '-')), d = t.slice(0, 10);   // 只存雜湊，不存 IP 本身
+    const ip = await sha256hex('wish-ip:' + (s_(b._ip) || '-')), d = t.slice(0, 13);   // 只存雜湊，不存 IP 本身；以「每小時」計
+    // 同一個網路每小時最多 30 個（行動網路、活動 Wi-Fi 常常很多人共用同一個對外 IP，不要擋到正常的人）
     const c = await db.prepare('SELECT n FROM wish_reg WHERE ip=? AND d=?').bind(ip, d).first();
-    if (c && c.n >= 10) return { ok: false, msg: '今天建立太多個盒子了，明天再試' };
+    if (!own && c && c.n >= 30) return { ok: false, limit: 1, msg: '這個網路剛剛建立了很多盒子（可能很多人一起用同一個 Wi-Fi），先暫停一下。請關掉 Wi-Fi 改用手機網路再按一次「建立盒子」，或過一小時再試。' };
     if (!b.salt && !b.verifier) return { ok: true, free: 1 };          // 只查代號能不能用
     if (!nick) return { ok: false, msg: '請填暱稱' };
     if (!wNeed(b, ['salt', 'verifier', 'wrap', 'blob'])) return { ok: false, msg: '資料不完整' };
@@ -1163,6 +1164,7 @@ async function wishRun(db, b) {
         .bind(code, nick, s_(b.salt), s_(b.verifier), s_(b.wrap), hr ? s_(b.rsalt) : null, hr ? s_(b.rverifier) : null, hr ? s_(b.rwrap) : null, s_(b.blob), t, t).run();
     } catch (e) { return { ok: false, msg: '這個代號已經有人用了，換一個試試', taken: 1 }; }
     await db.prepare('INSERT INTO wish_reg(ip,d,n) VALUES(?,?,1) ON CONFLICT(ip,d) DO UPDATE SET n=n+1').bind(ip, d).run();
+    await db.prepare('DELETE FROM wish_reg WHERE d<?').bind(new Date(Date.now() + 8 * 3600e3 - 2 * 864e5).toISOString().replace('T', ' ').slice(0, 13)).run();
     return { ok: true, ver: 1 };
   }
   if (!WCODE.test(code)) return { ok: false, msg: '找不到這個盒子' };

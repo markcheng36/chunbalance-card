@@ -869,7 +869,7 @@ addEventListener("online",()=>{if(dirty)flush()});
 addEventListener("pagehide",()=>{if(dirty)flush()});
 addEventListener("resize",()=>{clearTimeout(window._rz);window._rz=setTimeout(drawBox,150)});
 const SHARE_URL="https://chunbalance.com/wish/intro/";
-const SHARE_TXT="新的一年，一起來許願吧！\n我在用「願望珠寶盒」，把今年的願望放進盒子，每天打開看一看，花幾分鐘做個顯化冥想。\n願望會加密，只有自己看得到，免費就能建立自己的盒子👇\n"+SHARE_URL;
+const SHARE_TXT="新的一年，一起來許願吧！\n我在用「願望珠寶盒」，把今年的願望放進盒子，每天打開看一看，花幾分鐘做個顯化冥想。\n願望會加密，只有自己看得到，幾分鐘就能建立自己的盒子👇\n"+SHARE_URL;
 $("shareTxt").value=SHARE_TXT;$("shareLine").href="https://line.me/R/share?text="+encodeURIComponent(SHARE_TXT);
 if(!navigator.share)$("shareGo").classList.add("hide");
 let shareFrom=null;
