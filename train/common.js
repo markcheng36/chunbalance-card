@@ -92,7 +92,7 @@ var TR = (function () {
   var itemsTxt = function (a) { return a.map(function (x) { return esc(x.m) + ' ' + (x.kg ? x.kg + 'kg ' : '') + x.r + '下×' + x.s + '組' + rpeTxt(x); }).join('<br>'); };
   function liftLog(r, opt) {
     opt = opt || {};
-    var who = r.by === 'coach' ? '<span class="pill ok">上課・' + (opt.coach ? '你記的' : '馬克幫你記') + '</span>' : '<span class="pill ok">自己練</span>';
+    var who = r.by === 'coach' ? '<span class="pill ok">上課・' + (opt.coach ? '你記的' : (opt.who || '馬克') + '幫你記') + '</span>' : '<span class="pill ok">自己練</span>';
     var del = opt.canDel && opt.canDel(r) ? ' <button class="del" data-del="lift" data-id="' + r.id + '">刪除</button>' : '';
     return '<div class="log">' + who + ' <b>' + md(r.date) + '</b>' + del + '<br>' + itemsTxt(r.items) +
       (r.cnote ? '<br><b>教練備註：</b>' + esc(r.cnote) : '') + (r.note ? '<br><span class="meta">' + (opt.coach ? '學生：' : '你寫的：') + '「' + esc(r.note) + '」</span>' : '') + '</div>';
@@ -126,7 +126,42 @@ var TR = (function () {
   /* 刪除要按兩次，不跳瀏覽器確認視窗 */
   function twoTap(b) { if (b.classList.contains('sure')) return true; b.classList.add('sure'); var t = b.textContent; b.textContent = '再按一次確定'; setTimeout(function () { b.classList.remove('sure'); b.textContent = t; }, 3000); return false; }
 
-  return { api: api, $: $, esc: esc, ymd: ymd, md: md, days: days, toast: toast, initTheme: initTheme, initRpe: initRpe, openRpe: openRpe, rpeHelp: rpeHelp, paintAll: paintAll, rpHtml: rpHtml, readRp: readRp,
+  /* 加密（其他老師帳號用）：AES-GCM；密碼用 PBKDF2 算出「登入用的 auth」和「包鑰匙用的 kek」，kek 不會送出去 */
+  var ITER = 210000, te = new TextEncoder(), td = new TextDecoder();
+  var b64 = function (u) { var s = ''; u = new Uint8Array(u); for (var i = 0; i < u.length; i++) s += String.fromCharCode(u[i]); return btoa(s); };
+  var unb64 = function (s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+  var b64u = function (u) { return b64(u).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  var unb64u = function (s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return unb64(s); };
+  var rnd = function (n) { return crypto.getRandomValues(new Uint8Array(n)); };
+  var hex = function (u) { return Array.from(u).map(function (x) { return x.toString(16).padStart(2, '0'); }).join(''); };
+  var impK = function (raw) { return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']); };
+  function kdf(pw, salt) {
+    return crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveBits']).then(function (base) {
+      return crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: unb64(salt), iterations: ITER }, base, 512);
+    }).then(function (bits) { bits = new Uint8Array(bits); return impK(bits.slice(32)).then(function (kek) { return { auth: hex(bits.slice(0, 32)), kek: kek }; }); });
+  }
+  function sealBytes(key, bytes) { var iv = rnd(12); return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, bytes).then(function (ct) { var o = new Uint8Array(12 + ct.byteLength); o.set(iv); o.set(new Uint8Array(ct), 12); return 'E1:' + b64(o); }); }
+  function openBytes(key, s) { var u = unb64(String(s).slice(3)); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, key, u.slice(12)).then(function (b) { return new Uint8Array(b); }); }
+  var seal = function (key, obj) { return sealBytes(key, te.encode(JSON.stringify(obj))); };
+  var open = function (key, s) { return s ? openBytes(key, s).then(function (b) { return JSON.parse(td.decode(b)); }) : Promise.resolve(null); };
+  var cr = { b64: b64, unb64: unb64, b64u: b64u, unb64u: unb64u, rnd: rnd, impK: impK, kdf: kdf, sealBytes: sealBytes, openBytes: openBytes, seal: seal, open: open,
+    salt: function () { return b64(rnd(16)); }, code: function (n) { var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', u = rnd(n), s = ''; for (var i = 0; i < n; i++) s += A[u[i] % A.length]; return s; } };
+
+  /* 品牌：其他老師的頁面用老師自己的名字、logo、顏色；最下面一行「鈞衡舍提供・我也想要一個」 */
+  function applyBrand(br, sub) {
+    if (!br) return;
+    if (br.color) { var r = document.documentElement.style; r.setProperty('--green', br.color); r.setProperty('--deep', br.color); r.setProperty('--coral', br.color); r.setProperty('--grad', 'linear-gradient(120deg,' + br.color + ' 0%,' + br.color + ' 100%)'); }
+    var b = document.querySelector('.brand'); if (!b) return;
+    b.innerHTML = (br.logo ? '<span class="lg"><img alt="logo"></span>' : '<span class="lg" style="width:44px;height:44px;font-weight:900;font-size:20px;color:#5D5550"></span>') + '<span><span class="bn"></span><small></small></span>';
+    if (br.logo) b.querySelector('img').src = br.logo; else b.querySelector('.lg').textContent = (br.name || '?')[0];
+    b.querySelector('.bn').textContent = br.name || '我的記錄'; b.querySelector('small').textContent = sub || '訓練與調整記錄';
+  }
+  function credit(what, prefix) {
+    if (document.getElementById('cbWant')) return;
+    var s = document.createElement('script'); s.src = '/want.js'; if (prefix) s.setAttribute('data-prefix', prefix); s.setAttribute('data-what', what || '訓練與調整記錄'); document.body.appendChild(s);
+  }
+
+  return { cr: cr, applyBrand: applyBrand, credit: credit, api: api, $: $, esc: esc, ymd: ymd, md: md, days: days, toast: toast, initTheme: initTheme, initRpe: initRpe, openRpe: openRpe, rpeHelp: rpeHelp, paintAll: paintAll, rpHtml: rpHtml, readRp: readRp,
     fillMoves: fillMoves, stepRow: stepRow, readSteps: readSteps, bindSteps: bindSteps, lastRows: lastRows, itemsTxt: itemsTxt, liftLog: liftLog, progHtml: progHtml, bodyHtml: bodyHtml,
     BODY_FORM: BODY_FORM, readBody: readBody, clearBody: clearBody, twoTap: twoTap, MOVES: MOVES };
 })();

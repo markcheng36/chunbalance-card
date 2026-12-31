@@ -16,9 +16,8 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="train.css?v=1">
+<link rel="stylesheet" href="train.css?v=2">
 <script src="/pw-alert.js"></script>
-<script src="/want.js" data-what="訓練與調整記錄" defer></script>
 </head>
 <body>
 <header>
@@ -32,13 +31,13 @@
 <main id="vS" hidden>
   <p class="meta" id="sDate"></p>
   <h1 id="sHi"></h1>
-  <p class="sub">馬克給你的回家練習、上課的記錄都在這裡。自己練的那天，每一組練完停一下，感覺自己現在的狀態，點一個 1～10。</p>
+  <p class="sub"><span id="sWho">馬克</span>給你的回家練習、上課的記錄都在這裡。自己練的那天，每一組練完停一下，感覺自己現在的狀態，點一個 1～10。</p>
   <div class="cols">
   <section>
-    <h2 class="blk">調身體</h2>
+    <h2 class="blk" id="hAdj">調身體</h2>
     <div class="hwc" id="sHw"></div>
     <div class="promo" id="pAdj" hidden></div>
-    <h2 class="blk">重訓</h2>
+    <h2 class="blk" id="hLift">重訓</h2>
     <div class="promo" id="pLift" hidden></div>
     <div class="card" id="lCard">
       <b>自己練的那天，記在這裡</b>
@@ -48,7 +47,7 @@
       <div id="lRows"></div>
       <button class="add" id="lAdd">＋ 再加一個動作</button>
       <details style="margin-top:10px"><summary class="meta" style="min-height:32px">感覺 1～10 怎麼選？</summary><div id="rpeHelp" class="meta"></div></details>
-      <label for="lNote">想跟馬克說的（可不填）</label>
+      <label for="lNote">想跟<span class="tName">馬克</span>說的（可不填）</label>
       <textarea id="lNote" rows="2" placeholder="例如：深蹲第三組膝蓋有點卡"></textarea>
       <button class="go" id="lSave">送出今天的記錄</button>
     </div>
@@ -66,25 +65,28 @@
     <div class="card" id="sLogs"></div></div>
   </section>
   </div>
-  <p class="note">這是你自己的專屬連結，只有你看得到自己的記錄，請不要轉傳給別人。忘記密碼的話，跟馬克說一聲，他會幫你重設。</p>
+  <p class="note">這是你自己的專屬連結，只有你看得到自己的記錄，請不要轉傳給別人。忘記密碼的話，跟<span class="tName">馬克</span>說一聲，他會幫你重設。</p>
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="common.js?v=1"></script>
+<script src="common.js?v=2"></script>
 <script>
 (function () {
-  var $ = TR.$, esc = TR.esc, md = TR.md;
-  var K = (new URLSearchParams(location.search).get('k') || '').trim(), PK = 'cb-train-pin-' + K, PIN = '', ME = null, showSelf = false;
-  try { PIN = localStorage.getItem(PK) || ''; } catch (e) {}
+  var $ = TR.$, esc = TR.esc, md = TR.md, cr = TR.cr;
+  var K = (new URLSearchParams(location.search).get('k') || '').trim(), PK = 'cb-train-pin-' + K, SKK = 'cb-train-sk-' + K, PIN = '', ME = null, showSelf = false, W = null, SK = null, skRaw = '';
+  try { PIN = localStorage.getItem(PK) || ''; skRaw = localStorage.getItem(SKK) || ''; } catch (e) {}
+  var h = location.hash.slice(1); if (/^[A-Za-z0-9_-]{40,46}$/.test(h)) { skRaw = h; try { localStorage.setItem(SKK, h); } catch (e) {} }
   TR.initTheme(); TR.initRpe();
   $('rpeHelp').innerHTML = TR.rpeHelp(); $('bForm').innerHTML = TR.BODY_FORM;
+  var teacher = function () { return W && W.enc ? ((W.brand && W.brand.name) || '老師') : '馬克'; };
+  var has = function (m) { return !W || W.mods.indexOf(m) >= 0; };
 
   function gate(html) { $('vGate').hidden = false; $('vS').hidden = true; $('gBox').innerHTML = html; }
   function pinForm(set, name) {
-    gate('<h1 style="font-size:28px">' + esc(name) + '，你好</h1><p class="sub">' + (set ? '第一次打開，請設一組 4 位數密碼。之後打開這個連結，輸入這組密碼就能看到自己的記錄。' : '請輸入你的 4 位數密碼。') + '</p>' +
+    gate('<h1 style="font-size:28px">' + (name ? esc(name) + '，你好' : '你好') + '</h1><p class="sub">' + (set ? '第一次打開，請設一組 4 位數密碼。之後打開這個連結，輸入這組密碼就能看到自己的記錄。' : '請輸入你的 4 位數密碼。') + '</p>' +
       '<form id="pf"><label for="p1">' + (set ? '設定密碼（4 個數字）' : '密碼') + '</label><input id="p1" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="' + (set ? 'new-password' : 'current-password') + '" required>' +
       (set ? '<label for="p2">再打一次</label><input id="p2" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="new-password" required>' : '') +
-      '<button class="go" type="submit">' + (set ? '設好了' : '進入') + '</button></form>' + (set ? '' : '<p class="note">忘記密碼的話，跟馬克說一聲，他會幫你重設。</p>'));
+      '<button class="go" type="submit">' + (set ? '設好了' : '進入') + '</button></form>' + (set ? '' : '<p class="note">忘記密碼的話，跟' + esc(teacher()) + '說一聲，他會幫你重設。</p>'));
     $('p1').focus();
     $('pf').onsubmit = function (e) {
       e.preventDefault(); var p = $('p1').value.trim();
@@ -98,19 +100,45 @@
     };
   }
   function start() {
-    if (K.length < 12) { gate('<h1 style="font-size:26px">請用專屬連結打開</h1><p class="sub">這個頁面要用馬克給你的專屬連結打開，才看得到你自己的記錄。</p>'); return; }
+    if (K.length < 12) { gate('<h1 style="font-size:26px">請用專屬連結打開</h1><p class="sub">這個頁面要用老師給你的專屬連結打開，才看得到你自己的記錄。</p>'); return; }
     TR.api({ a: 'who', k: K }).then(function (w) {
       if (!w.ok) { gate('<h1 style="font-size:26px">找不到這個連結</h1><p class="sub">' + esc(w.msg) + '</p>'); return; }
-      if (!w.hasPin) { pinForm(true, w.name); return; }
-      if (!PIN) { pinForm(false, w.name); return; }
-      TR.api({ a: 'mine', k: K, pin: PIN }).then(function (r) {
-        if (r.ok) show(r); else { PIN = ''; try { localStorage.removeItem(PK); } catch (e) {} pinForm(false, w.name); }
-      });
+      W = w;
+      var sub = w.mods.length > 1 ? '訓練與調整記錄' : w.mods[0] === 'adj' ? '調整記錄' : '訓練記錄';
+      if (w.enc) { TR.applyBrand(w.brand, sub); document.title = '我的' + sub + '・' + teacher(); TR.credit(sub, '鈞衡舍提供'); } else TR.credit('訓練與調整記錄');
+      document.querySelectorAll('.tName').forEach(function (e) { e.textContent = teacher(); }); $('sWho').textContent = teacher();
+      var go = function () {
+        if (!w.hasPin) { pinForm(true, w.name); return; }
+        if (!PIN) { pinForm(false, w.name); return; }
+        TR.api({ a: 'mine', k: K, pin: PIN }).then(function (r) {
+          if (r.ok) show(r); else { PIN = ''; try { localStorage.removeItem(PK); } catch (e) {} pinForm(false, w.name); }
+        });
+      };
+      if (!w.enc) { go(); return; }
+      if (!skRaw) { gate('<h1 style="font-size:26px">連結不完整</h1><p class="sub">請用' + esc(teacher()) + '傳給你的完整連結打開（連結最後面有一段 # 開頭的字，要一起複製）。</p>'); return; }
+      var raw; try { raw = cr.unb64u(skRaw); } catch (e) { raw = null; }
+      if (!raw || raw.length !== 32) { gate('<h1 style="font-size:26px">連結不完整</h1><p class="sub">請跟' + esc(teacher()) + '要一次完整的連結。</p>'); return; }
+      cr.impK(raw).then(function (k) { SK = k; go(); });
+    });
+  }
+  /* 其他老師的帳號：資料在這支手機上用連結裡的鑰匙解開 */
+  function decode(r) {
+    if (!r.enc) return Promise.resolve(r);
+    var bad = function () { return null; };
+    return Promise.all([
+      cr.open(SK, r.nameS).catch(bad),
+      Promise.all(r.lift.map(function (x) { return cr.open(SK, x.enc).catch(bad).then(function (d) { d = d || { items: [], note: '' }; return { id: x.id, date: x.date, by: x.by, items: d.items || [], note: d.note || '', cnote: d.cnote || '' }; }); })),
+      Promise.all(r.body.map(function (x) { return cr.open(SK, x.enc).catch(bad).then(function (d) { return Object.assign({ id: x.id, date: x.date }, d || {}); }); })),
+      Promise.all((r.adj || []).map(function (x) { return cr.open(SK, x.enc).catch(bad).then(function (d) { d = d || {}; var n = d.hwn || {}; return { date: x.date, hw: (d.hw || []).map(function (h) { return { h: h, n: n[h] || '' }; }) }; }); }))
+    ]).then(function (v) {
+      if (!v[0] && r.nameS) { gate('<h1 style="font-size:26px">打不開記錄</h1><p class="sub">連結裡的鑰匙對不上，請跟' + esc(teacher()) + '要一次完整的連結。</p>'); return null; }
+      var moves = []; v[1].forEach(function (l) { l.items.forEach(function (i) { if (moves.indexOf(i.m) < 0) moves.push(i.m); }); });
+      return Object.assign({}, r, { name: (v[0] && v[0].n) || '', lift: v[1], body: v[2], hw: v[3].filter(function (x) { return x.hw.length; }), moves: moves });
     });
   }
   function call(body, msg) {
     body.k = K; body.pin = PIN;
-    return TR.api(body).then(function (r) { if (!r.ok) { TR.toast(r.msg); if (r.wrong || r.needPin) start(); return; } show(r); if (msg) TR.toast(msg); });
+    return TR.api(body).then(function (r) { if (!r.ok) { TR.toast(r.msg); if (r.wrong || r.needPin) start(); return; } return show(r).then(function () { if (msg) TR.toast(msg); }); });
   }
   function resetLift() {
     $('lDate').value = TR.ymd(new Date());
@@ -118,36 +146,50 @@
     $('lRows').innerHTML = TR.lastRows(mine.length ? mine : ME.lift).map(TR.stepRow).join('');
     $('lNote').value = ''; TR.bindSteps($('lRows'), $('lAdd'));
   }
-  function show(r) {
-    var first = !ME; ME = r; $('vGate').hidden = true; $('vS').hidden = false;
-    $('sHi').textContent = r.name + '，歡迎回來';
-    var d = new Date(); $('sDate').textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + '日一二三四五六'[d.getDay()];
-    var hasLift = r.lift.length > 0;
-    $('sHw').hidden = !r.hasAdj; $('pAdj').hidden = r.hasAdj; $('pLift').hidden = hasLift;
-    $('pAdj').innerHTML = '<h3>我們也有身體調整</h3><p>' + esc(r.copy.adj) + '</p><a href="https://chunbalance.com/book.html" target="_blank" rel="noopener">線上預約</a>';
-    $('pLift').innerHTML = '<h3>我們也有一對一運動訓練</h3><p>' + esc(r.copy.lift) + '</p><a href="https://line.me/R/ti/p/@chunbalance" target="_blank" rel="noopener">加官方 LINE 聊聊</a>' + (showSelf ? '' : ' <button class="ghost" id="selfOn" style="margin-left:8px">我自己有在練，也想記</button>');
-    if ($('selfOn')) $('selfOn').onclick = function () { showSelf = true; show(ME); };
-    $('lCard').hidden = !hasLift && !showSelf; $('sLiftRec').hidden = $('lCard').hidden;
-    var H = r.hw;
-    $('sHw').innerHTML = H.length ? '<h3>現在的回家練習</h3><span class="meta">馬克 ' + md(H[0].date) + ' 給的</span><ul>' + H[0].hw.map(function (x) { return '<li>' + esc(x.h) + (x.n ? '<span>' + esc(x.n) + '</span>' : '') + '</li>'; }).join('') + '</ul>' +
-      (H.length > 1 ? '<details><summary>以前給過的（' + (H.length - 1) + ' 次）</summary>' + H.slice(1).map(function (x) { return '<div style="margin-top:6px"><b>' + md(x.date) + '</b>　' + x.hw.map(function (y) { return esc(y.h); }).join('、') + '</div>'; }).join('') + '</details>' : '')
-      : '<h3>回家練習</h3><span class="meta">馬克給你回家練習之後，會放在這裡，不用再去翻訊息。</span>';
-    TR.fillMoves(r.moves);
-    $('sProg').innerHTML = TR.progHtml(r.lift); $('sBody').innerHTML = TR.bodyHtml(r.body, true);
-    $('sLogs').innerHTML = r.lift.length ? r.lift.map(function (x) { return TR.liftLog(x, { canDel: function (y) { return y.by === 'stu'; } }); }).join('') : '<p class="meta">還沒有記錄。</p>';
-    if (first || !$('lRows').children.length) { resetLift(); TR.clearBody(); }
+  function show(raw) {
+    return decode(raw).then(function (r) {
+      if (!r) return;
+      var first = !ME; ME = r; $('vGate').hidden = true; $('vS').hidden = false;
+      $('sHi').textContent = (r.name || '你') + '，歡迎回來';
+      var d = new Date(); $('sDate').textContent = (d.getMonth() + 1) + '月' + d.getDate() + '日 星期' + '日一二三四五六'[d.getDay()];
+      var hasLift = r.lift.length > 0, both = r.mods.length > 1, mA = has('adj'), mL = has('lift');
+      var copyA = r.copy.adj, copyL = r.copy.lift, link = r.enc ? (r.brand && r.brand.link) : '';
+      $('hAdj').hidden = !mA; $('hLift').hidden = !mL;
+      $('sHw').hidden = !mA || !r.hasAdj;
+      $('pAdj').hidden = !mA || r.hasAdj || !both || !copyA; $('pLift').hidden = !mL || hasLift || !both || !copyL;
+      if (r.enc) {
+        $('pAdj').innerHTML = '<h3>' + esc(teacher()) + '也有身體調整</h3><p>' + esc(copyA) + '</p>' + (link ? '<a target="_blank" rel="noopener">聯絡' + esc(teacher()) + '</a>' : '');
+        $('pLift').innerHTML = '<h3>' + esc(teacher()) + '也有運動訓練</h3><p>' + esc(copyL) + '</p>' + (link ? '<a target="_blank" rel="noopener">聯絡' + esc(teacher()) + '</a>' : '') + (showSelf ? '' : ' <button class="ghost" id="selfOn" style="margin-left:8px">我自己有在練，也想記</button>');
+        document.querySelectorAll('.promo a').forEach(function (a) { a.href = link; });
+      } else {
+        $('pAdj').innerHTML = '<h3>我們也有身體調整</h3><p>' + esc(copyA) + '</p><a href="https://chunbalance.com/book.html" target="_blank" rel="noopener">線上預約</a>';
+        $('pLift').innerHTML = '<h3>我們也有一對一運動訓練</h3><p>' + esc(copyL) + '</p><a href="https://line.me/R/ti/p/@chunbalance" target="_blank" rel="noopener">加官方 LINE 聊聊</a>' + (showSelf ? '' : ' <button class="ghost" id="selfOn" style="margin-left:8px">我自己有在練，也想記</button>');
+      }
+      if ($('selfOn')) $('selfOn').onclick = function () { showSelf = true; show(raw); };
+      $('lCard').hidden = !mL || (!hasLift && !showSelf && !(mL && !mA)); $('sLiftRec').hidden = $('lCard').hidden;
+      var H = r.hw || [], who = esc(teacher());
+      $('sHw').innerHTML = H.length ? '<h3>現在的回家練習</h3><span class="meta">' + who + ' ' + md(H[0].date) + ' 給的</span><ul>' + H[0].hw.map(function (x) { return '<li>' + esc(x.h) + (x.n ? '<span>' + esc(x.n) + '</span>' : '') + '</li>'; }).join('') + '</ul>' +
+        (H.length > 1 ? '<details><summary>以前給過的（' + (H.length - 1) + ' 次）</summary>' + H.slice(1).map(function (x) { return '<div style="margin-top:6px"><b>' + md(x.date) + '</b>　' + x.hw.map(function (y) { return esc(y.h); }).join('、') + '</div>'; }).join('') + '</details>' : '')
+        : '<h3>回家練習</h3><span class="meta">' + who + '給你回家練習之後，會放在這裡，不用再去翻訊息。</span>';
+      TR.fillMoves(r.moves);
+      $('sProg').innerHTML = TR.progHtml(r.lift); $('sBody').innerHTML = TR.bodyHtml(r.body, true);
+      $('sLogs').innerHTML = r.lift.length ? r.lift.map(function (x) { return TR.liftLog(x, { canDel: function (y) { return y.by === 'stu'; }, who: teacher() }); }).join('') : '<p class="meta">還沒有記錄。</p>';
+      if (first || !$('lRows').children.length) { resetLift(); TR.clearBody(); }
+    });
   }
   $('lSave').onclick = function () {
     var items = TR.readSteps($('lRows'));
     if (!items.length) { TR.toast('至少填一個動作'); return; }
     if (!items.some(function (x) { return x.rpe.some(function (v) { return v; }); })) { TR.toast('每組練完，點一下那一組的感覺'); return; }
-    var b = this; b.disabled = true;
-    call({ a: 'myLift', date: $('lDate').value, items: items, note: $('lNote').value.trim() }, '收到了，辛苦了！').then(function () { b.disabled = false; resetLift(); });
+    var b = this, note = $('lNote').value.trim(), date = $('lDate').value; b.disabled = true;
+    var p = W.enc ? cr.seal(SK, { items: items, note: note }).then(function (e) { return { a: 'myLift', date: date, enc: e }; }) : Promise.resolve({ a: 'myLift', date: date, items: items, note: note });
+    p.then(function (body) { return call(body, '收到了，辛苦了！'); }).then(function () { b.disabled = false; resetLift(); });
   };
   $('bSave').onclick = function () {
     var d = TR.readBody(); if (!d) { TR.toast('至少填一個數字'); return; }
-    var b = this; b.disabled = true;
-    call({ a: 'myBody', date: $('bDate').value, d: d }, '存好了').then(function () { b.disabled = false; TR.clearBody(); });
+    var b = this, date = $('bDate').value; b.disabled = true;
+    var p = W.enc ? cr.seal(SK, d).then(function (e) { return { a: 'myBody', date: date, enc: e }; }) : Promise.resolve({ a: 'myBody', date: date, d: d });
+    p.then(function (body) { return call(body, '存好了'); }).then(function () { b.disabled = false; TR.clearBody(); });
   };
   $('vS').addEventListener('click', function (e) {
     var b = e.target.closest('[data-del]'); if (!b || !TR.twoTap(b)) return;

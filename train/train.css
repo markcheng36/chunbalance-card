@@ -132,3 +132,4 @@ h1{font-weight:900}
 .del.sure{color:var(--coral);font-weight:700;text-decoration:none}
 .linkbox{word-break:break-all;font-size:13px;background:var(--cream);border-radius:10px;padding:8px 10px;margin:6px 0}
 .mini{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.mini .ghost{min-height:40px;padding:6px 12px;font-size:14px}
+[hidden]{display:none!important}

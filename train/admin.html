@@ -12,7 +12,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="train.css?v=1">
+<link rel="stylesheet" href="train.css?v=2">
 <script src="/pw-alert.js"></script>
 </head>
 <body>
@@ -24,8 +24,8 @@
 
 <main id="vLogin">
   <div class="card gate">
-    <h1 style="font-size:28px">馬克的後台</h1>
-    <p class="sub">用 chunbalance 的密碼登入（跟會員管理、活動投票同一組）。</p>
+    <h1 style="font-size:28px" id="lgT">馬克的後台</h1>
+    <p class="sub" id="lgS">用 chunbalance 的密碼登入（跟會員管理、活動投票同一組）。</p>
     <form id="lf"><label for="pw">密碼</label><input id="pw" type="password" autocomplete="current-password" required style="letter-spacing:normal;font-size:16px;text-align:left"><button class="go" type="submit">進入</button></form>
   </div>
 </main>
@@ -56,13 +56,30 @@
       <div class="card" id="dBody"><p class="meta">點學生旁邊的「看記錄」，就會看到他的重訓和調身體記錄，也可以在這裡記今天上課的重量和今天的調整。</p></div>
     </section>
   </div>
-  <h2>學生頁的介紹文字（初稿，照官網的說法寫的，你可以直接改）</h2>
-  <div class="card">
+  <h2 id="cpH">學生頁的介紹文字（初稿，照官網的說法寫的，你可以直接改）</h2>
+  <div class="card" id="cpCard">
     <label for="cpAdj">給「還沒調過身體」的學生看</label><textarea id="cpAdj" rows="4"></textarea>
     <label for="cpLift">給「還沒上過訓練」的學生看</label><textarea id="cpLift" rows="4"></textarea>
     <button class="go" id="cpSave">存好介紹文字</button>
   </div>
-  <div class="lock"><span>🔒</span><span>「有沒有填」只看學生自己練的日子；上課那天你記的不算在裡面。提醒文字裡只有名字和填寫連結，不放任何身體狀況，由你自己複製去傳。身體數據是選填，不算進「還沒填」。調身體的記錄，學生只看得到回家練習和注意事項。</span></div>
+  <div id="tCards" hidden>
+    <h2>學生頁上的品牌（學生看得到）</h2>
+    <div class="card">
+      <label for="brN">名字（工作室或你的名字）</label><input id="brN" maxlength="20">
+      <label for="brC">主色</label><input id="brC" type="color" value="#8E9962" style="height:48px;padding:4px">
+      <label for="brL">logo（選填，會自動縮小）</label><input id="brL" type="file" accept="image/png,image/jpeg,image/webp"><div id="brPrev" style="margin-top:8px"></div>
+      <label for="brU">聯絡連結（選填，例如你的 LINE 官方帳號網址，要 https 開頭）</label><input id="brU" inputmode="url" placeholder="https://">
+      <button class="go" id="brSave">存好品牌</button>
+      <p class="note">名字、logo、顏色、聯絡連結會公開給你的學生看，不會加密。學生的記錄都會加密。</p>
+    </div>
+    <h2>改密碼</h2>
+    <div class="card">
+      <form id="cpw"><label for="np1">新密碼（至少 8 個字）</label><input id="np1" type="password" autocomplete="new-password" minlength="8" required><label for="np2">再打一次</label><input id="np2" type="password" autocomplete="new-password" required><button class="go" type="submit">改密碼</button></form>
+      <p class="note">救援碼不會變，請繼續收好。</p>
+      <button class="ghost" id="logout" style="width:100%;margin-top:10px">登出這支手機</button>
+    </div>
+  </div>
+  <div class="lock" id="mLock"><span>🔒</span><span>「有沒有填」只看學生自己練的日子；上課那天你記的不算在裡面。提醒文字裡只有名字和填寫連結，不放任何身體狀況，由你自己複製去傳。身體數據是選填，不算進「還沒填」。調身體的記錄，學生只看得到回家練習和注意事項。</span></div>
 </main>
 
 <main id="vM" hidden>
@@ -96,26 +113,107 @@
 <div class="sheet" id="sh2"><div class="panel" id="sh2p"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="common.js?v=1"></script>
+<script src="common.js?v=2"></script>
 <script>
 (function () {
   var $ = TR.$, esc = TR.esc, md = TR.md, days = TR.days, ymd = TR.ymd;
-  var PWK = 'cb-train-admin', PW = '', D = null, cur = null, CUR = null, ME = null;
-  try { PW = localStorage.getItem(PWK) || ''; } catch (e) {}
+  var PWK = 'cb-train-admin', PW = '', D = null, cur = null, CUR = null, ME = null, cr = TR.cr;
+  var T = (new URLSearchParams(location.search).get('t') || '').trim().toLowerCase(), ENC = !!T && T !== 'mark', TKEY = 'cb-train-t-' + T, AUTH = '', TK = null, TKraw = null, SKS = {}, PREF = { hw: [], hwNote: {} };
+  try { if (ENC) { var sv = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (sv) { AUTH = sv.auth; TKraw = cr.unb64(sv.tk); } } else PW = localStorage.getItem(PWK) || ''; } catch (e) {}
   TR.initTheme(); TR.initRpe(); $('mBody').innerHTML = TR.BODY_FORM;
-
+  var has = function (m) { return !D || !D.mods || D.mods.indexOf(m) >= 0; };
+  var teacherName = function () { return ENC ? ((D && D.brand && D.brand.name) || (D && D.name) || '老師') : '馬克'; };
   var AREAS = ['脖子', '肩膀', '上背', '下背', '屁股', '髖', '膝蓋', '小腿', '腳踝', '腳底', '腳趾', '手腕', '手肘', '胸口'];
   var ALIAS = { '腰': '下背', '臀': '屁股', '頸': '脖子', '肩': '肩膀', '胸椎': '上背', '足底': '腳底', '大拇趾': '腳趾', '小趾': '腳趾', '膝': '膝蓋', '踝': '腳踝', '胸': '胸口' };
   var TECH = ['足部拓印', '合力', '環鬆', '串勁', '收軸', '拆解', '運動按摩', '董氏針灸', '靈氣', '生物能頭薦骨', '呼吸引導'];
   var BREATH = ['很順', '有點淺', '吸不到底', '胸口悶'];
 
-  function api(b) { b.pw = PW; return TR.api(b).then(function (r) { if (!r.ok && r.wrong) { PW = ''; try { localStorage.removeItem(PWK); } catch (e) {} showLogin(); pwAlert(r.msg); } return r; }); }
+  function forget() { AUTH = ''; PW = ''; TK = TKraw = null; try { localStorage.removeItem(ENC ? TKEY : PWK); } catch (e) {} }
+  function api(b) {
+    if (ENC) { b.tid = T; b.auth = AUTH; } else b.pw = PW;
+    return TR.api(b).then(function (r) { if (!r.ok && r.wrong) { forget(); showLogin(); pwAlert(r.msg); } if (!r.ok && r.must) { forget(); showLogin(); } return r; });
+  }
   function showLogin() { $('vLogin').hidden = false; $('vC').hidden = $('vM').hidden = true; $('nav').hidden = true; $('navPad').hidden = false; }
+  /* ---------- 其他老師：登入、第一次改密碼、救援碼 ---------- */
+  function keep() { try { localStorage.setItem(TKEY, JSON.stringify({ auth: AUTH, tk: cr.b64(TKraw) })); } catch (e) {} }
+  function setPwForm(info, oldAuth) {
+    var isNew = !info.wrc, rc = isNew ? cr.code(20).replace(/(.{4})(?=.)/g, '$1-') : '';
+    $('lgT').textContent = '先換成你自己的密碼'; $('lgS').textContent = '預設密碼只能用來開門。換好之後，學生的記錄會用你的新密碼加密，連系統管理者也看不到。';
+    $('lf').innerHTML = (isNew ? '' : '<div class="last"><b>你的密碼被重設過</b><br>要拿回原本的學生記錄，請輸入當初的救援碼。</div><label for="rcIn">救援碼</label><input id="rcIn" autocomplete="off" style="letter-spacing:normal;font-size:16px;text-align:left" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX">') +
+      '<label for="np1x">新密碼（至少 8 個字）</label><input id="np1x" type="password" autocomplete="new-password" minlength="8" required style="letter-spacing:normal;font-size:16px;text-align:left"><label for="np2x">再打一次</label><input id="np2x" type="password" autocomplete="new-password" required style="letter-spacing:normal;font-size:16px;text-align:left">' +
+      (isNew ? '<div class="last" style="margin-top:14px"><b>你的救援碼（只會出現這一次）</b><div class="linkbox" style="font-size:18px;font-weight:700;letter-spacing:1px" id="rcShow"></div>忘記密碼時，只有這組救援碼能把學生記錄救回來，沒有人能幫你解開。請抄下來或截圖，放在安全的地方。<label class="meta" style="font-weight:400;display:flex;gap:6px;align-items:center;margin:8px 0 0"><input type="checkbox" id="rcOk" style="width:auto"> 我抄好了</label></div>' : '') +
+      '<button class="go" type="submit">設好了</button>' + (isNew ? '' : '<button class="del" type="button" id="wipe" style="margin-top:10px">我沒有救援碼，清空重來（以前的學生記錄全部刪掉）</button>');
+    if (isNew) $('rcShow').textContent = rc;
+    if ($('wipe')) $('wipe').onclick = function () { if (!TR.twoTap(this)) return; api({ a: 'tWipe', auth: oldAuth }).then(function (r) { if (!r.ok) { TR.toast(r.msg); return; } info.wrc = ''; info.wpw = ''; setPwForm(info, oldAuth); TR.toast('清空了，從空的開始'); }); };
+    $('lf').onsubmit = function (e) {
+      e.preventDefault(); var p1 = $('np1x').value, p2 = $('np2x').value;
+      if (p1.length < 8) { pwAlert('新密碼至少要 8 個字'); return; }
+      if (p1 !== p2) { pwAlert('兩次打的不一樣，請再打一次'); return; }
+      if (isNew && !$('rcOk').checked) { pwAlert('請先抄好救援碼，再勾「我抄好了」'); return; }
+      var raw;
+      var getKey = isNew ? Promise.resolve(cr.rnd(32)) : cr.kdf($('rcIn').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/(.{4})(?=.)/g, '$1-'), info.rcsalt).then(function (k) { return cr.openBytes(k.kek, info.wrc); });
+      getKey.then(function (r) {
+        raw = r; var ns = cr.salt(), rs = cr.salt();
+        return Promise.all([cr.kdf(p1, ns), isNew ? cr.kdf(rc, rs) : null]).then(function (k) {
+          return Promise.all([cr.sealBytes(k[0].kek, raw), isNew ? cr.sealBytes(k[1].kek, raw) : null]).then(function (w) {
+            var body = { a: 'tSetPw', newSalt: ns, newAuth: k[0].auth, wpw: w[0] }; if (isNew) { body.wrc = w[1]; body.rcsalt = rs; }
+            body.tid = T; body.auth = oldAuth;
+            return TR.api(body).then(function (res) { if (!res.ok) { TR.toast(res.msg); return; } AUTH = k[0].auth; TKraw = raw; keep(); unlock(); });
+          });
+        });
+      }, function () { pwAlert('救援碼不對，請再確認一次'); var bt = document.querySelector('#pwA button'); if (bt) bt.addEventListener('click', function () { $('np1x').value = p1; $('np2x').value = p2; $('rcIn').focus(); $('rcIn').select(); }); });
+    };
+  }
+  function teacherLogin(pw) {
+    TR.api({ a: 'tSalt', tid: T }).then(function (s) {
+      if (!s.ok) { TR.toast(s.msg); return; }
+      cr.kdf(pw, s.salt).then(function (k) {
+        TR.api({ a: 'tLogin', tid: T, auth: k.auth }).then(function (info) {
+          if (!info.ok) { pwAlert(info.msg); return; }
+          if (info.must) { setPwForm(info, k.auth); return; }
+          cr.openBytes(k.kek, info.wpw).then(function (raw) { AUTH = k.auth; TKraw = raw; keep(); unlock(); }, function () { pwAlert('鑰匙打不開，請聯絡鈞衡舍'); });
+        });
+      });
+    });
+  }
+  function unlock() { cr.impK(TKraw).then(function (k) { TK = k; return api({ a: 'all' }); }).then(function (r) { if (!r.ok) { if (!r.wrong) TR.toast(r.msg); return; } return decAll(r).then(function (d) { D = d; route(); }); }); }
   $('lf').onsubmit = function (e) {
-    e.preventDefault(); PW = $('pw').value.trim();
+    e.preventDefault(); var pw = $('pw').value.trim(); if (!pw) return;
+    if (ENC) { teacherLogin(pw); return; }
+    PW = pw;
     api({ a: 'all' }).then(function (r) { if (!r.ok) { if (!r.wrong) TR.toast(r.msg); return; } try { localStorage.setItem(PWK, PW); } catch (e) {} $('pw').value = ''; D = r; route(); });
   };
-  function load() { return api({ a: 'all' }).then(function (r) { if (r.ok) { D = r; drawCoach(); } return r; }); }
+  /* ---------- 加密資料：讀進來先在手機上解開，存之前先鎖起來 ---------- */
+  var bad = function () { return null; };
+  function decAll(r) {
+    if (!r.enc) return Promise.resolve(r);
+    SKS = {};
+    return Promise.all([cr.open(TK, r.pref).catch(bad)].concat(r.students.map(function (s) {
+      return Promise.all([cr.open(TK, s.name).catch(bad), s.keyT ? cr.openBytes(TK, s.keyT).catch(bad) : null]).then(function (v) {
+        s.name = (v[0] && v[0].n) || '（打不開）';
+        if (v[1]) return cr.impK(v[1]).then(function (k) { SKS[s.id] = { raw: v[1], key: k }; });
+      });
+    }))).then(function (v) {
+      PREF = v[0] || { hw: [], hwNote: {} }; r.hw = PREF.hw || (PREF.hw = []); r.hwNote = PREF.hwNote || (PREF.hwNote = {});
+      r.moves = PREF.moves || []; return r;
+    });
+  }
+  function decStu(r) {
+    if (!ENC) return Promise.resolve(r);
+    var sk = SKS[r.id]; if (!sk) return Promise.resolve(r);
+    return Promise.all([
+      cr.open(TK, r.name).catch(bad),
+      Promise.all(r.lift.map(function (x) { return cr.open(sk.key, x.enc).catch(bad).then(function (d) { d = d || {}; return { id: x.id, date: x.date, by: x.by, items: d.items || [], note: d.note || '', cnote: d.cnote || '' }; }); })),
+      Promise.all(r.body.map(function (x) { return cr.open(sk.key, x.enc).catch(bad).then(function (d) { return Object.assign({ id: x.id, date: x.date }, d || {}); }); })),
+      Promise.all(r.adj.map(function (x) { return Promise.all([cr.open(sk.key, x.enc).catch(bad), cr.open(TK, x.priv).catch(bad)]).then(function (v) { var a = v[0] || {}, p = v[1] || {}; return { id: x.id, date: x.date, hw: a.hw || [], hwn: a.hwn || {}, area: p.area || [], did: p.did || [], tech: p.tech || [], breath: p.breath || '', note: p.note || '' }; }); }))
+    ]).then(function (v) {
+      r.name = (v[0] && v[0].n) || ''; r.lift = v[1]; r.body = v[2]; r.adj = v[3];
+      var mv = D.moves; r.lift.forEach(function (l) { l.items.forEach(function (i) { if (mv.indexOf(i.m) < 0) mv.push(i.m); }); });
+      return r;
+    });
+  }
+  function savePref() { PREF.moves = (D.moves || []).slice(-200); return cr.seal(TK, PREF).then(function (e) { return api({ a: 'pref', pref: e }); }); }
+  function load() { return api({ a: 'all' }).then(function (r) { if (!r.ok) return r; return decAll(r).then(function (d) { D = d; drawCoach(); return r; }); }); }
 
   /* ---------- 語音整理（只在這個網頁裡比對關鍵字，不會送到任何外部服務） ---------- */
   var CN = { '零': 0, '一': 1, '二': 2, '兩': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
@@ -165,9 +263,10 @@
   }
 
   /* ---------- 學生清單 ---------- */
-  var link = function (s) { return 'https://chunbalance.com/train/?k=' + s.code; };
+  var link = function (s) { var k = ENC && SKS[s.id]; return 'https://chunbalance.com/train/?k=' + s.code + (k ? '#' + cr.b64u(k.raw) : ''); };
+  var linkText = function (s) { return s.name + '，這是你的' + (D.mods.length > 1 ? '訓練與調整記錄' : D.mods[0] === 'adj' ? '調整記錄' : '訓練記錄') + '，第一次打開請設一組 4 位數密碼：\n' + link(s); };
   var remindText = function (s) { return s.name + '，這週自己練的記錄還沒看到喔～練完花一分鐘填一下，每組點個感覺就好，下次上課我會先對照：\n' + link(s); };
-  var isLate = function (s) { return s.nLift > 0 && !(s.lastSelf && days(s.lastSelf) <= 6); };
+  var isLate = function (s) { return has('lift') && s.nLift > 0 && !(s.lastSelf && days(s.lastSelf) <= 6); };
   var stuOf = function (id) { return D.students.find(function (s) { return s.id === id; }); };
   function openSheet(title, text, ids, note) { $('shT').textContent = title; $('shTx').value = text; $('sh').dataset.ids = ids || ''; $('shN').textContent = note || '複製後貼到你平常跟學生聯絡的地方就好。'; $('sh').classList.add('show'); }
   function whoHtml(s, late) {
@@ -178,6 +277,12 @@
   }
   function drawCoach() {
     $('cpAdj').value = D.copy.adj; $('cpLift').value = D.copy.lift;
+    var both = D.mods.length > 1, mL = has('lift');
+    document.querySelectorAll('#vC .stats, #cWeek').forEach(function (e) { e.hidden = !mL; });
+    $('cNoList').previousElementSibling.hidden = $('cNoList').hidden = !mL;
+    $('cOkList').previousElementSibling.textContent = mL ? '其他學生' : '學生';
+    $('cpH').hidden = $('cpCard').hidden = !both;
+    if (ENC) { $('cpH').textContent = '學生頁的介紹文字（學生沒用過的那一項，會看到這段；空白就不顯示）'; $('mLock').hidden = true; }
     var L0 = D.students.filter(function (s) { return !s.self; }), no = L0.filter(isLate), ok = L0.filter(function (s) { return !isLate(s); });
     $('cAll').textContent = L0.length; $('cOk').textContent = L0.filter(function (s) { return s.lastSelf && days(s.lastSelf) <= 6; }).length; $('cNo').textContent = no.length;
     var st = new Date(); st.setDate(st.getDate() - 6);
@@ -196,14 +301,18 @@
     cur = id;
     return api({ a: 'stu', sid: id }).then(function (r) {
       if (!r.ok) { TR.toast(r.msg); return; }
+      return decStu(r).then(function (r) {
       CUR = r; $('dTitle').textContent = r.name + ' 的記錄';
       var s = stuOf(id) || r;
-      $('dBody').innerHTML = '<div class="two"><button class="go" data-adjnew="1" style="margin:0">記今天的調整</button><button class="go" data-plan="1" style="margin:0;background:var(--brown)">記今天上課的重量</button></div>' +
+      var bA = has('adj') ? '<button class="go" data-adjnew="1" style="margin:0">記今天的調整</button>' : '', bL = has('lift') ? '<button class="go" data-plan="1" style="margin:0;background:var(--brown)">記今天上課的重量</button>' : '';
+      $('dBody').innerHTML = '<div class="' + (bA && bL ? 'two' : '') + '">' + bA + bL + '</div>' +
         '<div class="mini"><button class="ghost" data-link="1">複製專屬連結</button><button class="ghost" data-bodynew="1">記身體數據</button><button class="ghost" data-rename="1">改名字</button><button class="ghost" data-reset="1">' + (r.hasPin ? '重設密碼' : '還沒設密碼') + '</button><button class="ghost" data-newlink="1">換一條新連結</button><button class="ghost" data-delstu="1">刪除這位學生</button></div>' +
-        '<h2>調身體</h2>' + (r.adj.length ? r.adj.map(adjLog).join('') : '<p class="meta">還沒有調整記錄。</p>') +
+        (has('adj') ? '<h2>調身體</h2>' + (r.adj.length ? r.adj.map(adjLog).join('') : '<p class="meta">還沒有調整記錄。</p>') : '') +
         '<h2>身體數據</h2>' + TR.bodyHtml(r.body, true) +
-        '<h2>重訓</h2>' + TR.progHtml(r.lift) + '<div style="margin-top:10px">' + (r.lift.length ? r.lift.map(function (x) { return TR.liftLog(x, { coach: true, canDel: function () { return true; } }); }).join('') : '<p class="meta">還沒有記錄。</p>') + '</div>';
+        (has('lift') ? '<h2>重訓</h2>' + TR.progHtml(r.lift) + '<div style="margin-top:10px">' + (r.lift.length ? r.lift.map(function (x) { return TR.liftLog(x, { coach: true, canDel: function () { return true; } }); }).join('') : '<p class="meta">還沒有記錄。</p>') + '</div>' : '');
+      TR.fillMoves(D.moves);
       if (jump && innerWidth < 820) $('dTitle').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      });
     });
   }
   function refresh() { return load().then(function () { if (cur) return see(cur, false); }); }
@@ -244,7 +353,11 @@
       if (!f.area.length && !f.did.length && !f.hw.length && !$('fNote').value.trim()) { TR.toast('至少點一個，或講一句'); return; }
       var hwn = {}, saveDef = []; f.hw.forEach(function (h) { var v = String(notes[h] != null ? notes[h] : (D.hwNote[h] || '')).trim(); if (v) { hwn[h] = v; if (!nodef[h]) saveDef.push(h); } });
       var b = this; b.disabled = true;
-      api({ a: 'adj', sid: id, d: { date: $('fDate').value, area: f.area, did: f.did, tech: f.tech, breath: f.breath, hw: f.hw, hwn: hwn, saveDef: saveDef, note: $('fNote').value.trim() } }).then(function (r) {
+      var x = { date: $('fDate').value, area: f.area, did: f.did, tech: f.tech, breath: f.breath, hw: f.hw, hwn: hwn, saveDef: saveDef, note: $('fNote').value.trim() };
+      var send = !ENC ? api({ a: 'adj', sid: id, d: x }) : Promise.all([cr.seal(SKS[id].key, { hw: x.hw, hwn: hwn }), cr.seal(TK, { area: x.area, did: x.did, tech: x.tech, breath: x.breath, note: x.note })]).then(function (e) {
+        return api({ a: 'adj', sid: id, d: { date: x.date, enc: e[0], priv: e[1] } }).then(function (r) { if (!r.ok) return r; x.hw.forEach(function (h) { if (PREF.hw.indexOf(h) < 0) PREF.hw.push(h); }); saveDef.forEach(function (h) { PREF.hwNote[h] = hwn[h]; }); return savePref().then(function () { return r; }); });
+      });
+      send.then(function (r) {
         b.disabled = false; if (!r.ok) { TR.toast(r.msg); return; }
         $('sh2').classList.remove('show'); refresh(); TR.toast('存好了');
       });
@@ -267,7 +380,9 @@
     $('pOk').onclick = function () {
       var it = TR.readSteps(box); if (!it.length) { TR.toast('至少一個動作'); return; }
       var b = this; b.disabled = true;
-      api({ a: 'lift', sid: id, by: 'coach', date: $('pDate').value, items: it, cnote: $('pNote').value.trim() }).then(function (r) {
+      var cn = $('pNote').value.trim(), dt = $('pDate').value;
+      (ENC ? cr.seal(SKS[id].key, { items: it, cnote: cn }).then(function (e) { return api({ a: 'lift', sid: id, by: 'coach', date: dt, enc: e }); }) : api({ a: 'lift', sid: id, by: 'coach', date: dt, items: it, cnote: cn })).then(function (r) {
+        if (r.ok && ENC) { it.forEach(function (i) { if (D.moves.indexOf(i.m) < 0) D.moves.push(i.m); }); savePref(); }
         b.disabled = false; if (!r.ok) { TR.toast(r.msg); return; }
         $('sh2').classList.remove('show'); refresh(); TR.toast('存好了，學生打開就看得到');
       });
@@ -282,7 +397,8 @@
     $('xNo').onclick = close;
     $('xOk').onclick = function () {
       var d = TR.readBody(); if (!d) { TR.toast('至少填一個數字'); return; }
-      api({ a: 'body', sid: id, date: $('bDate').value, d: d }).then(function (r) { if (!r.ok) { TR.toast(r.msg); return; } close(); refresh(); TR.toast('存好了'); });
+      var dt = $('bDate').value;
+      (ENC ? cr.seal(SKS[id].key, d).then(function (e) { return api({ a: 'body', sid: id, date: dt, enc: e }); }) : api({ a: 'body', sid: id, date: dt, d: d })).then(function (r) { if (!r.ok) { TR.toast(r.msg); return; } close(); refresh(); TR.toast('存好了'); });
     };
   }
 
@@ -293,11 +409,11 @@
     else if (b.dataset.adjnew) adjForm();
     else if (b.dataset.plan) planForm();
     else if (b.dataset.bodynew) bodyForm();
-    else if (b.dataset.link) { var s2 = stuOf(CUR.id); openSheet(CUR.name + ' 的專屬連結', CUR.name + '，這是你的訓練與調整記錄，第一次打開請設一組 4 位數密碼：\n' + link(s2), '', '這條連結只給他本人。他第一次打開會自己設 4 位數密碼。'); }
+    else if (b.dataset.link) { var s2 = stuOf(CUR.id); openSheet(CUR.name + ' 的專屬連結', linkText(s2), '', '這條連結只給他本人，整段（含 # 後面）都要複製。他第一次打開會自己設 4 位數密碼。'); }
     else if (b.dataset.rename) {
       if ($('rnBox')) return;
       b.insertAdjacentHTML('afterend', '<form id="rnBox" style="display:flex;gap:6px;width:100%"><input id="rnName" maxlength="20" value="' + esc(CUR.name) + '" aria-label="新名字"><button class="ghost" type="submit">改好</button></form>');
-      $('rnBox').onsubmit = function (ev) { ev.preventDefault(); api({ a: 'rename', sid: CUR.id, name: $('rnName').value }).then(function (r) { TR.toast(r.ok ? '改好了' : r.msg); if (r.ok) refresh(); }); };
+      $('rnBox').onsubmit = function (ev) { ev.preventDefault(); var nn = $('rnName').value.trim(); if (!nn) return; (ENC ? Promise.all([cr.seal(TK, { n: nn }), cr.seal(SKS[CUR.id].key, { n: nn })]).then(function (e) { return api({ a: 'rename', sid: CUR.id, nameT: e[0], nameS: e[1] }); }) : api({ a: 'rename', sid: CUR.id, name: nn })).then(function (r) { TR.toast(r.ok ? '改好了' : r.msg); if (r.ok) refresh(); }); };
     }
     else if (b.dataset.reset) { if (!CUR.hasPin) { TR.toast('他還沒打開連結設密碼'); return; } if (!TR.twoTap(b)) return; api({ a: 'resetPin', sid: CUR.id }).then(function (r) { TR.toast(r.ok ? '重設好了，他下次打開連結會重新設密碼' : r.msg); refresh(); }); }
     else if (b.dataset.newlink) { if (!TR.twoTap(b)) return; api({ a: 'newLink', sid: CUR.id }).then(function (r) { if (!r.ok) { TR.toast(r.msg); return; } TR.toast('換好了，舊連結不能用了，記得把新連結傳給他'); refresh(); }); }
@@ -306,10 +422,13 @@
   };
   $('af').onsubmit = function (e) {
     e.preventDefault(); var n = $('aName').value.trim(); if (!n) { TR.toast('請打學生的名字'); return; }
-    api({ a: 'addStu', name: n }).then(function (r) {
+    var go = function (body) { return api(body).then(function (r) {
       if (!r.ok) { TR.toast(r.msg); return; } $('aName').value = '';
-      load().then(function () { see(r.id, true); openSheet(n + ' 的專屬連結', n + '，這是你的訓練與調整記錄，第一次打開請設一組 4 位數密碼：\n' + link({ code: r.code }), '', '這條連結只給他本人。他第一次打開會自己設 4 位數密碼。'); });
-    });
+      load().then(function () { see(r.id, true); var s = stuOf(r.id) || { id: r.id, code: r.code, name: n }; openSheet(n + ' 的專屬連結', linkText(s), '', '這條連結只給他本人，整段（含 # 後面）都要複製。他第一次打開會自己設 4 位數密碼。'); });
+    }); };
+    if (!ENC) { go({ a: 'addStu', name: n }); return; }
+    var raw = cr.rnd(32);
+    cr.impK(raw).then(function (sk) { return Promise.all([cr.seal(TK, { n: n }), cr.seal(sk, { n: n }), cr.sealBytes(TK, raw)]); }).then(function (e) { go({ a: 'addStu', nameT: e[0], nameS: e[1], keyT: e[2] }); });
   };
   $('cpSave').onclick = function () { api({ a: 'copy', adj: $('cpAdj').value.trim(), lift: $('cpLift').value.trim() }).then(function (r) { TR.toast(r.ok ? '存好了，學生頁會跟著換' : r.msg); if (r.ok) load(); }); };
   $('cAllRemind').onclick = function () { var no = D.students.filter(function (s) { return !s.self && isLate(s); }); openSheet('全部的提醒（一人一段）', no.map(remindText).join('\n\n'), no.map(function (s) { return s.id; }).join(',')); };
@@ -344,13 +463,39 @@
   function route() {
     if (!D) return;
     var m = location.hash === '#me';
-    $('vLogin').hidden = true; $('nav').hidden = false; $('navPad').hidden = true;
+    if (ENC) m = false;
+    $('vLogin').hidden = true; $('nav').hidden = ENC; $('navPad').hidden = !ENC;
+    if (ENC) { TR.applyBrand(D.brand && (D.brand.name || D.brand.logo) ? D.brand : { name: D.name }, (D.mods.length > 1 ? '訓練與調整記錄' : D.mods[0] === 'adj' ? '調整記錄' : '訓練記錄') + '・後台'); $('tCards').hidden = false; fillBrand(); TR.credit('訓練與調整記錄', '鈞衡舍提供'); }
     $('vC').hidden = m; $('vM').hidden = !m; $('nC').classList.toggle('on', !m); $('nM').classList.toggle('on', m);
     if (m) drawMe(); else drawCoach();
     scrollTo(0, 0);
   }
   addEventListener('hashchange', route);
-  if (PW) api({ a: 'all' }).then(function (r) { if (r.ok) { D = r; route(); } else if (!r.wrong) { showLogin(); TR.toast(r.msg); } }); else showLogin();
+  /* ---------- 其他老師：品牌、改密碼、登出 ---------- */
+  var LOGO = '';
+  function fillBrand() { var b = D.brand || {}; $('brN').value = b.name || D.name || ''; $('brC').value = b.color || '#8E9962'; $('brU').value = b.link || ''; LOGO = b.logo || ''; $('brPrev').innerHTML = LOGO ? '<img alt="logo" style="height:56px;border-radius:10px;background:#fff;padding:3px">' : ''; if (LOGO) $('brPrev').querySelector('img').src = LOGO; }
+  $('brL').onchange = function () {
+    var f = this.files[0]; if (!f) return; var img = new Image(), url = URL.createObjectURL(f);
+    img.onload = function () { var m = 200, sc = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); LOGO = c.toDataURL('image/png'); if (LOGO.length > 85000) LOGO = c.toDataURL('image/jpeg', .85); URL.revokeObjectURL(url); $('brPrev').innerHTML = '<img alt="logo" style="height:56px;border-radius:10px;background:#fff;padding:3px">'; $('brPrev').querySelector('img').src = LOGO; };
+    img.src = url;
+  };
+  $('brSave').onclick = function () {
+    var u = $('brU').value.trim(); if (u && !/^https:\/\//.test(u)) { TR.toast('聯絡連結要 https 開頭'); return; }
+    api({ a: 'tBrand', brand: { name: $('brN').value.trim(), color: $('brC').value, logo: LOGO, link: u } }).then(function (r) { if (!r.ok) { TR.toast(r.msg); return; } D.brand = r.brand; route(); TR.toast('存好了，學生頁會跟著換'); });
+  };
+  $('cpw').onsubmit = function (e) {
+    e.preventDefault(); var p1 = $('np1').value, p2 = $('np2').value;
+    if (p1.length < 8) { pwAlert('新密碼至少要 8 個字'); return; } if (p1 !== p2) { pwAlert('兩次打的不一樣，請再打一次'); return; }
+    var ns = cr.salt();
+    cr.kdf(p1, ns).then(function (k) { return cr.sealBytes(k.kek, TKraw).then(function (w) { return api({ a: 'tSetPw', newSalt: ns, newAuth: k.auth, wpw: w }).then(function (r) { if (!r.ok) { TR.toast(r.msg); return; } AUTH = k.auth; keep(); $('np1').value = $('np2').value = ''; TR.toast('密碼改好了'); }); }); });
+  };
+  $('logout').onclick = function () { forget(); location.reload(); };
+
+  if (ENC) {
+    $('lgT').textContent = '老師後台'; $('lgS').textContent = '帳號：' + T + '。第一次登入用鈞衡舍給你的預設密碼，登入後會請你換成自己的密碼。';
+    TR.api({ a: 'tSalt', tid: T }).then(function (r) { if (r.ok && r.name) $('lgT').textContent = r.name + '的後台'; else if (!r.ok) $('lgS').textContent = r.msg; });
+    if (AUTH && TKraw) unlock(); else showLogin();
+  } else if (PW) api({ a: 'all' }).then(function (r) { if (r.ok) { D = r; route(); } else if (!r.wrong) { showLogin(); TR.toast(r.msg); } }); else showLogin();
 })();
 </script>
 </body>
