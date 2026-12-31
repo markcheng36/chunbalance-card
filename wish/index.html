@@ -261,6 +261,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <div class="stat"><b id="sDays">0</b><span data-t="did">天做過冥想</span></div>
   <div class="stat"><b id="sDone">0</b><span>顆已點亮</span></div>
 </div>
+<div class="row" style="justify-content:center;margin:16px 0 4px"><button type="button" class="shareBtn">💌 邀請好友一起許願</button></div>
 
 <section class="panel">
   <div class="row" style="justify-content:space-between"><h2>最近 30 天</h2><span class="hint" id="streakTxt"></span></div>
@@ -308,7 +309,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <div class="row">
     <button type="button" id="aPass">換密碼</button>
     <button type="button" id="aReiki"></button>
-    <button type="button" class="shareBtn">💌 邀請好友一起許願</button>
     <button type="button" id="aCats">編輯類別</button>
     <button type="button" id="aRc">產生新的救援碼</button>
     <button type="button" class="ghost" id="aOut">登出這台手機</button>
@@ -877,7 +877,7 @@ addEventListener("online",()=>{if(dirty)flush()});
 addEventListener("pagehide",()=>{if(dirty)flush()});
 addEventListener("resize",()=>{clearTimeout(window._rz);window._rz=setTimeout(drawBox,150)});
 const SHARE_URL="https://chunbalance.com/wish/?new=1";
-const SHARE_TXT="新的一年，一起來許願吧！\n我在用「願望珠寶盒」，把今年的願望放進盒子，每天打開看一看，花幾分鐘做個顯化冥想。\n願望會加密，只有自己看得到，幾分鐘就能建立自己的盒子👇\n"+SHARE_URL;
+const SHARE_TXT="新的一年，一起來許願吧！\n我在用「願望珠寶盒」，把今年的願望放進盒子，每天打開看一看，花幾分鐘做個顯化冥想。\n願望會加密，只有自己看得到，馬上就能建立自己的盒子👇\n"+SHARE_URL;
 $("shareTxt").value=SHARE_TXT;$("shareLine").href="https://line.me/R/share?text="+encodeURIComponent(SHARE_TXT);
 if(!navigator.share)$("shareGo").classList.add("hide");
 let shareFrom=null;
