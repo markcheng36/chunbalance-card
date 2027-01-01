@@ -404,7 +404,7 @@ const W=()=>prefs.reiki?"靈氣":"冥想";
 const GUIDE=["看著你的願望，慢慢吸氣、吐氣","想像它已經實現了：你在哪裡？身邊有誰？","感受那一刻的心情，讓它多停留一下","把這份感覺留在身體裡","說聲謝謝，謝謝這個願望"];
 function applyWords(){document.querySelectorAll("[data-t]").forEach(e=>e.textContent=T(e.dataset.t));
   const b=$("aReiki");if(b){b.textContent=prefs.reiki?"我會靈氣：開（按一下關掉）":"我會靈氣：關（按一下打開）";b.classList.toggle("on",!!prefs.reiki)}
-  const l=$("reikiLink");if(l){l.classList.toggle("hide",!!prefs.reiki||!REIKI_URL||!(phase==="open"||phase==="feel"));$("reikiA").href=REIKI_URL||"#"}}
+  const l=$("reikiLink");if(l){l.classList.toggle("hide",!!prefs.reiki||!REIKI_URL||phase==="sending");$("reikiA").href=REIKI_URL||"#"}}
 function stateObj(){return {v:1,wishes,reiki,bless:oldBless,gone,prefs}}
 function useState(o){wishes=(o.wishes||[]).sort((a,b)=>(a.created||"")<(b.created||"")?-1:1);reiki=o.reiki||{};oldBless=o.bless||{};gone=o.gone||{};prefs=o.prefs||{};applyWords()}
 function merge(a,b){                   // 兩台手機同時改：願望看最後更新時間，送靈氣紀錄合在一起
