@@ -24,4 +24,6 @@ CREATE TABLE IF NOT EXISTS train_set (k TEXT PRIMARY KEY, data TEXT);
 CREATE TABLE IF NOT EXISTS wish_box (code TEXT PRIMARY KEY, name TEXT, tmp TEXT, salt TEXT, verifier TEXT, wrap TEXT, rsalt TEXT, rverifier TEXT, rwrap TEXT, blob TEXT, ver INTEGER DEFAULT 0, created TEXT, at TEXT, fail INTEGER DEFAULT 0, failat INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS train_teacher (tid TEXT PRIMARY KEY, name TEXT, mods TEXT, salt TEXT, auth TEXT, must INTEGER DEFAULT 1, wpw TEXT, wrc TEXT, rcsalt TEXT, brand TEXT, fail INTEGER DEFAULT 0, lock TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS train_skey (sid TEXT PRIMARY KEY, keyt TEXT, names TEXT);
+CREATE TABLE IF NOT EXISTS train_next (sid TEXT PRIMARY KEY, data TEXT, at TEXT);
+CREATE TABLE IF NOT EXISTS train_case (aid INTEGER PRIMARY KEY, sid TEXT, data TEXT, at TEXT);
 CREATE TABLE IF NOT EXISTS wish_reg (ip TEXT, d TEXT, n INTEGER, PRIMARY KEY (ip, d));

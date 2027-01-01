@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>個案考核表</title>
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest">
+<style>
+@page{size:A4;margin:16mm 18mm}
+*{box-sizing:border-box}
+body{margin:0;background:#eee;color:#111;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+.bar{position:sticky;top:0;display:flex;gap:8px;justify-content:center;align-items:center;padding:10px;background:#2E2A27;color:#fff;font-size:14px;flex-wrap:wrap}
+.bar button{font:inherit;font-weight:700;min-height:44px;padding:0 20px;border:0;border-radius:22px;background:#8E9962;color:#fff;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.bar button.g{background:transparent;border:1.5px solid #fff}
+.paper{background:#fff;max-width:210mm;margin:16px auto;padding:16mm 18mm;box-shadow:0 2px 12px rgba(0,0,0,.12)}
+h1{font-size:22px;margin:0 0 6px;padding-bottom:10px;border-bottom:1.5px solid #111;letter-spacing:.04em}
+.hd{display:grid;grid-template-columns:1fr auto;gap:6px 20px;margin:16px 0 10px;font-size:16px;font-weight:700}
+.hd span{font-weight:400;color:#1a3d7c;border-bottom:1px solid #888;padding:0 6px;display:inline-block;min-width:120px}
+.intro{font-size:14px;line-height:1.7;margin:8px 0 14px}
+.q{margin:10px 0 0;font-size:15px;font-weight:700;break-inside:avoid-page}
+.a{margin:3px 0 0 1.6em;font-size:14px;line-height:1.7;color:#1a3d7c;white-space:pre-wrap;min-height:1.7em}
+.a.e{border-bottom:1px dashed #bbb}
+.empty{max-width:520px;margin:60px auto;text-align:center;font-size:16px}
+@media print{body{background:#fff}.bar{display:none}.paper{box-shadow:none;margin:0;padding:0;max-width:none}}
+</style></head><body>
+<div class="bar" id="bar"><span>確認內容後按「存成 PDF」：手機選「列印」→「分享／存成 PDF」</span><button id="pr">存成 PDF</button><button class="g" id="bk">回後台</button></div>
+<div id="out"></div>
+<script>
+(function () {
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var Q = ['個案在這次帶來什麼主題？', '你為什麼先從個案這部位開始？', '你對於個案身體的結構有什麼整體的感受？', '這次個案中運用了「結構五關」的哪些技巧？', '個案過程中你有任何困惑或迷失的感覺嗎？', '有那些「不知道」的片刻裡，是什麼協助了你？', '最後為什麼選擇這個部位結束個案？', '你對自己這次個案的評價如何？', '在過程中，心中出現的自我議題是什麼？', '如果你重新操作一次，你會在哪個部位做不同的嘗試？'];
+  var d; try { d = JSON.parse(localStorage.getItem('cb-train-case-print') || 'null'); } catch (e) { d = null; }
+  document.getElementById('bk').onclick = function () { if (history.length > 1 && document.referrer) history.back(); else location.href = 'admin.html'; };
+  if (!d) { document.getElementById('bar').hidden = true; document.getElementById('out').innerHTML = '<div class="empty">沒有要產出的考核表。<br>請回後台，在調整記錄按「個案功課」→「存起來並產出考核表」。<br><br><a href="admin.html">回後台</a></div>'; return; }
+  var dt = String(d.date || '').split('-'), when = dt.length === 3 ? dt[0] + ' 年 ' + (+dt[1]) + ' 月 ' + (+dt[2]) + ' 日' : '';
+  document.title = ['個案考核表', d.no, d.c, d.t].filter(Boolean).join('_');
+  document.getElementById('out').innerHTML = '<div class="paper"><h1>結構引導與自我察覺考核表</h1>' +
+    '<div class="hd"><div>學員姓名：<span>' + esc(d.student) + '</span></div><div></div><div>個案姓名或編號：<span>' + esc(d.c) + (d.no ? '（' + esc(d.no) + '）' : '') + '</span></div><div>日期：<span>' + esc(when) + '</span></div></div>' +
+    '<p class="intro">這是一份非常實用的「個案練習與自我檢視」清單。「覺察」與「思路」比「手法」更為重要，目的讓你了解個案進行時你自己的狀況。</p>' +
+    Q.map(function (q, i) { var a = (d.a && d.a[i]) || ''; return '<p class="q">' + (i + 1) + '. ' + esc(q) + '</p><p class="a' + (a ? '' : ' e') + '">' + esc(a) + '</p>'; }).join('') + '</div>';
+  document.getElementById('pr').onclick = function () { window.print(); };
+})();
+</script>
+</body></html>

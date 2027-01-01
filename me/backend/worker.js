@@ -841,6 +841,7 @@ const tCode = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwx
 const tDate = v => /^\d{4}-\d{2}-\d{2}$/.test(s_(v)) ? s_(v) : now_().slice(0, 10);
 const tArr = (a, n, len) => (Array.isArray(a) ? a : []).map(x => s_(x).slice(0, len || 40)).filter(x => x).slice(0, n || 30);
 const tNum = (v, max) => { const n = Math.round((parseFloat(v) || 0) * 10) / 10; return Math.max(0, Math.min(max, n)); };
+const tNext = v => { const x = v || {}, d = s_(x.d), t = s_(x.t); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null; return { d, t: /^\d{2}:\d{2}$/.test(t) ? t : '', n: s_(x.n).slice(0, 100) }; };   // 下次回來的時間
 const tE = v => { const t = s_(v); return /^E1:[A-Za-z0-9+/=]+$/.test(t) && t.length < 60000 ? t : ''; };   // 加密過的一段
 const tLater = m => new Date(Date.now() + 8 * 3600e3 + m * 60e3).toISOString().replace('T', ' ').slice(0, 19);
 const tModsOf = v => { const m = (Array.isArray(v) ? v : J(v, null) || T_MODS).filter(x => T_MODS.includes(x)); return m.length ? m : ['lift']; };
@@ -907,9 +908,23 @@ async function tMine(db, s, ten) {   // 學生看得到的全部：自己的重�
     o.name = s.name; o.moves = await tMoves(db, tid, s.id);
     o.hw = adj.map(x => { const list = J(x.hw, []), n = J(x.hwn, {}); return { date: x.date, hw: list.map(h => ({ h, n: n[h] || def[h] || '' })) }; }).filter(x => x.hw.length);
   }
+  const nx = await db.prepare('SELECT data FROM train_next WHERE sid=?').bind(s.id).first();
+  o.next = nx ? (ten.enc ? nx.data : J(nx.data, null)) : null;
   if (!ten.mods.includes('lift')) { o.lift = []; }
-  if (!ten.mods.includes('adj')) { o.hasAdj = false; o.hw = []; o.adj = []; }
+  if (!ten.mods.includes('adj')) { o.hasAdj = false; o.hw = []; o.adj = []; o.next = null; }
   return o;
+}
+function tIcs(q) {   // 下次回來的時間 → 行事曆檔（iPhone 按了會跳出「加入行事曆」）；只帶日期、時間、標題，不帶身體資料
+  const d = s_(q.get('d')), t = s_(q.get('t')), title = s_(q.get('s')).slice(0, 60) || '下次調整';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return new Response('日期格式不對', { status: 400 });
+  const e = x => x.replace(/[\\;,]/g, m => '\\' + m).replace(/[\r\n]+/g, ' '), D = d.replace(/-/g, '');
+  let st, en;
+  if (/^\d{2}:\d{2}$/.test(t)) { const h = Math.min(+t.slice(0, 2) + 1, 23); st = ';TZID=Asia/Taipei:' + D + 'T' + t.replace(':', '') + '00'; en = ';TZID=Asia/Taipei:' + D + 'T' + String(h).padStart(2, '0') + t.slice(3) + '00'; }
+  else { const n = new Date(d + 'T00:00:00Z'); n.setUTCDate(n.getUTCDate() + 1); st = ';VALUE=DATE:' + D; en = ';VALUE=DATE:' + n.toISOString().slice(0, 10).replace(/-/g, ''); }
+  const body = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//chunbalance//train//ZH', 'CALSCALE:GREGORIAN', 'BEGIN:VTIMEZONE', 'TZID:Asia/Taipei', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:+0800', 'TZOFFSETTO:+0800', 'TZNAME:CST', 'END:STANDARD', 'END:VTIMEZONE',
+    'BEGIN:VEVENT', 'UID:' + D + '-' + crypto.randomUUID() + '@chunbalance.com', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', 'DTSTART' + st, 'DTEND' + en, 'SUMMARY:' + e(title),
+    'BEGIN:VALARM', 'TRIGGER:-P1D', 'ACTION:DISPLAY', 'DESCRIPTION:' + e(title), 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  return new Response(body, { headers: { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': "inline; filename=next.ics", 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
 }
 async function tCtx(db, b) {   // 後台登入：其他老師用帳號＋密碼換來的 auth；馬克用 chunbalance 密碼
   const tid = s_(b.tid).toLowerCase();
@@ -929,7 +944,7 @@ async function tCtx(db, b) {   // 後台登入：其他老師用帳號＋密碼�
 async function tWipe(db, tid) {
   const ids = (await db.prepare('SELECT id FROM train_stu WHERE tid=?').bind(tid).all()).results.map(x => x.id);
   const q = [];
-  ids.forEach(id => ['train_lift', 'train_adj', 'train_body'].forEach(t => q.push(db.prepare('DELETE FROM ' + t + ' WHERE sid=?').bind(id))));
+  ids.forEach(id => ['train_lift', 'train_adj', 'train_body', 'train_next', 'train_case'].forEach(t => q.push(db.prepare('DELETE FROM ' + t + ' WHERE sid=?').bind(id))));
   ids.forEach(id => q.push(db.prepare('DELETE FROM train_skey WHERE sid=?').bind(id)));
   q.push(db.prepare('DELETE FROM train_stu WHERE tid=?').bind(tid), db.prepare('DELETE FROM train_set WHERE k LIKE ?').bind(tid + ':%'));
   for (let i = 0; i < q.length; i += 50) await db.batch(q.slice(i, i + 50));
@@ -1025,8 +1040,25 @@ async function trainRun(db, b) {
     const o = { ok: true, enc: C.enc, mods: C.mods, me: me ? me.id : '', today: now_().slice(0, 10), copy: await tCopy(db, tid),
       students: r.map(x => ({ id: x.id, name: x.name, keyT: x.keyt || '', code: x.self ? '' : x.code, hasPin: !!x.pin, self: !!x.self, remind: x.remind || '', lastSelf: x.lastSelf || '', lastClass: x.lastClass || '', nLift: x.nLift, lastAdj: x.lastAdj || '' })) };
     if (C.enc) { o.pref = await tGet(db, tid, 'pref', ''); o.brand = tBrand(J(C.T.brand, {})); o.name = C.T.name; o.tid = tid; }
-    else { o.hw = await tGet(db, tid, 'hw', []); o.hwNote = await tGet(db, tid, 'hwNote', {}); o.moves = await tMoves(db, tid, ''); }
+    else { o.hw = await tGet(db, tid, 'hw', []); o.hwNote = await tGet(db, tid, 'hwNote', {}); o.moves = await tMoves(db, tid, ''); o.caseMax = (await db.prepare('SELECT c.data FROM train_case c JOIN train_stu s ON s.id=c.sid WHERE s.tid=?').bind(tid).all()).results.reduce((m, x) => Math.max(m, parseInt(J(x.data, {}).no, 10) || 0), 0); }
     return o;
+  }
+  if (a === 'caseImport') {   // 舊的個案考核表一次匯入（只有馬克自己的帳號）：每份 = 一位客人＋一筆調整記錄＋個案功課；同名客人、同編號不重複
+    if (tid !== T_ME) return { ok: false, msg: '不支援' };
+    const L = Array.isArray(b.list) ? b.list.slice(0, 200) : []; let add = 0, skip = 0;
+    const GATES = ['合力', '環鬆', '串勁', '收軸', '拆解'];
+    for (const x of L) {
+      const name = s_(x.name).slice(0, 20), no = s_(x.no).slice(0, 10); if (!name) continue;
+      let st = await db.prepare('SELECT id FROM train_stu WHERE tid=? AND name=? AND self=0 ORDER BY at LIMIT 1').bind(tid, name).first();
+      if (st && no) { const had = (await db.prepare('SELECT data FROM train_case WHERE sid=?').bind(st.id).all()).results.some(r => J(r.data, {}).no === no); if (had) { skip++; continue; } }
+      if (!st) { st = { id: 's' + tCode().slice(0, 10) }; await db.prepare('INSERT INTO train_stu(id,tid,name,code,self,at) VALUES(?,?,?,?,0,?)').bind(st.id, tid, name, tCode(), now_()).run(); }
+      const ans = (Array.isArray(x.a) ? x.a : []).slice(0, 10).map(v => s_(v).slice(0, 2000)); while (ans.length < 10) ans.push('');
+      const tech = GATES.filter(g => ans[3].includes(g));
+      const r = await db.prepare('INSERT INTO train_adj(sid,date,area,did,tech,breath,hw,hwn,note,at) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(st.id, tDate(x.date), '[]', '[]', JSON.stringify(tech), '', '[]', '{}', s_(x.t).slice(0, 200), now_()).run();
+      await db.prepare('INSERT INTO train_case(aid,sid,data,at) VALUES(?,?,?,?)').bind(r.meta.last_row_id, st.id, JSON.stringify({ c: s_(x.c || name).slice(0, 40), no, t: s_(x.t).slice(0, 40), a: ans }), now_()).run();
+      add++;
+    }
+    return { ok: true, add, skip };
   }
   if (a === 'addStu') {
     const id = 's' + tCode().slice(0, 10), code = tCode();
@@ -1041,14 +1073,16 @@ async function trainRun(db, b) {
   }
   const sid = s_(b.sid);
   const S = sid ? await db.prepare('SELECT * FROM train_stu WHERE id=? AND tid=?').bind(sid, tid).first() : null;
-  if (['stu', 'rename', 'resetPin', 'newLink', 'delStu', 'adj', 'lift', 'body', 'del'].includes(a) && !S) return { ok: false, msg: '找不到這位學生' };
-  if (a === 'adj' && !C.mods.includes('adj')) return { ok: false, msg: '這個帳號沒有開調整記錄' };
+  if (['stu', 'rename', 'resetPin', 'newLink', 'delStu', 'adj', 'lift', 'body', 'del', 'next', 'caseSet'].includes(a) && !S) return { ok: false, msg: '找不到這位學生' };
+  if ((a === 'adj' || a === 'next' || a === 'caseSet') && !C.mods.includes('adj')) return { ok: false, msg: '這個帳號沒有開調整記錄' };
   if (a === 'lift' && !C.mods.includes('lift')) return { ok: false, msg: '這個帳號沒有開訓練記錄' };
   if (a === 'stu') {
     const adj = (await db.prepare('SELECT * FROM train_adj WHERE sid=? ORDER BY date DESC, id DESC').bind(sid).all()).results.map(x => C.enc ? { id: x.id, date: x.date, enc: x.hw, priv: x.area }
       : { id: x.id, date: x.date, area: J(x.area, []), did: J(x.did, []), tech: J(x.tech, []), breath: x.breath || '', hw: J(x.hw, []), hwn: J(x.hwn, {}), note: x.note || '' });
     const k = C.enc ? await db.prepare('SELECT keyt FROM train_skey WHERE sid=?').bind(sid).first() : null;
-    return { ok: true, id: S.id, name: S.name, keyT: k ? k.keyt : '', code: S.self ? '' : S.code, hasPin: !!S.pin, self: !!S.self, adj, lift: await tLifts(db, sid, C.enc), body: await tBodies(db, sid, C.enc) };
+    const nx = await db.prepare('SELECT data FROM train_next WHERE sid=?').bind(sid).first(), cases = {};
+    if (tid === T_ME) (await db.prepare('SELECT aid, data FROM train_case WHERE sid=?').bind(sid).all()).results.forEach(x => { cases[x.aid] = J(x.data, {}); });
+    return { ok: true, id: S.id, name: S.name, keyT: k ? k.keyt : '', code: S.self ? '' : S.code, hasPin: !!S.pin, self: !!S.self, adj, lift: await tLifts(db, sid, C.enc), body: await tBodies(db, sid, C.enc), next: nx ? (C.enc ? nx.data : J(nx.data, null)) : null, cases };
   }
   if (a === 'rename') {
     if (C.enc) { const nT = tE(b.nameT), nS = tE(b.nameS); if (!nT || !nS) return { ok: false, msg: '資料不完整' }; await db.batch([db.prepare('UPDATE train_stu SET name=? WHERE id=?').bind(nT, sid), db.prepare('UPDATE train_skey SET names=? WHERE sid=?').bind(nS, sid)]); return { ok: true }; }
@@ -1058,7 +1092,7 @@ async function trainRun(db, b) {
   if (a === 'newLink') { const code = tCode(); await db.prepare("UPDATE train_stu SET code=?, pin=NULL, fail=0, lock='' WHERE id=?").bind(code, sid).run(); return { ok: true, code }; }
   if (a === 'delStu') {
     if (S.self) return { ok: false, msg: '你自己的記錄不能刪' };
-    await db.batch(['train_lift', 'train_adj', 'train_body'].map(t => db.prepare('DELETE FROM ' + t + ' WHERE sid=?').bind(sid)).concat([db.prepare('DELETE FROM train_skey WHERE sid=?').bind(sid), db.prepare('DELETE FROM train_stu WHERE id=?').bind(sid)]));
+    await db.batch(['train_lift', 'train_adj', 'train_body', 'train_next', 'train_case'].map(t => db.prepare('DELETE FROM ' + t + ' WHERE sid=?').bind(sid)).concat([db.prepare('DELETE FROM train_skey WHERE sid=?').bind(sid), db.prepare('DELETE FROM train_stu WHERE id=?').bind(sid)]));
     return { ok: true };
   }
   if (a === 'adj') {
@@ -1087,9 +1121,26 @@ async function trainRun(db, b) {
     await db.prepare('INSERT INTO train_body(sid,date,data,at) VALUES(?,?,?,?)').bind(sid, tDate(b.date), d, now_()).run();
     return { ok: true };
   }
+  if (a === 'next') {   // 下次回來的時間（學生看得到）；空的就是清掉
+    let d = '';
+    if (C.enc) { if (s_(b.enc)) { d = tE(b.enc); if (!d) return { ok: false, msg: '資料格式不對' }; } }
+    else if (b.d && s_(b.d.d)) { const x = tNext(b.d); if (!x) return { ok: false, msg: '日期格式不對' }; d = JSON.stringify(x); }
+    if (!d) await db.prepare('DELETE FROM train_next WHERE sid=?').bind(sid).run();
+    else await db.prepare('INSERT INTO train_next(sid,data,at) VALUES(?,?,?) ON CONFLICT(sid) DO UPDATE SET data=excluded.data, at=excluded.at').bind(sid, d, now_()).run();
+    return { ok: true };
+  }
+  if (a === 'caseSet') {   // 個案功課（結構引導與自我察覺考核表），只有馬克自己的帳號
+    if (tid !== T_ME) return { ok: false, msg: '不支援' };
+    const aid = +b.aid || 0, r = await db.prepare('SELECT id FROM train_adj WHERE id=? AND sid=?').bind(aid, sid).first(); if (!r) return { ok: false, msg: '找不到這筆調整記錄' };
+    const x = b.d || {}, ans = (Array.isArray(x.a) ? x.a : []).slice(0, 10).map(v => s_(v).slice(0, 2000)); while (ans.length < 10) ans.push('');
+    await db.prepare('INSERT INTO train_case(aid,sid,data,at) VALUES(?,?,?,?) ON CONFLICT(aid) DO UPDATE SET data=excluded.data, at=excluded.at').bind(aid, sid, JSON.stringify({ c: s_(x.c).slice(0, 40), no: s_(x.no).slice(0, 10), t: s_(x.t).slice(0, 40), a: ans }), now_()).run();
+    return { ok: true };
+  }
   if (a === 'del') {
     const t = { lift: 'train_lift', adj: 'train_adj', body: 'train_body' }[b.t]; if (!t) return { ok: false, msg: '不支援' };
-    await db.prepare('DELETE FROM ' + t + ' WHERE id=? AND sid=?').bind(+b.id || 0, sid).run(); return { ok: true };
+    await db.prepare('DELETE FROM ' + t + ' WHERE id=? AND sid=?').bind(+b.id || 0, sid).run();
+    if (b.t === 'adj') await db.prepare('DELETE FROM train_case WHERE aid=? AND sid=?').bind(+b.id || 0, sid).run();
+    return { ok: true };
   }
   if (a === 'copy') { await tPut(db, tid, 'copy', { adj: s_(b.adj).slice(0, 1000), lift: s_(b.lift).slice(0, 1000) }); return { ok: true }; }
   if (a === 'remind') { const ids = tArr(b.ids, 200, 20), d = now_().slice(0, 10); if (ids.length) await db.batch(ids.map(i => db.prepare('UPDATE train_stu SET remind=? WHERE id=? AND tid=?').bind(d, i, tid))); return { ok: true }; }
@@ -1229,7 +1280,7 @@ export default {
       }
       if (path === '/book') return await bookFetch(env.DB, req);
       if (path === '/train') {
-        if (req.method !== 'POST') return out({ ok: true, msg: '訓練與調整記錄後台運作中' });
+        if (req.method !== 'POST') { const q = new URL(req.url).searchParams; if (q.get('ics')) return tIcs(q); return out({ ok: true, msg: '訓練與調整記錄後台運作中' }); }
         const b = J(await req.text(), null);
         return out(b ? await trainRun(env.DB, b) : { ok: false, msg: '資料格式不對' });
       }
