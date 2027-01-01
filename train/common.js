@@ -163,7 +163,14 @@ var TR = (function () {
     if (!prefix && !document.getElementById('cbSite')) { var t = document.createElement('script'); t.src = '/site-link.js'; document.body.appendChild(t); }
   }
 
+  /* 下次回來的時間 */
+  var nextStr = function (n) { if (!n || !n.d) return ''; var d = parse(n.d); return (d.getMonth() + 1) + '月' + d.getDate() + '日（' + '日一二三四五六'[d.getDay()] + '）' + (n.t ? ' ' + n.t : ''); };
+  var nextUp = function (n) { return !!(n && n.d && n.d >= ymd(new Date())); };
+  var calT = function (n) { var p2 = function (x) { return String(x).padStart(2, '0'); }, d = n.d.replace(/-/g, ''); if (!n.t) { var e = parse(n.d); e.setDate(e.getDate() + 1); return [d, ymd(e).replace(/-/g, ''), true]; } var t = n.t.replace(':', '') + '00', h = +n.t.slice(0, 2) + 1; return [d + 'T' + t, d + 'T' + p2(Math.min(h, 23)) + n.t.slice(3) + '00', false]; };
+  var gcal = function (n, title, detail) { var c = calT(n); return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + c[0] + '/' + c[1] + (c[2] ? '' : '&ctz=Asia/Taipei') + '&details=' + encodeURIComponent(detail || ''); };
+  var ics = function (n, title) { return API + '?ics=1&d=' + encodeURIComponent(n.d) + '&t=' + encodeURIComponent(n.t || '') + '&s=' + encodeURIComponent(title); };   // 伺服器給行事曆檔，iPhone 才開得了
+
   return { cr: cr, applyBrand: applyBrand, credit: credit, api: api, $: $, esc: esc, ymd: ymd, md: md, days: days, toast: toast, initTheme: initTheme, initRpe: initRpe, openRpe: openRpe, rpeHelp: rpeHelp, paintAll: paintAll, rpHtml: rpHtml, readRp: readRp,
     fillMoves: fillMoves, stepRow: stepRow, readSteps: readSteps, bindSteps: bindSteps, lastRows: lastRows, itemsTxt: itemsTxt, liftLog: liftLog, progHtml: progHtml, bodyHtml: bodyHtml,
-    BODY_FORM: BODY_FORM, readBody: readBody, clearBody: clearBody, twoTap: twoTap, MOVES: MOVES };
+    BODY_FORM: BODY_FORM, readBody: readBody, clearBody: clearBody, twoTap: twoTap, MOVES: MOVES, nextStr: nextStr, nextUp: nextUp, gcal: gcal, ics: ics };
 })();

@@ -16,7 +16,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="train.css?v=3">
+<link rel="stylesheet" href="train.css?v=4">
 <script src="/pw-alert.js"></script>
 </head>
 <body>
@@ -34,6 +34,7 @@
   <p class="sub"><span id="sWho">馬克</span>給你的回家練習、上課的記錄都在這裡。自己練的那天，每一組練完停一下，感覺自己現在的狀態，點一個 1～10。</p>
   <div class="cols">
   <section>
+    <div class="hwc nextc" id="sNext" hidden></div>
     <h2 class="blk" id="hAdj">調身體</h2>
     <div class="hwc" id="sHw"></div>
     <div class="promo" id="pAdj" hidden></div>
@@ -69,7 +70,7 @@
 </main>
 <div class="toast" id="toast"></div>
 
-<script src="common.js?v=3"></script>
+<script src="common.js?v=4"></script>
 <script>
 (function () {
   var $ = TR.$, esc = TR.esc, md = TR.md, cr = TR.cr;
@@ -129,11 +130,12 @@
       cr.open(SK, r.nameS).catch(bad),
       Promise.all(r.lift.map(function (x) { return cr.open(SK, x.enc).catch(bad).then(function (d) { d = d || { items: [], note: '' }; return { id: x.id, date: x.date, by: x.by, items: d.items || [], note: d.note || '', cnote: d.cnote || '' }; }); })),
       Promise.all(r.body.map(function (x) { return cr.open(SK, x.enc).catch(bad).then(function (d) { return Object.assign({ id: x.id, date: x.date }, d || {}); }); })),
-      Promise.all((r.adj || []).map(function (x) { return cr.open(SK, x.enc).catch(bad).then(function (d) { d = d || {}; var n = d.hwn || {}; return { date: x.date, hw: (d.hw || []).map(function (h) { return { h: h, n: n[h] || '' }; }) }; }); }))
+      Promise.all((r.adj || []).map(function (x) { return cr.open(SK, x.enc).catch(bad).then(function (d) { d = d || {}; var n = d.hwn || {}; return { date: x.date, hw: (d.hw || []).map(function (h) { return { h: h, n: n[h] || '' }; }) }; }); })),
+      r.next ? cr.open(SK, r.next).catch(bad) : Promise.resolve(null)
     ]).then(function (v) {
       if (!v[0] && r.nameS) { gate('<h1 style="font-size:26px">打不開記錄</h1><p class="sub">連結裡的鑰匙對不上，請跟' + esc(teacher()) + '要一次完整的連結。</p>'); return null; }
       var moves = []; v[1].forEach(function (l) { l.items.forEach(function (i) { if (moves.indexOf(i.m) < 0) moves.push(i.m); }); });
-      return Object.assign({}, r, { name: (v[0] && v[0].n) || '', lift: v[1], body: v[2], hw: v[3].filter(function (x) { return x.hw.length; }), moves: moves });
+      return Object.assign({}, r, { name: (v[0] && v[0].n) || '', lift: v[1], body: v[2], hw: v[3].filter(function (x) { return x.hw.length; }), moves: moves, next: v[4] });
     });
   }
   function call(body, msg) {
@@ -167,6 +169,22 @@
       }
       if ($('selfOn')) $('selfOn').onclick = function () { showSelf = true; show(raw); };
       $('lCard').hidden = !mL || (!hasLift && !showSelf && !(mL && !mA)); $('sLiftRec').hidden = $('lCard').hidden;
+      var ua = navigator.userAgent, inLine = / Line\//i.test(ua), isAnd = /Android/i.test(ua);
+      var NX = r.next, nOn = mA && TR.nextUp(NX), who0 = teacher(), chg = r.enc ? (r.brand && r.brand.link) : 'https://line.me/R/ti/p/@chunbalance';
+      var bookU = r.enc ? '' : 'https://chunbalance.com/book.html';
+      $('sNext').hidden = !(nOn || (mA && r.hasAdj && (bookU || (chg && /^https:/.test(chg)))));
+      if (!nOn && !$('sNext').hidden) {
+        $('sNext').innerHTML = '<h3>約下次回來</h3><p class="meta" style="margin:2px 0 0">照著回家練習做一陣子，再回來讓' + esc(who0) + '看看身體的變化。</p><div class="nxa">' + (bookU ? '<a class="ghost" target="_blank" rel="noopener" href="' + bookU + '">線上預約</a>' : '') + (chg && /^https:/.test(chg) ? '<a class="ghost" target="_blank" rel="noopener" id="nxC">' + (r.enc ? '聯絡' + esc(who0) : '私訊鈞衡舍 LINE') + '</a>' : '') + '</div>';
+        if ($('nxC')) $('nxC').href = chg;
+      }
+      if (nOn) {
+        var ttl = '回來找' + who0 + '調整', det = (NX.n ? NX.n + '\n' : '') + '我的記錄：' + location.href.split('#')[0];
+        $('sNext').innerHTML = '<h3>下次見</h3><p class="nx">' + esc(TR.nextStr(NX)) + '</p>' + (NX.n ? '<p class="meta" style="margin:4px 0 0">' + esc(NX.n) + '</p>' : '') +
+          (inLine ? '<p class="meta" style="margin:8px 0 0">在 LINE 裡面加不了行事曆，請先按「用瀏覽器打開」，再按加到行事曆。</p>' : '') +
+          '<div class="nxa">' + (inLine ? '<a class="ghost" id="nxO">用瀏覽器打開</a>' : '') + (isAnd ? '' : '<a class="ghost" id="nxI">加到 iPhone 行事曆</a>') + '<a class="ghost" target="_blank" rel="noopener" id="nxG">加到 Google 日曆' + (isAnd ? '' : '（Android）') + '</a>' + (chg && /^https:/.test(chg) ? '<a class="ghost" target="_blank" rel="noopener" id="nxC">要改時間（' + (r.enc ? '聯絡' + esc(who0) : '私訊 LINE') + '）</a>' : '') + '</div>';
+        if ($('nxI')) $('nxI').href = TR.ics(NX, ttl); $('nxG').href = TR.gcal(NX, ttl, det); if ($('nxC')) $('nxC').href = chg;
+        if ($('nxO')) { var u = new URL(location.href); u.searchParams.set('openExternalBrowser', '1'); $('nxO').href = u.toString(); }
+      }
       var H = r.hw || [], who = esc(teacher());
       $('sHw').innerHTML = H.length ? '<h3>現在的回家練習</h3><span class="meta">' + who + ' ' + md(H[0].date) + ' 給的</span><ul>' + H[0].hw.map(function (x) { return '<li>' + esc(x.h) + (x.n ? '<span>' + esc(x.n) + '</span>' : '') + '</li>'; }).join('') + '</ul>' +
         (H.length > 1 ? '<details><summary>以前給過的（' + (H.length - 1) + ' 次）</summary>' + H.slice(1).map(function (x) { return '<div style="margin-top:6px"><b>' + md(x.date) + '</b>　' + x.hw.map(function (y) { return esc(y.h); }).join('、') + '</div>'; }).join('') + '</details>' : '')

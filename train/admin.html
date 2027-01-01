@@ -12,7 +12,7 @@
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="train.css?v=3">
+<link rel="stylesheet" href="train.css?v=4">
 <script src="/pw-alert.js"></script>
 </head>
 <body>
@@ -59,6 +59,11 @@
         <b>新增學生</b>
         <form id="af" style="display:flex;gap:8px;margin-top:8px"><input id="aName" placeholder="學生的名字" maxlength="20" aria-label="學生的名字"><button class="ghost" type="submit" style="flex:none">新增</button></form>
         <p class="meta" style="margin:8px 0 0">新增後會給你一條他的專屬連結，複製傳給他；他第一次打開會自己設 4 位數密碼。</p>
+      </div>
+      <div class="card" id="impCard" hidden>
+        <b>匯入舊的個案考核表</b>
+        <p class="meta" style="margin:6px 0 8px">選 Claude 給你的匯入檔（個案考核表_匯入檔.json，在雲端硬碟）。每一份會變成一位客人＋一筆調整記錄＋個案功課；匯入過的不會重複。</p>
+        <input type="file" id="impF" accept=".json,application/json,text/plain" aria-label="選匯入檔">
       </div>
     </section>
     <section>
@@ -123,7 +128,7 @@
 <div class="sheet" id="sh2"><div class="panel" id="sh2p"></div></div>
 <div class="toast" id="toast"></div>
 
-<script src="common.js?v=3"></script>
+<script src="common.js?v=4"></script>
 <script>
 (function () {
   var $ = TR.$, esc = TR.esc, md = TR.md, days = TR.days, ymd = TR.ymd;
@@ -215,9 +220,10 @@
       cr.open(TK, r.name).catch(bad),
       Promise.all(r.lift.map(function (x) { return cr.open(sk.key, x.enc).catch(bad).then(function (d) { d = d || {}; return { id: x.id, date: x.date, by: x.by, items: d.items || [], note: d.note || '', cnote: d.cnote || '' }; }); })),
       Promise.all(r.body.map(function (x) { return cr.open(sk.key, x.enc).catch(bad).then(function (d) { return Object.assign({ id: x.id, date: x.date }, d || {}); }); })),
-      Promise.all(r.adj.map(function (x) { return Promise.all([cr.open(sk.key, x.enc).catch(bad), cr.open(TK, x.priv).catch(bad)]).then(function (v) { var a = v[0] || {}, p = v[1] || {}; return { id: x.id, date: x.date, hw: a.hw || [], hwn: a.hwn || {}, area: p.area || [], did: p.did || [], tech: p.tech || [], breath: p.breath || '', note: p.note || '' }; }); }))
+      Promise.all(r.adj.map(function (x) { return Promise.all([cr.open(sk.key, x.enc).catch(bad), cr.open(TK, x.priv).catch(bad)]).then(function (v) { var a = v[0] || {}, p = v[1] || {}; return { id: x.id, date: x.date, hw: a.hw || [], hwn: a.hwn || {}, area: p.area || [], did: p.did || [], tech: p.tech || [], breath: p.breath || '', note: p.note || '' }; }); })),
+      r.next ? cr.open(sk.key, r.next).catch(bad) : Promise.resolve(null)
     ]).then(function (v) {
-      r.name = (v[0] && v[0].n) || ''; r.lift = v[1]; r.body = v[2]; r.adj = v[3];
+      r.name = (v[0] && v[0].n) || ''; r.lift = v[1]; r.body = v[2]; r.adj = v[3]; r.next = v[4];
       var mv = D.moves; r.lift.forEach(function (l) { l.items.forEach(function (i) { if (mv.indexOf(i.m) < 0) mv.push(i.m); }); });
       return r;
     });
@@ -301,12 +307,14 @@
     $('cOkList').innerHTML = ok.length ? ok.map(function (s) { return whoHtml(s, false); }).join('') : '<p class="meta">沒有。</p>';
     $('cAllRemind').hidden = !no.length; TR.fillMoves(D.moves);
     $('howTo').hidden = ENC && L0.length > 0; if (!L0.length) $('howTo').open = true;
+    $('impCard').hidden = ENC;
   }
   function adjLog(r) {
     var j = function (a) { return a.map(esc).join('、'); };
     return '<div class="log"><span class="pill no">調身體</span> <b>' + md(r.date) + '</b> <button class="del" data-del="adj" data-id="' + r.id + '">刪除</button><br>' +
       (r.area.length ? '不舒服：' + j(r.area) + '<br>' : '') + (r.did.length ? '調了：' + j(r.did) + '<br>' : '') + (r.tech.length ? '手法：' + j(r.tech) + '<br>' : '') + (r.breath ? '呼吸：' + esc(r.breath) + '<br>' : '') +
-      (r.hw.length ? '回家練習：' + r.hw.map(function (h) { return esc(h) + (r.hwn && r.hwn[h] ? '（' + esc(r.hwn[h]) + '）' : ''); }).join('、') + '<br>' : '') + (r.note ? '<span class="meta">「' + esc(r.note) + '」</span>' : '') + '</div>';
+      (r.hw.length ? '回家練習：' + r.hw.map(function (h) { return esc(h) + (r.hwn && r.hwn[h] ? '（' + esc(r.hwn[h]) + '）' : ''); }).join('、') + '<br>' : '') + (r.note ? '<span class="meta">「' + esc(r.note) + '」</span>' : '') +
+      (!ENC ? '<div style="margin-top:6px"><button class="ghost" data-case="' + r.id + '" style="min-height:40px;padding:0 14px;font-size:14px">' + (CUR && CUR.cases && CUR.cases[r.id] ? '個案功課 ✓（看／改／產出）' : '填個案功課（考核表）') + '</button></div>' : '') + '</div>';
   }
   function see(id, jump) {
     cur = id;
@@ -318,6 +326,7 @@
       var bA = has('adj') ? '<button class="go" data-adjnew="1" style="margin:0">記今天的調整</button>' : '', bL = has('lift') ? '<button class="go" data-plan="1" style="margin:0;background:var(--brown)">記今天上課的重量</button>' : '';
       $('dBody').innerHTML = '<div class="' + (bA && bL ? 'two' : '') + '">' + bA + bL + '</div>' +
         '<div class="mini"><button class="ghost" data-link="1">複製專屬連結</button><button class="ghost" data-bodynew="1">記身體數據</button><button class="ghost" data-rename="1">改名字</button><button class="ghost" data-reset="1">' + (r.hasPin ? '重設密碼' : '還沒設密碼') + '</button><button class="ghost" data-newlink="1">換一條新連結</button><button class="ghost" data-delstu="1">刪除這位學生</button></div>' +
+        (has('adj') ? '<div class="last" style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="flex:1">' + (r.next && r.next.d ? '<b>下次回來：</b>' + esc(TR.nextStr(r.next)) + (TR.nextUp(r.next) ? '' : ' <span class="meta">（已經過了）</span>') + (r.next.n ? '<br><span class="meta">' + esc(r.next.n) + '</span>' : '') : '<span class="meta">還沒約下次回來的時間</span>') + '</span>' + (TR.nextUp(r.next) ? '<button class="ghost" data-mycal="1" style="flex:none">加到我的行事曆</button>' : '') + '<button class="ghost" data-next="1" style="flex:none">' + (r.next && r.next.d ? '改時間' : '約下次') + '</button></div>' : '') +
         (has('adj') ? '<h2>調身體</h2>' + (r.adj.length ? r.adj.map(adjLog).join('') : '<p class="meta">還沒有調整記錄。</p>') : '') +
         '<h2>身體數據</h2>' + TR.bodyHtml(r.body, true) +
         (has('lift') ? '<h2>重訓</h2>' + TR.progHtml(r.lift) + '<div style="margin-top:10px">' + (r.lift.length ? r.lift.map(function (x) { return TR.liftLog(x, { coach: true, canDel: function () { return true; } }); }).join('') : '<p class="meta">還沒有記錄。</p>') + '</div>' : '');
@@ -339,6 +348,7 @@
       '<label>不舒服的部位</label><div class="chips grp" id="fArea"></div><label>今天調了哪裡</label><div class="chips grp" id="fDid"></div><label>用了哪些手法</label><div class="chips grp" id="fTech"></div>' +
       '<label>呼吸</label><div class="chips grp" id="fBr"></div><label>回家練習（學生看得到）</label><div class="chips grp" id="fHw"></div><div id="fHwN"></div>' +
       '<label for="fNote">其他想記的（只有你看得到）</label><textarea id="fNote" rows="2"></textarea>' +
+      nextFields(CUR.next) +
       '<div class="two" style="margin-top:12px"><button class="ghost" id="eNo">取消</button><button class="go" id="eOk" style="margin:0">看過了，存起來</button></div>';
     var drawN = function () {
       $('fHwN').innerHTML = f.hw.map(function (h, i) { var v = notes[h] != null ? notes[h] : (D.hwNote[h] || ''); return '<div class="srow" style="margin-top:8px"><b>' + esc(h) + '</b>　<span class="meta">要注意什麼（學生看得到）</span><textarea data-h="' + i + '" rows="2" maxlength="300" placeholder="例如：吐氣時肩膀放鬆，不要憋氣">' + esc(v) + '</textarea><label class="meta" style="font-weight:400;display:flex;gap:6px;align-items:center;margin:6px 0 0"><input type="checkbox" data-d="' + i + '" ' + (nodef[h] ? '' : 'checked') + ' style="width:auto"> 存成這個動作的預設說明，下次自動帶出</label></div>'; }).join('');
@@ -352,7 +362,7 @@
       drawN();
     };
     $('fHwN').oninput = $('fHwN').onchange = function (e) { var t = e.target; if (t.dataset.h != null) notes[f.hw[+t.dataset.h]] = t.value; if (t.dataset.d != null) nodef[f.hw[+t.dataset.d]] = !t.checked; };
-    draw(); $('sh2').classList.add('show');
+    draw(); bindNext(function () { return $('fDate').value; }); $('sh2').classList.add('show');
     $('vGo').onclick = function () {
       var t = $('vTx').value.trim(); if (!t) { TR.toast('先講一兩句，或直接點下面的按鈕'); return; }
       var p = parseAdj(t); ['area', 'did', 'tech', 'hw'].forEach(function (k) { p[k].forEach(function (x) { if (f[k].indexOf(x) < 0) f[k].push(x); }); });
@@ -368,12 +378,110 @@
       var send = !ENC ? api({ a: 'adj', sid: id, d: x }) : Promise.all([cr.seal(SKS[id].key, { hw: x.hw, hwn: hwn }), cr.seal(TK, { area: x.area, did: x.did, tech: x.tech, breath: x.breath, note: x.note })]).then(function (e) {
         return api({ a: 'adj', sid: id, d: { date: x.date, enc: e[0], priv: e[1] } }).then(function (r) { if (!r.ok) return r; x.hw.forEach(function (h) { if (PREF.hw.indexOf(h) < 0) PREF.hw.push(h); }); saveDef.forEach(function (h) { PREF.hwNote[h] = hwn[h]; }); return savePref().then(function () { return r; }); });
       });
+      var nx = readNext(), old = CUR.next || null;
       send.then(function (r) {
+        if (!r.ok) return r;
+        return JSON.stringify(nx) === JSON.stringify(old && old.d ? { d: old.d, t: old.t || '', n: old.n || '' } : null) ? r : saveNext(id, nx);
+      }).then(function (r) {
         b.disabled = false; if (!r.ok) { TR.toast(r.msg); return; }
         $('sh2').classList.remove('show'); refresh(); TR.toast('存好了');
       });
     };
   }
+  /* 下次回來的時間（客人看得到） */
+  function nextFields(n) {
+    n = n && n.d && TR.nextUp(n) ? n : {};
+    return '<label for="fNx">下次回來的時間（客人看得到，可不填）</label><div class="chips" style="margin-bottom:6px"><button class="chip" type="button" data-wk="1">1 週後</button><button class="chip" type="button" data-wk="2">2 週後</button><button class="chip" type="button" data-wk="3">3 週後</button><button class="chip" type="button" data-wk="4">4 週後</button></div>' +
+      '<div class="two"><input type="date" id="fNx" value="' + esc(n.d || '') + '" aria-label="下次回來的日期"><input type="time" id="fNxT" value="' + esc(n.t || '') + '" aria-label="幾點"></div>' +
+      '<input id="fNxN" maxlength="100" placeholder="給客人的一句話（可不填），例如：這兩週每天做抱膝呼吸" value="' + esc(n.n || '') + '" style="margin-top:8px" aria-label="給客人的一句話">';
+  }
+  function bindNext(base) {
+    document.querySelectorAll('[data-wk]').forEach(function (b) { b.onclick = function () { var v = (base && base()) || ymd(new Date()), a = v.split('-').map(Number), d = new Date(a[0], a[1] - 1, a[2] + 7 * +b.dataset.wk); $('fNx').value = ymd(d); }; });
+  }
+  function readNext() { var d = $('fNx').value; return d ? { d: d, t: $('fNxT').value || '', n: $('fNxN').value.trim() } : null; }
+  function saveNext(id, n) {
+    if (!ENC) return api({ a: 'next', sid: id, d: n || {} });
+    return (n ? cr.seal(SKS[id].key, n) : Promise.resolve('')).then(function (e) { return api({ a: 'next', sid: id, enc: e }); });
+  }
+  function nextForm() {
+    var id = CUR.id;
+    $('sh2p').innerHTML = '<h2 style="margin-top:0">' + esc(CUR.name) + '・下次回來</h2>' + nextFields(CUR.next) +
+      '<p class="meta" style="margin:8px 0 0">存好後，客人打開他的記錄頁就會在最上面看到，也能一鍵加到手機行事曆。要清掉就把日期清空再存。</p>' +
+      '<div class="two" style="margin-top:12px"><button class="ghost" id="nNo">取消</button><button class="go" id="nOk" style="margin:0">存好</button></div>';
+    bindNext(); $('sh2').classList.add('show');
+    $('nNo').onclick = function () { $('sh2').classList.remove('show'); };
+    $('nOk').onclick = function () { var b = this; b.disabled = true; saveNext(id, readNext()).then(function (r) { b.disabled = false; if (!r.ok) { TR.toast(r.msg); return; } $('sh2').classList.remove('show'); refresh(); TR.toast('存好了，客人頁會跟著換'); }); };
+  }
+
+  /* 把客人的下次時間加到自己的行事曆。馬克的標題配合場地費結算：按摩-地點（金額）客人 */
+  function myCal() {
+    var n = CUR.next, nm = CUR.name;
+    if (ENC) {
+      var t0 = '調整-' + nm;
+      $('sh2p').innerHTML = '<h2 style="margin-top:0">加到我的行事曆</h2><p>' + esc(TR.nextStr(n)) + '　' + esc(t0) + '</p><div class="nxa"><a class="ghost" id="mcI" href="' + esc(TR.ics(n, t0)) + '">加到 iPhone 行事曆</a><a class="ghost" id="mcG" target="_blank" rel="noopener" href="' + esc(TR.gcal(n, t0, '')) + '">加到 Google 日曆</a></div><button class="ghost" id="mcNo" style="width:100%;margin-top:12px">關閉</button>';
+    } else {
+      var LOC = ['板橋', '泰山', '三重'], loc = localStorage.getItem('cb-train-loc') || '';
+      $('sh2p').innerHTML = '<h2 style="margin-top:0">加到我的行事曆</h2><p style="margin:0">' + esc(nm) + '・' + esc(TR.nextStr(n)) + '</p>' +
+        (n.t ? '' : '<p class="meta" style="color:var(--coral)">還沒填幾點。沒有時間會變成整天的行程，預約系統會把那天整天關掉，請先按「改時間」填上幾點。</p>') +
+        '<p class="meta" style="margin:6px 0 0">標題會照你記場地費的格式「按摩-地點（金額）客人」，場地費結算才讀得到。地點和金額請你自己填。</p>' +
+        '<label>地點</label><div class="chips" id="mcL">' + LOC.map(function (x) { return '<button class="chip" type="button" data-l="' + x + '">' + x + '</button>'; }).join('') + '</div><input id="mcLo" maxlength="10" placeholder="或自己打地點" value="' + esc(loc) + '" style="margin-top:6px" aria-label="地點">' +
+        '<label for="mcA">金額</label><input id="mcA" inputmode="numeric" maxlength="6" placeholder="例如 2500">' +
+        '<label for="mcX">另外（可不填）</label><input id="mcX" maxlength="12" placeholder="例如 ＋泰山30%">' +
+        '<p class="last" id="mcT" style="margin-top:12px"></p>' +
+        '<div class="nxa"><a class="ghost" id="mcI">加到 iPhone 行事曆</a><a class="ghost" id="mcG" target="_blank" rel="noopener">加到 Google 日曆</a></div><button class="ghost" id="mcNo" style="width:100%;margin-top:12px">關閉</button>';
+      var upd = function () {
+        var l = $('mcLo').value.trim(), a = $('mcA').value.replace(/\D/g, ''), x = $('mcX').value.trim(), ok = l && a && n.t;
+        document.querySelectorAll('#mcL [data-l]').forEach(function (b) { b.classList.toggle('on', b.dataset.l === l); });
+        var t = '按摩-' + (l || '地點') + '（' + (a || '金額') + '）' + nm + x;
+        $('mcT').textContent = '標題：' + t; $('mcT').style.opacity = ok ? 1 : .6;
+        ['mcI', 'mcG'].forEach(function (id) { var e = $(id); e.style.opacity = ok ? 1 : .45; e.href = ok ? (id === 'mcI' ? TR.ics(n, t) : TR.gcal(n, t, '')) : '#'; });
+        if (l) localStorage.setItem('cb-train-loc', l);
+        return ok;
+      };
+      $('mcL').onclick = function (e) { var b = e.target.closest('[data-l]'); if (!b) return; $('mcLo').value = b.dataset.l; upd(); };
+      $('mcLo').oninput = $('mcA').oninput = $('mcX').oninput = upd;
+      ['mcI', 'mcG'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (!upd()) { e.preventDefault(); TR.toast(n.t ? '先選地點、填金額' : '先按「改時間」填上幾點'); } }); });
+      upd();
+    }
+    $('sh2').classList.add('show'); $('mcNo').onclick = function () { $('sh2').classList.remove('show'); };
+  }
+
+  /* 個案功課：結構引導與自我察覺考核表（只有馬克自己的帳號） */
+  var CASE_Q = ['個案在這次帶來什麼主題？', '你為什麼先從個案這部位開始？', '你對於個案身體的結構有什麼整體的感受？', '這次個案中運用了「結構五關」的哪些技巧？', '個案過程中你有任何困惑或迷失的感覺嗎？', '有那些「不知道」的片刻裡，是什麼協助了你？', '最後為什麼選擇這個部位結束個案？', '你對自己這次個案的評價如何？', '在過程中，心中出現的自我議題是什麼？', '如果你重新操作一次，你會在哪個部位做不同的嘗試？'];
+  var GATES = ['合力', '環鬆', '串勁', '收軸', '拆解'];
+  function caseNo() { return String((D.caseMax || 0) + 1).padStart(2, '0'); }
+  function splitByQ(t) {   // 「第一題…第二題…」或「1. … 2. …」分到各題
+    var out = {}, re = /(?:第\s*([一二三四五六七八九十]|10|[1-9])\s*題|(?:^|\n)\s*(10|[1-9])\s*[.、．:：])/g, m, marks = [];
+    while ((m = re.exec(t))) marks.push({ n: +cnum(m[1] || m[2]), i: m.index, e: re.lastIndex });
+    marks.forEach(function (k, j) { var end = j + 1 < marks.length ? marks[j + 1].i : t.length, v = t.slice(k.e, end).replace(/^[\s，,：:。]+|[\s，,]+$/g, ''); if (k.n >= 1 && k.n <= 10 && v) out[k.n - 1] = (out[k.n - 1] ? out[k.n - 1] + '\n' : '') + v; });
+    return out;
+  }
+  function caseForm(aid) {
+    var rec = CUR.adj.find(function (x) { return x.id === aid; }), c = (CUR.cases && CUR.cases[aid]) || null;
+    var a = c ? c.a.slice() : CASE_Q.map(function () { return ''; });
+    if (!c) { var g = GATES.filter(function (x) { return rec.tech.indexOf(x) >= 0; }); if (g.length) a[3] = g.join('、'); if (rec.area.length && !a[0]) a[0] = rec.area.join('、') + (rec.note ? '。' + rec.note : ''); }
+    $('sh2p').innerHTML = '<h2 style="margin-top:0">個案功課・' + esc(CUR.name) + ' ' + md(rec.date) + '</h2>' +
+      '<p class="meta" style="margin:0 0 8px">結構引導與自我察覺考核表。可以一題一題打，也可以按鍵盤麥克風一次講完（講「第一題…第二題…」就會分好）。沒講到的題目會留白。</p>' +
+      '<div class="two"><div><label for="cNoI" style="margin-top:0">編號</label><input id="cNoI" maxlength="10" value="' + esc(c ? c.no : caseNo()) + '"></div><div><label for="cNm" style="margin-top:0">個案姓名或編號</label><input id="cNm" maxlength="40" value="' + esc(c ? c.c : CUR.name) + '"></div></div>' +
+      '<label for="cTp">主題（檔名用，例如：烏龜頸）</label><input id="cTp" maxlength="40" value="' + esc(c && c.t ? c.t : (rec.note && rec.note.length <= 12 ? rec.note : '')) + '">' +
+      '<div class="voice" style="margin-top:12px"><label for="cV" style="margin-top:0">一次講完（可不用）</label><textarea id="cV" placeholder="例如：第一題，右肩卡卡的，抬手到一半就痛。第二題，評估後先從右腳開始…"></textarea><button class="ghost" id="cVGo" type="button">幫我分到各題</button></div>' +
+      CASE_Q.map(function (q, i) { return '<label for="cq' + i + '">' + (i + 1) + '. ' + esc(q) + '</label>' + (i === 3 ? '<div class="chips" id="cGates" style="margin-bottom:6px">' + GATES.map(function (x) { return '<button class="chip" type="button" data-g="' + x + '">' + x + '</button>'; }).join('') + '</div>' : '') + '<textarea id="cq' + i + '" rows="' + (i === 3 ? 1 : 2) + '" maxlength="2000">' + esc(a[i]) + '</textarea>'; }).join('') +
+      '<div class="two" style="margin-top:14px"><button class="ghost" id="cNo2">取消</button><button class="go" id="cOk" style="margin:0">存起來</button></div>' +
+      '<button class="go" id="cPr" style="width:100%;margin-top:10px;background:var(--brown)">存起來並產出考核表（PDF）</button>';
+    var paintG = function () { var v = $('cq3').value; document.querySelectorAll('#cGates [data-g]').forEach(function (b) { b.classList.toggle('on', v.indexOf(b.dataset.g) >= 0); }); };
+    paintG(); $('cq3').oninput = paintG;
+    $('cGates').onclick = function (e) { var b = e.target.closest('[data-g]'); if (!b) return; var L = GATES.filter(function (x) { return $('cq3').value.indexOf(x) >= 0; }), g = b.dataset.g; L = L.indexOf(g) >= 0 ? L.filter(function (x) { return x !== g; }) : L.concat([g]); $('cq3').value = GATES.filter(function (x) { return L.indexOf(x) >= 0; }).join('、'); paintG(); };
+    $('cVGo').onclick = function () { var t = $('cV').value.trim(); if (!t) { TR.toast('先講或打一段'); return; } var o = splitByQ(t), n = Object.keys(o); if (!n.length) { TR.toast('沒聽到「第幾題」，請講「第一題…第二題…」'); return; } n.forEach(function (k) { var el = $('cq' + k); el.value = el.value.trim() ? el.value.trim() + '\n' + o[k] : o[k]; }); paintG(); TR.toast('分好了 ' + n.length + ' 題，看一下對不對'); };
+    $('sh2').classList.add('show');
+    $('cNo2').onclick = function () { $('sh2').classList.remove('show'); };
+    var save = function (b) { b.disabled = true; var d = { no: $('cNoI').value.trim(), c: $('cNm').value.trim(), t: $('cTp').value.trim(), a: CASE_Q.map(function (q, i) { return $('cq' + i).value.trim(); }) }; return api({ a: 'caseSet', sid: CUR.id, aid: aid, d: d }).then(function (r) { b.disabled = false; if (!r.ok) { TR.toast(r.msg); return null; } CUR.cases = CUR.cases || {}; CUR.cases[aid] = d; return d; }); };
+    $('cOk').onclick = function () { save(this).then(function (d) { if (!d) return; $('sh2').classList.remove('show'); refresh(); TR.toast('存好了'); }); };
+    $('cPr').onclick = function () {
+      var w = window.open('', '_blank');   // 先開視窗，手機才不會擋
+      save(this).then(function (d) { if (!d) { if (w) w.close(); return; } localStorage.setItem('cb-train-case-print', JSON.stringify({ student: '鄭鴻鈞', no: d.no, c: d.c, t: d.t, date: rec.date, a: d.a })); $('sh2').classList.remove('show'); if (w) w.location = 'case.html'; else location.href = 'case.html'; refresh(); });
+    };
+  }
+
   /* 記今天上課的重量：帶出上次，按加減就好 */
   function planForm() {
     var id = CUR.id, start = TR.lastRows(CUR.lift);
@@ -418,6 +526,9 @@
     if (b.dataset.rem) { var s = stuOf(b.dataset.rem); openSheet('給 ' + s.name + ' 的提醒', remindText(s), s.id); }
     else if (b.dataset.see) see(b.dataset.see, true);
     else if (b.dataset.adjnew) adjForm();
+    else if (b.dataset.next) nextForm();
+    else if (b.dataset.mycal) myCal();
+    else if (b.dataset.case) caseForm(+b.dataset.case);
     else if (b.dataset.plan) planForm();
     else if (b.dataset.bodynew) bodyForm();
     else if (b.dataset.link) { var s2 = stuOf(CUR.id); openSheet(CUR.name + ' 的專屬連結', linkText(s2), '', '這條連結只給他本人，整段（含 # 後面）都要複製。他第一次打開會自己設 4 位數密碼。'); }
@@ -430,6 +541,15 @@
     else if (b.dataset.newlink) { if (!TR.twoTap(b)) return; api({ a: 'newLink', sid: CUR.id }).then(function (r) { if (!r.ok) { TR.toast(r.msg); return; } TR.toast('換好了，舊連結不能用了，記得把新連結傳給他'); refresh(); }); }
     else if (b.dataset.delstu) { if (!TR.twoTap(b)) return; api({ a: 'delStu', sid: CUR.id }).then(function (r) { if (!r.ok) { TR.toast(r.msg); return; } cur = CUR = null; $('dTitle').textContent = '看某位學生'; $('dBody').innerHTML = '<p class="meta">刪掉了。</p>'; load(); TR.toast('刪掉了'); }); }
     else if (b.dataset.del) { if (!TR.twoTap(b)) return; api({ a: 'del', sid: CUR.id, t: b.dataset.del, id: +b.dataset.id }).then(function (r) { TR.toast(r.ok ? '刪掉了' : r.msg); refresh(); }); }
+  };
+  $('impF').onchange = function () {
+    var f = this.files[0], inp = this; if (!f) return;
+    f.text().then(function (t) {
+      var L; try { L = JSON.parse(t); L = Array.isArray(L) ? L : L.list; } catch (e) { L = null; }
+      if (!Array.isArray(L) || !L.length) { TR.toast('這個檔案看不懂，請選 Claude 給的匯入檔'); inp.value = ''; return; }
+      TR.toast('匯入中…');
+      return api({ a: 'caseImport', list: L }).then(function (r) { inp.value = ''; if (!r.ok) { TR.toast(r.msg); return; } TR.toast('匯入好了：新增 ' + r.add + ' 份' + (r.skip ? '，' + r.skip + ' 份之前匯入過' : '')); load(); });
+    }).catch(function () { inp.value = ''; TR.toast('讀不到這個檔案，請再選一次'); });
   };
   $('af').onsubmit = function (e) {
     e.preventDefault(); var n = $('aName').value.trim(); if (!n) { TR.toast('請打學生的名字'); return; }
