@@ -62,8 +62,8 @@
       </div>
       <div class="card" id="impCard" hidden>
         <b>匯入舊的個案考核表</b>
-        <p class="meta" style="margin:6px 0 8px">選 Claude 給你的匯入檔（個案考核表_匯入檔.json，在雲端硬碟）。每一份會變成一位客人＋一筆調整記錄＋個案功課；匯入過的不會重複。</p>
-        <input type="file" id="impF" accept=".json,application/json,text/plain" aria-label="選匯入檔">
+        <p class="meta" style="margin:6px 0 8px">選雲端硬碟「個案考核表 → 定版」裡的「00_匯入網站用（選這個）.json」。每一份會變成一位客人＋一筆調整記錄＋個案功課；匯入過的不會重複。</p>
+        <input type="file" id="impF" aria-label="選匯入檔">
       </div>
     </section>
     <section>
@@ -544,6 +544,7 @@
   };
   $('impF').onchange = function () {
     var f = this.files[0], inp = this; if (!f) return;
+    if (/\.pdf$/i.test(f.name)) { inp.value = ''; TR.toast('PDF 網站讀不了，請選同一個資料夾裡的「00_匯入網站用（選這個）.json」'); return; }
     f.text().then(function (t) {
       var L; try { L = JSON.parse(t); L = Array.isArray(L) ? L : L.list; } catch (e) { L = null; }
       if (!Array.isArray(L) || !L.length) { TR.toast('這個檔案看不懂，請選 Claude 給的匯入檔'); inp.value = ''; return; }
